@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-07-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-07-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="finding-structure" class="title-slide slide level1 center">
@@ -231,31 +231,51 @@ Yu-You Liou (NTU)
 <h1>Market Basket Analysis</h1>
 
 </section>
-<section id="association-rules-and-apriori" class="slide level2">
-<h2>Association Rules and apriori</h2>
-<p>Given a set of <strong>transactions</strong> (a shopping basket, a listening history), association-rule mining finds <strong>items frequently associated</strong> with each other — “customers who bought X also bought Y.” The classic algorithm is <strong>a priori</strong>, in package <code>arules</code>:</p>
+<section id="association-rules-support-confidence-lift" class="slide level2">
+<h2>Association Rules: Support, Confidence, Lift</h2>
+<p><strong>Market basket analysis</strong> looks for items that are often bought together, such as “baskets with bread often contain butter”. A rule <span class="math inline">\(X \Rightarrow Y\)</span> is judged by three numbers:</p>
+<ul>
+<li><strong>support</strong>: share of all baskets that contain both <span class="math inline">\(X\)</span> and <span class="math inline">\(Y\)</span>;</li>
+<li><strong>confidence</strong>: among baskets with <span class="math inline">\(X\)</span>, the share that also contain <span class="math inline">\(Y\)</span>;</li>
+<li><strong>lift</strong>: confidence divided by the overall share of baskets with <span class="math inline">\(Y\)</span>. Lift above 1 means <span class="math inline">\(Y\)</span> is more likely when <span class="math inline">\(X\)</span> is present.</li>
+</ul>
+<p>Eight small shopping baskets, coded as a TRUE/FALSE table:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(arules)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">apriori</span>(data, <span class="at">parameter =</span> <span class="cn">NULL</span>, <span class="at">appearance =</span> <span class="cn">NULL</span>, <span class="at">control =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>baskets <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"bread"</span>, <span class="st">"milk"</span>), <span class="fu">c</span>(<span class="st">"bread"</span>, <span class="st">"butter"</span>, <span class="st">"milk"</span>), <span class="fu">c</span>(<span class="st">"beer"</span>, <span class="st">"chips"</span>),</span>
+<span id="cb1-2"><a href=""></a>                <span class="fu">c</span>(<span class="st">"bread"</span>, <span class="st">"butter"</span>), <span class="fu">c</span>(<span class="st">"beer"</span>, <span class="st">"chips"</span>, <span class="st">"milk"</span>), <span class="fu">c</span>(<span class="st">"bread"</span>, <span class="st">"butter"</span>, <span class="st">"milk"</span>),</span>
+<span id="cb1-3"><a href=""></a>                <span class="fu">c</span>(<span class="st">"chips"</span>, <span class="st">"milk"</span>), <span class="fu">c</span>(<span class="st">"bread"</span>, <span class="st">"milk"</span>))</span>
+<span id="cb1-4"><a href=""></a>items <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(<span class="fu">unlist</span>(baskets)))</span>
+<span id="cb1-5"><a href=""></a>has <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(baskets, <span class="cf">function</span>(b) items <span class="sc">%in%</span> b))   <span class="co"># one row per basket</span></span>
+<span id="cb1-6"><a href=""></a><span class="fu">colnames</span>(has) <span class="ot">&lt;-</span> items</span>
+<span id="cb1-7"><a href=""></a>share <span class="ot">&lt;-</span> <span class="cf">function</span>(...) <span class="fu">mean</span>(<span class="fu">apply</span>(has[, <span class="fu">c</span>(...), <span class="at">drop =</span> <span class="cn">FALSE</span>], <span class="dv">1</span>, all))</span>
+<span id="cb1-8"><a href=""></a><span class="fu">c</span>(<span class="at">support    =</span> <span class="fu">share</span>(<span class="st">"bread"</span>, <span class="st">"butter"</span>),</span>
+<span id="cb1-9"><a href=""></a>  <span class="at">confidence =</span> <span class="fu">share</span>(<span class="st">"bread"</span>, <span class="st">"butter"</span>) <span class="sc">/</span> <span class="fu">share</span>(<span class="st">"bread"</span>),</span>
+<span id="cb1-10"><a href=""></a>  <span class="at">lift       =</span> <span class="fu">share</span>(<span class="st">"bread"</span>, <span class="st">"butter"</span>) <span class="sc">/</span> (<span class="fu">share</span>(<span class="st">"bread"</span>) <span class="sc">*</span> <span class="fu">share</span>(<span class="st">"butter"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   support confidence       lift 
+     0.375      0.600      1.600 </code></pre>
+</div>
+</div>
+<p>Three of the five bread baskets contain butter (confidence 0.6), and lift is 1.6. The rule bread ⇒ milk has a higher confidence (0.8) but a lift of only 1.07, because milk is in most baskets anyway.</p>
+</section>
+<section id="mining-rules-with-arules" class="slide level2">
+<h2>Mining Rules with arules</h2>
+<p>With thousands of baskets, the <strong>apriori</strong> algorithm in the <code>arules</code> package searches all rules whose support and confidence pass chosen thresholds:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">library</span>(arules)</span>
+<span id="cb3-2"><a href=""></a>trans <span class="ot">&lt;-</span> <span class="fu">as</span>(baskets, <span class="st">"transactions"</span>)        <span class="co"># the 8 baskets above</span></span>
+<span id="cb3-3"><a href=""></a>rules <span class="ot">&lt;-</span> <span class="fu">apriori</span>(trans, <span class="at">parameter =</span> <span class="fu">list</span>(<span class="at">support =</span> <span class="fl">0.25</span>, <span class="at">confidence =</span> <span class="fl">0.5</span>, <span class="at">minlen =</span> <span class="dv">2</span>))</span>
+<span id="cb3-4"><a href=""></a><span class="fu">inspect</span>(<span class="fu">sort</span>(rules, <span class="at">by =</span> <span class="st">"lift"</span>))           <span class="co"># strongest rules first</span></span>
+<span id="cb3-5"><a href=""></a></span>
+<span id="cb3-6"><a href=""></a><span class="fu">data</span>(Groceries)                             <span class="co"># 9,835 real grocery receipts</span></span>
+<span id="cb3-7"><a href=""></a>big_rules <span class="ot">&lt;-</span> <span class="fu">apriori</span>(Groceries, <span class="at">parameter =</span> <span class="fu">list</span>(<span class="at">support =</span> <span class="fl">0.01</span>, <span class="at">confidence =</span> <span class="fl">0.5</span>))</span>
+<span id="cb3-8"><a href=""></a><span class="fu">inspect</span>(<span class="fu">head</span>(<span class="fu">sort</span>(big_rules, <span class="at">by =</span> <span class="st">"lift"</span>), <span class="dv">5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ul>
-<li><code>data</code> — a <code>transactions</code> object (or a matrix/data frame coercible to one);</li>
-<li><code>parameter</code> — thresholds, chiefly <strong>support</strong> (how often items appear together) and <strong>confidence</strong> (how reliable the rule is);</li>
-<li><code>appearance</code> constrains which items may appear on each side; <code>control</code> tunes the algorithm.</li>
+<li><code>apriori(data, parameter, appearance, control)</code>: <code>data</code> is a <code>transactions</code> object, <code>parameter</code> sets the thresholds, and <code>appearance</code> can restrict which items appear on each side of a rule. <code>minlen = 2</code> drops rules with an empty left-hand side.</li>
+<li><code>read.transactions()</code> reads baskets from a file, and <code>eclat()</code> finds frequent item sets with a different algorithm.</li>
+<li>A rule shows association, not cause. High lift for {chips} ⇒ {beer} does not mean that chips make people buy beer.</li>
 </ul>
-<p><code>arules</code> is built on S4 classes (a <code>transactions</code> class for the data) and the well-engineered apriori C implementation by Christian Borgelt.</p>
-</section>
-<section id="example-audioscrobbler" class="slide level2">
-<h2>Example: Audioscrobbler</h2>
-<p>The book mines Audioscrobbler listening data (now part of Last.fm). Load with <code>read.transactions</code>, mine, inspect:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">library</span>(arules)</span>
-<span id="cb2-2"><a href=""></a>playlists <span class="ot">&lt;-</span> <span class="fu">read.transactions</span>(<span class="st">"audioscrobbler.csv"</span>, <span class="at">format=</span><span class="st">"basket"</span>, <span class="at">sep=</span><span class="st">","</span>)</span>
-<span id="cb2-3"><a href=""></a>rules <span class="ot">&lt;-</span> <span class="fu">apriori</span>(playlists,</span>
-<span id="cb2-4"><a href=""></a>                 <span class="at">parameter=</span><span class="fu">list</span>(<span class="at">support=</span><span class="fl">0.01</span>, <span class="at">confidence=</span><span class="fl">0.5</span>))</span>
-<span id="cb2-5"><a href=""></a><span class="fu">inspect</span>(<span class="fu">head</span>(<span class="fu">sort</span>(rules, <span class="at">by=</span><span class="st">"lift"</span>), <span class="dv">10</span>))   <span class="co"># strongest rules by lift</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Resulting rules read like “listeners of Green Day and Nirvana also listen to Red Hot Chili Peppers,” each with support, confidence, and <strong>lift</strong> (how much more often than chance). A related, faster algorithm for frequent itemsets is <code>eclat</code>.</p>
 </section></section>
 <section>
 <section id="clustering" class="title-slide slide level1 center">
@@ -266,12 +286,12 @@ Yu-You Liou (NTU)
 <h2>Distance Measures</h2>
 <p>Clustering groups observations so that members of a cluster are more similar to each other than to outsiders — and similarity starts with <strong>distance</strong>. <code>stats::dist</code> builds a distance matrix:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">dist</span>(x, <span class="at">method =</span> <span class="st">"euclidean"</span>, <span class="at">diag =</span> <span class="cn">FALSE</span>, <span class="at">upper =</span> <span class="cn">FALSE</span>, <span class="at">p =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">dist</span>(x, <span class="at">method =</span> <span class="st">"euclidean"</span>, <span class="at">diag =</span> <span class="cn">FALSE</span>, <span class="at">upper =</span> <span class="cn">FALSE</span>, <span class="at">p =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>method</code> may be <code>"euclidean"</code>, <code>"manhattan"</code>, <code>"maximum"</code>, <code>"canberra"</code>, <code>"binary"</code>, or <code>"minkowski"</code> (with parameter <code>p</code>). The right metric matters: scale and units shape every cluster that follows, so standardize variables first when they differ in range.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>d <span class="ot">&lt;-</span> <span class="fu">dist</span>(<span class="fu">scale</span>(iris[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]))     <span class="co"># standardize, then Euclidean distance</span></span>
-<span id="cb4-2"><a href=""></a><span class="fu">as.matrix</span>(d)[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>d <span class="ot">&lt;-</span> <span class="fu">dist</span>(<span class="fu">scale</span>(iris[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]))     <span class="co"># standardize, then Euclidean distance</span></span>
+<span id="cb5-2"><a href=""></a><span class="fu">as.matrix</span>(d)[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>         1         2         3         4
 1 0.000000 1.1722914 0.8427840 1.0999999
@@ -283,16 +303,16 @@ Yu-You Liou (NTU)
 </section>
 <section id="partitioning-kmeans-pam-clara" class="slide level2">
 <h2>Partitioning: kmeans, pam, clara</h2>
-<p><strong>Partitioning</strong> algorithms split data into a chosen number <code>k</code> of clusters:</p>
+<p><strong>Partitioning</strong> methods split the data into a chosen number <code>k</code> of clusters:</p>
 <ul>
-<li><strong><code>kmeans(x, centers, ...)</code></strong> — fast, minimizes within-cluster sum of squares; sensitive to outliers and starting centers.</li>
-<li><strong><code>cluster::pam(x, k)</code></strong> — partitioning around medoids; uses actual data points as centers, more robust than k-means.</li>
-<li><strong><code>cluster::clara(x, k)</code></strong> — pam scaled to large data via sampling.</li>
+<li><strong><code>kmeans(x, centers)</code></strong>: fast, and minimizes the within-cluster sum of squares. Results depend on outliers and on the random starting centers, so use <code>nstart</code> to try several starts.</li>
+<li><strong><code>cluster::pam(x, k)</code></strong>: partitioning around medoids. The cluster centers are actual observations, which makes it less sensitive to outliers.</li>
+<li><strong><code>cluster::clara(x, k)</code></strong>: a version of <code>pam()</code> for large data sets that works on samples.</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb6-2"><a href=""></a>km <span class="ot">&lt;-</span> <span class="fu">kmeans</span>(<span class="fu">scale</span>(iris[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]), <span class="at">centers=</span><span class="dv">3</span>)</span>
-<span id="cb6-3"><a href=""></a><span class="fu">table</span>(km<span class="sc">$</span>cluster, iris<span class="sc">$</span>Species)   <span class="co"># clusters vs. true species</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb7-2"><a href=""></a>km <span class="ot">&lt;-</span> <span class="fu">kmeans</span>(<span class="fu">scale</span>(iris[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]), <span class="at">centers =</span> <span class="dv">3</span>)</span>
+<span id="cb7-3"><a href=""></a><span class="fu">table</span>(km<span class="sc">$</span>cluster, iris<span class="sc">$</span>Species)   <span class="co"># clusters against the true species</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>   
     setosa versicolor virginica
@@ -300,28 +320,38 @@ Yu-You Liou (NTU)
   2      0         11        36
   3     50          0         0</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>km<span class="sc">$</span>centers[, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>  Sepal.Length Sepal.Width
-1  -0.05005221 -0.88042696
-2   1.13217737  0.08812645
-3  -1.01119138  0.85041372</code></pre>
 </div>
-</div>
+<p>One cluster holds exactly the 50 setosa flowers. Versicolor and virginica overlap, so the other two clusters mix them.</p>
 </section>
-<section id="cluster-quality-and-hierarchical-clustering" class="slide level2 tight">
-<h2>Cluster Quality and Hierarchical Clustering</h2>
-<ul>
-<li><strong><code>cluster::silhouette</code></strong> measures how well each point fits its cluster (−1 to 1); the average silhouette width helps <strong>choose <code>k</code></strong>.</li>
-<li><strong>Hierarchical clustering</strong> needs no <code>k</code> up front — <code>hclust(dist_object, method=)</code> builds a tree (dendrogram), merging closest clusters step by step; <code>cluster::agnes</code> (agglomerative) and <code>diana</code> (divisive) are richer alternatives.</li>
-</ul>
+<section id="choosing-k-with-silhouette-widths" class="slide level2">
+<h2>Choosing k with Silhouette Widths</h2>
+<p>The <strong>silhouette width</strong> of a point compares its average distance to its own cluster with its distance to the nearest other cluster. It ranges from −1 (probably in the wrong cluster) to 1 (well placed). Compare the average width across values of <code>k</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>hc <span class="ot">&lt;-</span> <span class="fu">hclust</span>(<span class="fu">dist</span>(<span class="fu">scale</span>(iris[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])), <span class="at">method=</span><span class="st">"ward.D2"</span>)</span>
-<span id="cb10-2"><a href=""></a><span class="fu">plot</span>(hc, <span class="at">labels=</span><span class="cn">FALSE</span>, <span class="at">main=</span><span class="st">"Hierarchical clustering of iris"</span>)</span>
-<span id="cb10-3"><a href=""></a><span class="fu">rect.hclust</span>(hc, <span class="at">k=</span><span class="dv">3</span>)              <span class="co"># cut into 3 clusters</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">library</span>(cluster)</span>
+<span id="cb9-2"><a href=""></a>x <span class="ot">&lt;-</span> <span class="fu">scale</span>(iris[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]); d <span class="ot">&lt;-</span> <span class="fu">dist</span>(x)</span>
+<span id="cb9-3"><a href=""></a>avg_width <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="dv">2</span><span class="sc">:</span><span class="dv">5</span>, <span class="cf">function</span>(k) {</span>
+<span id="cb9-4"><a href=""></a>  <span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb9-5"><a href=""></a>  clusters <span class="ot">&lt;-</span> <span class="fu">kmeans</span>(x, <span class="at">centers =</span> k, <span class="at">nstart =</span> <span class="dv">10</span>)<span class="sc">$</span>cluster</span>
+<span id="cb9-6"><a href=""></a>  <span class="fu">mean</span>(<span class="fu">silhouette</span>(clusters, d)[, <span class="st">"sil_width"</span>])</span>
+<span id="cb9-7"><a href=""></a>})</span>
+<span id="cb9-8"><a href=""></a><span class="fu">round</span>(<span class="fu">setNames</span>(avg_width, <span class="dv">2</span><span class="sc">:</span><span class="dv">5</span>), <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   2    3    4    5 
+0.58 0.46 0.38 0.34 </code></pre>
+</div>
+</div>
+<p>The widest average silhouette is at <code>k = 2</code>: the measurements alone separate setosa from the other two species, even though there are three species.</p>
+</section>
+<section id="hierarchical-clustering" class="slide level2 tight">
+<h2>Hierarchical Clustering</h2>
+<p><strong>Hierarchical clustering</strong> needs no <code>k</code> in advance. <code>hclust(distances, method)</code> starts with every observation as its own cluster and repeatedly merges the two closest clusters. The result is a tree (<strong>dendrogram</strong>), which can be cut at any number of clusters. <code>cluster::agnes()</code> (agglomerative) and <code>diana()</code> (divisive) offer more options.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>hc <span class="ot">&lt;-</span> <span class="fu">hclust</span>(<span class="fu">dist</span>(<span class="fu">scale</span>(iris[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])), <span class="at">method =</span> <span class="st">"ward.D2"</span>)</span>
+<span id="cb11-2"><a href=""></a><span class="fu">plot</span>(hc, <span class="at">labels =</span> <span class="cn">FALSE</span>, <span class="at">main =</span> <span class="st">"Hierarchical clustering of iris"</span>)</span>
+<span id="cb11-3"><a href=""></a><span class="fu">rect.hclust</span>(hc, <span class="at">k =</span> <span class="dv">3</span>)              <span class="co"># cut into 3 clusters</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch22_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>method</code> ranges over <code>"complete"</code>, <code>"average"</code>, <code>"single"</code>, <code>"ward.D2"</code>, … — each defining “distance between clusters” differently, and each producing differently shaped clusters.</p>
+<img data-src="ch22_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>method</code> defines the distance between two clusters: <code>"complete"</code> (farthest members), <code>"single"</code> (closest members), <code>"average"</code>, or <code>"ward.D2"</code> (smallest increase in within-cluster variance).</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -331,7 +361,7 @@ Yu-You Liou (NTU)
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Unsupervised work has no answer key.</strong> There is no accuracy to optimize — only structure to judge. Vary the distance metric, the algorithm, and <code>k</code>; validate with silhouette widths, domain knowledge, and whether the clusters are <em>useful</em>, not merely whether they exist.</p>
+<p><strong>Unsupervised work has no answer key.</strong> No accuracy can be computed, so judge the structure instead. Try other distances, methods and values of <code>k</code>, and ask whether the clusters make sense and are useful for the decision at hand.</p>
 </div>
 </div>
 </div>
@@ -339,9 +369,9 @@ Yu-You Liou (NTU)
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 22 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

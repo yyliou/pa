@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>程式設計與應用</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,202 +211,86 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="名字住在哪裡" class="title-slide slide level1 center">
 <h1><strong>名字住在哪裡</strong></h1>
 
 </section>
-<section id="終於正式定義環境" class="slide level2">
-<h2>終於正式定義：環境</h2>
-<p>從第三章起我們一直繞著環境打轉；現在正式定義。<strong>環境（environment）</strong>是一個 R 物件，包含：</p>
+<section id="環境的正式定義" class="slide level2">
+<h2>環境的正式定義</h2>
+<p>前面幾章提過好幾次環境，這裡給出正式定義。<strong>環境</strong>（environment）是由兩個部分組成的 R 物件：</p>
 <ul>
-<li>某個脈絡下可用的<strong>符號</strong>集合、</li>
-<li>與這些符號關聯的<strong>物件</strong>（兩者合稱<strong>frame</strong>），以及</li>
-<li>指向<strong>父環境</strong>的指標。</li>
+<li>一個<strong>框架</strong>（frame）：一組名稱（符號），每個名稱綁定到一個物件；</li>
+<li>一個指向<strong>上層環境</strong>（parent environment）的連結。</li>
 </ul>
-<p>每個求值脈絡都關聯一個環境。解析符號時，R 先搜尋目前的環境；找不到就<strong>遞迴往父環境搜尋</strong>，直到找到為止。</p>
+<p>程式碼一定是在某個環境中執行的。要找出某個名稱背後的物件時，R 先在目前的環境找；找不到就往上層環境找，再往上層的上層找，直到找到這個名稱，或沒有環境可找為止。</p>
 </section></section>
 <section>
 <section id="符號" class="title-slide slide level1 center">
 <h1>符號</h1>
 
 </section>
-<section id="解析發生在建構當下" class="slide level2">
-<h2>解析發生在建構當下</h2>
-<p>定義變數，就是在某個環境中把符號指派給值。用符號組裝物件時，R <strong>在建構當下</strong>就解析符號：</p>
+<section id="建立物件的當下就查好值" class="slide level2">
+<h2>建立物件的當下就查好值</h2>
+<p>用名稱建立物件時，R 會在<strong>那一刻</strong>查出它們的值：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span>; y <span class="ot">&lt;-</span> <span class="dv">2</span>; z <span class="ot">&lt;-</span> <span class="dv">3</span></span>
-<span id="cb1-2"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(x, y, z)</span>
-<span id="cb1-3"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">100</span>; qty <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb1-2"><a href=""></a>bill <span class="ot">&lt;-</span> <span class="fu">c</span>(price, qty)</span>
+<span id="cb1-3"><a href=""></a>bill</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3</code></pre>
+<pre><code>[1] 100   3</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">10</span>      <span class="co"># v 早已建好；改 x 毫無影響</span></span>
-<span id="cb3-2"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">120</span>     <span class="co"># bill 已經建好，所以維持舊的值</span></span>
+<span id="cb3-2"><a href=""></a>bill</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3</code></pre>
+<pre><code>[1] 100   3</code></pre>
 </div>
 </div>
 </section>
-<section id="延遲求值quote-與-eval" class="slide level2">
-<h2>延遲求值：quote 與 eval</h2>
-<p>把運算式 quote 起來、之後再求值，就能延遲符號解析——每次 <code>eval</code> 都以<em>當下</em>的值解析：</p>
+<section id="延後求值quote-與-eval" class="slide level2">
+<h2>延後求值：quote 與 eval</h2>
+<p>要延後查值，就用 <code>quote()</code> 把運算式擷取下來，之後再用 <code>eval()</code> 計算。每次 <code>eval()</code> 用的都是名稱<strong>當時</strong>的值：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span>; y <span class="ot">&lt;-</span> <span class="dv">2</span>; z <span class="ot">&lt;-</span> <span class="dv">3</span></span>
-<span id="cb5-2"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">quote</span>(<span class="fu">c</span>(x, y, z))</span>
-<span id="cb5-3"><a href=""></a><span class="fu">eval</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">100</span>; qty <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb5-2"><a href=""></a>bill_expr <span class="ot">&lt;-</span> <span class="fu">quote</span>(price <span class="sc">*</span> qty)</span>
+<span id="cb5-3"><a href=""></a><span class="fu">eval</span>(bill_expr)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3</code></pre>
+<pre><code>[1] 300</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">5</span></span>
-<span id="cb7-2"><a href=""></a><span class="fu">eval</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">150</span></span>
+<span id="cb7-2"><a href=""></a><span class="fu">eval</span>(bill_expr)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5 2 3</code></pre>
+<pre><code>[1] 450</code></pre>
 </div>
 </div>
 </section>
 <section id="promisedelayedassign" class="slide level2">
 <h2>Promise：delayedAssign</h2>
-<p><strong>promise</strong> 把求值延到變數<em>第一次被使用</em>時：</p>
+<p><code>delayedAssign()</code> 會建立一個 <strong>promise</strong>：這種變數的值要等到它<strong>第一次被使用</strong>時才計算：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span>; y <span class="ot">&lt;-</span> <span class="dv">2</span>; z <span class="ot">&lt;-</span> <span class="dv">3</span></span>
-<span id="cb9-2"><a href=""></a><span class="fu">delayedAssign</span>(<span class="st">"v"</span>, <span class="fu">c</span>(x, y, z))</span>
-<span id="cb9-3"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">5</span></span>
-<span id="cb9-4"><a href=""></a>v          <span class="co"># 此刻才求值——用的是現在的 x</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">100</span>; qty <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb9-2"><a href=""></a><span class="fu">delayedAssign</span>(<span class="st">"total"</span>, price <span class="sc">*</span> qty)</span>
+<span id="cb9-3"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">200</span></span>
+<span id="cb9-4"><a href=""></a>total          <span class="co"># 現在才計算，用的是目前的 price</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5 2 3</code></pre>
+<pre><code>[1] 600</code></pre>
 </div>
 </div>
-<p>套件用 promise 讓物件「可見但不佔記憶體」。兩個遺憾：你無法檢測一個物件<em>是不是</em> promise，也查不到它是在哪個環境建立的。</p>
+<ul>
+<li>函式的引數也是這樣運作：函式第一次用到某個引數時才計算它，這稱為<strong>惰性求值</strong>（lazy evaluation）。</li>
+<li>套件利用 promise 讓資料集可以直接使用，但要等真正需要時才讀進記憶體。</li>
+</ul>
 </section></section>
 <section>
 <section id="操作環境" class="title-slide slide level1 center">
 <h1>操作環境</h1>
 
 </section>
-<section id="環境工具箱" class="slide level2">
-<h2>環境工具箱</h2>
-<p>環境也是物件（內部以雜湊表儲存符號對應——第二十四章會利用這點寫出高效程式）。詞彙表：</p>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>函式</th>
-<th>說明</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>assign</code>／<code>get</code>／<code>exists</code></td>
-<td>在環境中繫結、取得、檢查名稱</td>
-</tr>
-<tr class="even">
-<td><code>objects</code></td>
-<td>環境中定義的所有名稱</td>
-</tr>
-<tr class="odd">
-<td><code>remove</code>（<code>rm</code>）</td>
-<td>從環境移除物件</td>
-</tr>
-<tr class="even">
-<td><code>search</code></td>
-<td>已附加套件的名稱——即父環境的鏈</td>
-</tr>
-<tr class="odd">
-<td><code>searchpaths</code></td>
-<td>已附加套件的路徑</td>
-</tr>
-<tr class="even">
-<td><code>attach</code>／<code>detach</code></td>
-<td>把串列、資料框或資料檔加入／移出搜尋路徑</td>
-</tr>
-<tr class="odd">
-<td><code>emptyenv</code></td>
-<td>空環境——所有鏈的終點</td>
-</tr>
-<tr class="even">
-<td><code>parent.env</code></td>
-<td>某環境的父環境</td>
-</tr>
-<tr class="odd">
-<td><code>baseenv</code></td>
-<td>base 套件的環境</td>
-</tr>
-<tr class="even">
-<td><code>globalenv</code>／<code>.GlobalEnv</code></td>
-<td>使用者工作空間</td>
-</tr>
-<tr class="odd">
-<td><code>environment</code></td>
-<td>函式的環境（不給引數：目前環境）</td>
-</tr>
-<tr class="even">
-<td><code>new.env</code></td>
-<td>全新的環境物件</td>
-</tr>
-</tbody>
-</table>
-</section>
-<section id="objects-與-rm" class="slide level2">
-<h2>objects 與 rm</h2>
-<p>兩個日常呼叫——這裡有什麼、把它清掉：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">rm</span>(<span class="at">list =</span> <span class="fu">ls</span>())      <span class="co"># 先清空，從乾淨狀態開始</span></span>
-<span id="cb11-2"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span>; y <span class="ot">&lt;-</span> <span class="dv">2</span>; z <span class="ot">&lt;-</span> <span class="dv">3</span></span>
-<span id="cb11-3"><a href=""></a><span class="fu">objects</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "x" "y" "z"</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">rm</span>(x)</span>
-<span id="cb13-2"><a href=""></a><span class="fu">objects</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "y" "z"</code></pre>
-</div>
-</div>
-</section>
-<section id="全域環境" class="slide level2">
-<h2>全域環境</h2>
-<p>每個工作階段都有一個存放你物件的新環境：<strong>全域環境（global environment）</strong>。出乎意料的是，它不是環境樹的根——而是<em>葉端</em>：<code>search()</code> 把它列在第一個，從 <code>.GlobalEnv</code> 沿著父環境走，會一路爬過已載入的套件、朝樹根前進：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>e <span class="ot">&lt;-</span> .GlobalEnv</span>
-<span id="cb15-2"><a href=""></a><span class="cf">while</span> (<span class="fu">environmentName</span>(e) <span class="sc">!=</span> <span class="fu">environmentName</span>(<span class="fu">emptyenv</span>())) {</span>
-<span id="cb15-3"><a href=""></a>  <span class="fu">print</span>(<span class="fu">environmentName</span>(<span class="fu">parent.env</span>(e))); e <span class="ot">&lt;-</span> <span class="fu">parent.env</span>(e)</span>
-<span id="cb15-4"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "package:stats"
-[1] "package:graphics"
-[1] "package:grDevices"
-[1] "package:utils"
-[1] "package:datasets"
-[1] "package:methods"
-[1] "Autoloads"
-[1] "base"
-[1] "R_EmptyEnv"</code></pre>
-</div>
-</div>
-<p>已附加的套件一字排開成為父環境，最後到 <code>base</code>，終點是<strong>空環境</strong>——唯一沒有父環境的環境，所有鏈都通向它。</p>
-</section></section>
-<section>
-<section id="環境與函式" class="title-slide slide level1 center">
-<h1>環境與函式</h1>
-
-</section>
-<section id="函式呼叫會建立環境" class="slide level2">
-<h2>函式呼叫會建立環境</h2>
-<p>呼叫函式會建立新環境，引數在其中繫結成符號。（用語言學行話說：R 是<strong>詞法作用域（lexically scoped）</strong>的語言。）</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>env.demo <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b, c, d) { <span class="fu">print</span>(<span class="fu">objects</span>()) }</span>
-<span id="cb17-2"><a href=""></a><span class="fu">env.demo</span>(<span class="dv">1</span>, <span class="st">"truck"</span>, <span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>), pi)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "a" "b" "c" "d"</code></pre>
-</div>
-</div>
-<p>只看得到引數——其他東西都住在父環境裡。並請牢記：函式的父環境是<strong>它被建立的地方</strong>，不是被呼叫的地方。在主控台定義的函式兩者恰好相同；來自套件的函式則不同。</p>
-</section>
-<section id="呼叫堆疊" class="slide level2">
-<h2>呼叫堆疊</h2>
-<p>R 同時維護一個呼叫環境的<strong>堆疊（stack）</strong>（堆疊：只能從頂端加、從頂端拿——push 與 pop，像餐廳疊托盤）。每次呼叫推入一個環境；每次返回彈出一個。</p>
+<section id="處理環境的工具" class="slide level2">
+<h2>處理環境的工具</h2>
+<p>環境是一種物件，R 提供了一組處理環境的函式：</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -415,144 +299,296 @@
 <thead>
 <tr class="header">
 <th>函式</th>
-<th>說明</th>
+<th>用途</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>sys.call</code></td>
-<td>目前的函式呼叫（語言物件）</td>
+<td><code>assign()</code>、<code>get()</code>、<code>exists()</code></td>
+<td>在指定的環境中建立、讀取或檢查某個名稱</td>
 </tr>
 <tr class="even">
-<td><code>sys.frame</code></td>
-<td>呼叫環境</td>
+<td><code>ls()</code>（或 <code>objects()</code>）</td>
+<td>列出環境中定義的名稱</td>
 </tr>
 <tr class="odd">
-<td><code>sys.nframe</code></td>
-<td>目前 frame 的編號（在主控台為 0）</td>
+<td><code>rm()</code>（或 <code>remove()</code>）</td>
+<td>從環境中刪除物件</td>
 </tr>
 <tr class="even">
-<td><code>sys.function</code></td>
-<td>正在求值的函式</td>
+<td><code>globalenv()</code>（也可寫成 <code>.GlobalEnv</code>）</td>
+<td>你的工作空間</td>
 </tr>
 <tr class="odd">
-<td><code>sys.parent</code></td>
-<td>父 frame 的編號</td>
+<td><code>environment()</code></td>
+<td>函式的環境；不給引數時是目前的環境</td>
 </tr>
 <tr class="even">
-<td><code>sys.calls</code>／<code>sys.frames</code>／<code>sys.parents</code></td>
-<td>整個堆疊的呼叫、環境、父 frame</td>
+<td><code>new.env()</code></td>
+<td>建立一個新的空環境</td>
 </tr>
 <tr class="odd">
-<td><code>sys.on.exit</code></td>
-<td>目前 frame 的 <code>on.exit</code> 運算式</td>
+<td><code>parent.env()</code></td>
+<td>某個環境的上層環境</td>
 </tr>
 <tr class="even">
-<td><code>sys.status</code></td>
-<td>前三者打包成一個串列</td>
+<td><code>baseenv()</code>、<code>emptyenv()</code></td>
+<td>base 套件的環境，以及每條鏈最末端的空環境</td>
 </tr>
 <tr class="odd">
-<td><code>parent.frame</code></td>
-<td><code>sys.frame(sys.parent(n))</code>——父 frame</td>
+<td><code>search()</code>、<code>searchpaths()</code></td>
+<td>已附加套件的名稱與資料夾，依搜尋順序排列</td>
+</tr>
+<tr class="even">
+<td><code>attach()</code>、<code>detach()</code></td>
+<td>把串列或資料框加入搜尋路徑，以及把它移除</td>
 </tr>
 </tbody>
 </table>
-<p>為何在意？套件函式有時需要知道某符號<strong>在呼叫端</strong>的意義。建模函式正是如此：公式裡只有符號名、沒有資料，當你省略 <code>data</code> 引數時，模型函式就到呼叫環境裡找變數。</p>
+<p>R 內部以雜湊表（hash table）儲存環境，所以查找名稱很快，第二十四章會用到這一點。</p>
 </section>
-<section id="在別的環境求值eval" class="slide level2">
-<h2>在別的環境求值：eval</h2>
-<p><code>eval</code> 能在任意環境中評估運算式：</p>
+<section id="objects-與-rm" class="slide level2">
+<h2>objects 與 rm</h2>
+<p>最常用的兩個指令：工作空間裡有什麼，以及刪掉某個東西：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">eval</span>(expr, <span class="at">envir =</span> <span class="fu">parent.frame</span>(),</span>
-<span id="cb19-2"><a href=""></a>     <span class="at">enclos =</span> <span class="cf">if</span> (<span class="fu">is.list</span>(envir) <span class="sc">||</span> <span class="fu">is.pairlist</span>(envir))</span>
-<span id="cb19-3"><a href=""></a>                <span class="fu">parent.frame</span>() <span class="cf">else</span> <span class="fu">baseenv</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">rm</span>(<span class="at">list =</span> <span class="fu">ls</span>())      <span class="co"># 刪除所有物件：從乾淨的工作空間開始</span></span>
+<span id="cb11-2"><a href=""></a>apples <span class="ot">&lt;-</span> <span class="dv">4</span>; pears <span class="ot">&lt;-</span> <span class="dv">7</span>; plums <span class="ot">&lt;-</span> <span class="dv">2</span></span>
+<span id="cb11-3"><a href=""></a><span class="fu">ls</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "apples" "pears"  "plums" </code></pre>
 </div>
-<p>書中範例：一個計時包裝函式——記下開始時間、<strong>在呼叫者的 frame 中</strong>評估引數、再印出耗時：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">rm</span>(pears)</span>
+<span id="cb13-2"><a href=""></a><span class="fu">ls</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "apples" "plums" </code></pre>
+</div>
+</div>
+<p><code>rm(list = ls())</code> 會不經確認就刪除工作空間裡的所有物件，使用時要小心。</p>
+</section>
+<section id="全域環境" class="slide level2">
+<h2>全域環境</h2>
+<p>你的物件存放在<strong>全域環境</strong>（global environment）裡。它不是整條鏈的根，而是起點：它的上層是最後附加的套件，那個套件的上層是下一個套件，依此類推，一直到 <code>base</code>，最後是沒有上層的<strong>空環境</strong>。<code>search()</code> 會列出這條鏈：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>timethis <span class="ot">&lt;-</span> <span class="cf">function</span>(...) {</span>
-<span id="cb20-2"><a href=""></a>  start.time <span class="ot">&lt;-</span> <span class="fu">Sys.time</span>()</span>
-<span id="cb20-3"><a href=""></a>  <span class="fu">eval</span>(..., <span class="fu">sys.frame</span>(<span class="fu">sys.parent</span>(<span class="fu">sys.parent</span>())))</span>
-<span id="cb20-4"><a href=""></a>  end.time <span class="ot">&lt;-</span> <span class="fu">Sys.time</span>()</span>
-<span id="cb20-5"><a href=""></a>  <span class="fu">print</span>(end.time <span class="sc">-</span> start.time)</span>
-<span id="cb20-6"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">search</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] ".GlobalEnv"        "package:stats"     "package:graphics" 
+[4] "package:grDevices" "package:utils"     "package:datasets" 
+[7] "package:methods"   "Autoloads"         "package:base"     </code></pre>
+</div>
+</div>
+<p>同一條鏈，一次往上走一層：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>env <span class="ot">&lt;-</span> <span class="fu">globalenv</span>()</span>
+<span id="cb17-2"><a href=""></a><span class="cf">while</span> (<span class="sc">!</span><span class="fu">identical</span>(env, <span class="fu">emptyenv</span>())) {</span>
+<span id="cb17-3"><a href=""></a>  <span class="fu">cat</span>(<span class="fu">environmentName</span>(env), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb17-4"><a href=""></a>  env <span class="ot">&lt;-</span> <span class="fu">parent.env</span>(env)</span>
+<span id="cb17-5"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>R_GlobalEnv 
+package:stats 
+package:graphics 
+package:grDevices 
+package:utils 
+package:datasets 
+package:methods 
+Autoloads 
+base </code></pre>
+</div>
+</div>
+</section></section>
+<section>
+<section id="環境與函式" class="title-slide slide level1 center">
+<h1>環境與函式</h1>
+
+</section>
+<section id="呼叫函式會建立環境" class="slide level2">
+<h2>呼叫函式會建立環境</h2>
+<p>每次呼叫函式，R 都會為這次呼叫建立一個<strong>新環境</strong>，引數和函式內部建立的變數都放在這裡：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>show_names <span class="ot">&lt;-</span> <span class="cf">function</span>(price, qty, discount) {</span>
+<span id="cb19-2"><a href=""></a>  subtotal <span class="ot">&lt;-</span> price <span class="sc">*</span> qty</span>
+<span id="cb19-3"><a href=""></a>  <span class="fu">print</span>(<span class="fu">ls</span>())</span>
+<span id="cb19-4"><a href=""></a>}</span>
+<span id="cb19-5"><a href=""></a><span class="fu">show_names</span>(<span class="dv">100</span>, <span class="dv">3</span>, <span class="fl">0.1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "discount" "price"    "qty"      "subtotal"</code></pre>
+</div>
+</div>
+<p>這個新環境的上層，是函式<strong>被定義</strong>的那個環境，而不是呼叫它的環境，這個規則稱為<strong>詞法作用域</strong>（lexical scoping）。因此，函式裡沒有定義的名稱，會到函式被寫出來的地方去找：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>rate <span class="ot">&lt;-</span> <span class="fl">0.05</span></span>
+<span id="cb21-2"><a href=""></a>with_tax <span class="ot">&lt;-</span> <span class="cf">function</span>(p) p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> rate)   <span class="co"># rate 在全域環境中找到</span></span>
+<span id="cb21-3"><a href=""></a><span class="fu">with_tax</span>(<span class="dv">100</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 105</code></pre>
+</div>
+</div>
+</section>
+<section id="呼叫堆疊" class="slide level2">
+<h2>呼叫堆疊</h2>
+<p>函式呼叫其他函式時，R 會維護一個記錄進行中呼叫的<strong>堆疊</strong>（stack）：新的呼叫放在最上面，傳回時就移除，也就是後進先出。下列函式可以查看這個堆疊：</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>函式</th>
+<th>傳回</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>sys.call()</code></td>
+<td>目前的呼叫，以語言物件表示</td>
+</tr>
+<tr class="even">
+<td><code>sys.function()</code></td>
+<td>正在執行的函式</td>
+</tr>
+<tr class="odd">
+<td><code>sys.frame()</code>、<code>sys.frames()</code></td>
+<td>某一個呼叫的環境，或所有進行中呼叫的環境</td>
+</tr>
+<tr class="even">
+<td><code>sys.nframe()</code></td>
+<td>目前呼叫的深度（在主控台是 0）</td>
+</tr>
+<tr class="odd">
+<td><code>sys.parent()</code>、<code>sys.parents()</code></td>
+<td>呼叫者框架的位置</td>
+</tr>
+<tr class="even">
+<td><code>sys.calls()</code>、<code>sys.status()</code></td>
+<td>所有進行中的呼叫，或呼叫、上層與框架的合併資訊</td>
+</tr>
+<tr class="odd">
+<td><code>sys.on.exit()</code></td>
+<td>用 <code>on.exit()</code> 登記的收尾程式碼</td>
+</tr>
+<tr class="even">
+<td><code>parent.frame()</code></td>
+<td>呼叫者的環境</td>
+</tr>
+</tbody>
+</table>
+<p>程式為什麼需要呼叫者的環境？模型函式就是一例：公式 <code>y ~ x</code> 寫了變數名稱，但沒有資料。如果你沒給 <code>data</code> 引數，函式就會到呼叫它的環境裡找 <code>y</code> 和 <code>x</code>。</p>
+</section>
+<section id="在其他環境中求值eval" class="slide level2">
+<h2>在其他環境中求值：eval</h2>
+<p><code>eval()</code> 可以在你指定的環境中計算運算式：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">eval</span>(expr, <span class="at">envir =</span> <span class="fu">parent.frame</span>(),</span>
+<span id="cb23-2"><a href=""></a>     <span class="at">enclos =</span> <span class="cf">if</span> (<span class="fu">is.list</span>(envir) <span class="sc">||</span> <span class="fu">is.pairlist</span>(envir))</span>
+<span id="cb23-3"><a href=""></a>                <span class="fu">parent.frame</span>() <span class="cf">else</span> <span class="fu">baseenv</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>下面是一個簡單的計時工具：它先把收到的運算式原封不動地擷取下來（<code>substitute()</code>），再<strong>在呼叫者的環境中</strong>執行（<code>eval.parent()</code>），最後印出花費的時間：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>time_it <span class="ot">&lt;-</span> <span class="cf">function</span>(expr) {</span>
+<span id="cb24-2"><a href=""></a>  start <span class="ot">&lt;-</span> <span class="fu">Sys.time</span>()</span>
+<span id="cb24-3"><a href=""></a>  result <span class="ot">&lt;-</span> <span class="fu">eval.parent</span>(<span class="fu">substitute</span>(expr))</span>
+<span id="cb24-4"><a href=""></a>  <span class="fu">print</span>(<span class="fu">Sys.time</span>() <span class="sc">-</span> start)</span>
+<span id="cb24-5"><a href=""></a>  <span class="fu">invisible</span>(result)</span>
+<span id="cb24-6"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="計時示範" class="slide level2">
 <h2>計時示範</h2>
-<p>替一個逐格擴張向量的低效函式計時（主控台逐字稿）：</p>
+<p>用兩種方式把平方數填進向量：第一種一步步加長向量，第二種先建立完整長度的向量：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>create.vector.of.ones <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
-<span id="cb21-2"><a href=""></a>  return.vector <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
-<span id="cb21-3"><a href=""></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) {</span>
-<span id="cb21-4"><a href=""></a>    return.vector[i] <span class="ot">&lt;-</span> <span class="dv">1</span></span>
-<span id="cb21-5"><a href=""></a>  }</span>
-<span id="cb21-6"><a href=""></a>  return.vector</span>
-<span id="cb21-7"><a href=""></a>}</span>
-<span id="cb21-8"><a href=""></a><span class="fu">timethis</span>(returned.vector <span class="ot">&lt;-</span> <span class="fu">create.vector.of.ones</span>(<span class="dv">10000</span>))</span>
-<span id="cb21-9"><a href=""></a><span class="do">## Time difference of 1.485959 secs</span></span>
-<span id="cb21-10"><a href=""></a><span class="fu">length</span>(returned.vector)</span>
-<span id="cb21-11"><a href=""></a><span class="do">## [1] 10000</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>grow <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { v <span class="ot">&lt;-</span> <span class="fu">c</span>(); <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) v[i] <span class="ot">&lt;-</span> i<span class="sc">^</span><span class="dv">2</span>; v }</span>
+<span id="cb25-2"><a href=""></a>prealloc <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { v <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n); <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) v[i] <span class="ot">&lt;-</span> i<span class="sc">^</span><span class="dv">2</span>; v }</span>
+<span id="cb25-3"><a href=""></a><span class="fu">time_it</span>(a <span class="ot">&lt;-</span> <span class="fu">grow</span>(<span class="fl">1e5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Time difference of 0.02500606 secs</code></pre>
 </div>
-<p>計時很有趣；但<em>重點</em>是最後一行——指派發生<strong>在呼叫環境裡</strong>，所以事後 <code>returned.vector</code> 確實存在。（順帶一提：迴圈前先用 <code>length(return.vector) &lt;- n</code> 預先配置，時間從約 1.5 秒掉到約 0.04 秒——第二十四章的預告。）</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">time_it</span>(b <span class="ot">&lt;-</span> <span class="fu">prealloc</span>(<span class="fl">1e5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Time difference of 0.005558491 secs</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">identical</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<ul>
+<li>花費的時間取決於你的電腦；先建立完整長度的向量通常比較快（第二十四章）。</li>
+<li>對本章更重要的是：之後 <code>a</code> 和 <code>b</code> 都存在於<strong>全域環境</strong>中。這兩個指派是在呼叫者的環境中執行的，而不是在 <code>time_it()</code> 裡面。</li>
+</ul>
 </section>
 <section id="簡寫evalqeval.parentlocal" class="slide level2">
 <h2>簡寫：evalq、eval.parent、local</h2>
-<p><code>eval</code> 的三個方便包裝：</p>
+<p>三個包裝 <code>eval()</code> 的便利函式：</p>
 <ul>
-<li><code>evalq(expr, ...)</code> ≡ <code>eval(quote(expr), ...)</code>——幫你 quote；</li>
-<li><code>eval.parent(expr, n)</code> ≡ <code>eval(expr, parent.frame(n))</code>——在呼叫者處求值；</li>
-<li><code>local(expr)</code> ≡ <code>eval(quote(expr), envir=new.env())</code>——在全新環境中求值。</li>
+<li><code>evalq(expr, envir)</code> 是 <code>eval(quote(expr), envir)</code> 的簡寫；</li>
+<li><code>eval.parent(expr, n = 1)</code> 是 <code>eval(expr, parent.frame(n))</code> 的簡寫，在呼叫者的環境中求值；</li>
+<li><code>local(expr)</code> 在一個全新的環境中計算 <code>expr</code>，暫時用的變數就不會弄亂工作空間。</li>
 </ul>
-<p>用 <code>eval.parent</code> 能把計時函式寫得更短：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>timethis.b <span class="ot">&lt;-</span> <span class="cf">function</span>(...) {</span>
-<span id="cb22-2"><a href=""></a>  start.time <span class="ot">&lt;-</span> <span class="fu">Sys.time</span>()</span>
-<span id="cb22-3"><a href=""></a>  <span class="fu">eval.parent</span>(...)</span>
-<span id="cb22-4"><a href=""></a>  end.time <span class="ot">&lt;-</span> <span class="fu">Sys.time</span>()</span>
-<span id="cb22-5"><a href=""></a>  <span class="fu">print</span>(end.time <span class="sc">-</span> start.time)</span>
-<span id="cb22-6"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a>area <span class="ot">&lt;-</span> <span class="fu">local</span>({</span>
+<span id="cb31-2"><a href=""></a>  width <span class="ot">&lt;-</span> <span class="dv">4</span></span>
+<span id="cb31-3"><a href=""></a>  height <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb31-4"><a href=""></a>  width <span class="sc">*</span> height</span>
+<span id="cb31-5"><a href=""></a>})</span>
+<span id="cb31-6"><a href=""></a>area</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 20</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a><span class="fu">exists</span>(<span class="st">"width"</span>)    <span class="co"># 輔助變數留在 local() 裡面</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
 </div>
 </section>
-<section id="把資料當環境用with-與-within" class="slide level2">
-<h2>把資料當環境用：with 與 within</h2>
-<p>把資料框或串列當成環境，就能像用符號一樣直呼其中的元素名：</p>
+<section id="把資料當成環境with-與-within" class="slide level2">
+<h2>把資料當成環境：with 與 within</h2>
+<p>串列或資料框可以當作環境使用，裡面元素的名稱就能直接當變數名稱：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>example.list <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">a=</span><span class="dv">1</span>, <span class="at">b=</span><span class="dv">2</span>, <span class="at">c=</span><span class="dv">3</span>)</span>
-<span id="cb23-2"><a href=""></a>a <span class="sc">+</span> b <span class="sc">+</span> c                          <span class="co"># 工作空間裡沒有……</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>room <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">width =</span> <span class="dv">4</span>, <span class="at">depth =</span> <span class="dv">6</span>, <span class="at">height =</span> <span class="dv">3</span>)</span>
+<span id="cb35-2"><a href=""></a>width <span class="sc">*</span> depth                     <span class="co"># 錯誤：工作空間裡沒有這些名稱</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error:
-! 找不到物件 'a'</code></pre>
+<pre><code>Error in eval(expr, envir, enclos): object 'width' not found</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">with</span>(example.list, a <span class="sc">+</span> b <span class="sc">+</span> c)      <span class="co"># ……但 with() 找得到</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a><span class="fu">with</span>(room, width <span class="sc">*</span> depth)         <span class="co"># with() 會到 room 裡面找</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 6</code></pre>
+<pre><code>[1] 24</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">within</span>(example.list, d <span class="ot">&lt;-</span> a <span class="sc">+</span> b <span class="sc">+</span> c)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href=""></a><span class="fu">within</span>(room, floor_area <span class="ot">&lt;-</span> width <span class="sc">*</span> depth)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>$a
-[1] 1
+<pre><code>$width
+[1] 4
 
-$b
-[1] 2
+$depth
+[1] 6
 
-$c
+$height
 [1] 3
 
-$d
-[1] 6</code></pre>
+$floor_area
+[1] 24</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href=""></a><span class="fu">with</span>(mtcars, <span class="fu">mean</span>(mpg[cyl <span class="sc">==</span> <span class="dv">4</span>])) <span class="co"># 用在資料框上也很方便</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 26.66364</code></pre>
 </div>
 </div>
-<p><code>with(data, expr)</code> 評估並回傳<strong>結果</strong>；<code>within(data, expr)</code> 修改並回傳<strong>資料</strong>。</p>
+<p><code>with(data, expr)</code> 傳回 <code>expr</code> 的<strong>結果</strong>；<code>within(data, expr)</code> 傳回<strong>修改過的資料副本</strong>。</p>
 </section>
 <section id="attach-與-detach" class="slide level2">
 <h2>attach 與 detach</h2>
-<p><code>attach</code> 把一個「資料庫」——串列、資料框或 <code>save</code> 存的資料檔——的物件加入搜尋路徑；<code>detach</code> 移除：</p>
+<p><code>attach()</code> 把串列、資料框或存檔的資料放進搜尋路徑，之後就能直接用名稱取用其中的元素；<code>detach()</code> 則把它移除：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">attach</span>(what, <span class="at">pos =</span> <span class="dv">2</span>, <span class="at">name =</span> <span class="fu">deparse</span>(<span class="fu">substitute</span>(what)),</span>
-<span id="cb29-2"><a href=""></a>       <span class="at">warn.conflicts =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb29-3"><a href=""></a><span class="fu">detach</span>(name, <span class="at">pos =</span> <span class="dv">2</span>, <span class="at">unload =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href=""></a><span class="fu">attach</span>(what, <span class="at">pos =</span> <span class="dv">2</span>L, <span class="at">name =</span> <span class="fu">deparse1</span>(<span class="fu">substitute</span>(what), <span class="at">backtick =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb43-2"><a href=""></a>       <span class="at">warn.conflicts =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb43-3"><a href=""></a><span class="fu">detach</span>(name, <span class="at">pos =</span> <span class="dv">2</span>L, <span class="at">unload =</span> <span class="cn">FALSE</span>, <span class="at">character.only =</span> <span class="cn">FALSE</span>, <span class="at">force =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>pos</code> 是搜尋路徑位置，<code>name</code> 是附加資料庫的標籤（<code>detach</code> 時還會用到），<code>warn.conflicts</code> 控制名稱衝突警告，<code>unload</code> 控制是否卸載命名空間。</p>
+<ul>
+<li><code>pos</code>：插入搜尋路徑的位置（2 表示緊接在全域環境之後）；</li>
+<li><code>name</code>：<code>search()</code> 顯示的標籤，之後 <code>detach()</code> 可以用它；</li>
+<li><code>warn.conflicts</code>：回報現在被遮蔽（mask）的名稱；</li>
+<li><code>unload</code>：對套件而言，同時卸載套件的命名空間。</li>
+</ul>
 <div class="callout callout-warning callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -562,7 +598,7 @@ $d
 <p><strong>Warning</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>attach 請節制使用。</strong> 多個資料框欄名相同時，會真的分不清某個名字指的是誰的欄位。建議改用 <code>transform</code> 修改資料框欄位、用 <code>with</code> 對資料框評估運算式。</p>
+<p><strong>用 <code>with()</code> 取代 <code>attach()</code>。</strong> 好幾個附加的資料框有相同的欄位名稱時，很難分辨某個名稱指的是哪一個；忘了 detach 的 <code>attach()</code> 還可能影響後面的程式碼。<code>with()</code> 則只影響一個運算式。</p>
 </div>
 </div>
 </div>
@@ -574,105 +610,124 @@ $d
 </section>
 <section id="錯誤與警告" class="slide level2">
 <h2>錯誤與警告</h2>
-<p>不合法的運算式產生<strong>錯誤（error）</strong>；可疑的運算式產生<strong>警告（warning）</strong>：</p>
+<p>無法執行的程式碼會產生<strong>錯誤</strong>（error）並停止；可以執行但看起來有問題的程式碼會產生<strong>警告</strong>（warning）並繼續執行：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="dv">12</span> <span class="sc">/</span> <span class="st">"hat"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a><span class="st">"5"</span> <span class="sc">+</span> <span class="dv">1</span>                 <span class="co"># 錯誤：文字不能和數字相加</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `12 / "hat"`:
-! 二元運算子中有非數值引數</code></pre>
+<pre><code>Error in "5" + 1: non-numeric argument to binary operator</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="cf">if</span> (<span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>)) <span class="cn">TRUE</span> <span class="cf">else</span> <span class="cn">FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-error">
-<pre><code>Error in `if (c(TRUE, FALSE)) ...`:
-! 條件的長度 &gt; 1</code></pre>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">as.numeric</span>(<span class="st">"abc"</span>)       <span class="co"># 警告：結果是 NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: NAs introduced by coercion</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] NA</code></pre>
 </div>
 </div>
-<p>（第二個在書中年代只是警告；現代 R 已升格為錯誤。）為什麼在「環境」這章談例外？因為例外發生時，直譯器可能得放棄目前的函式、<strong>到呼叫環境去發出例外訊號</strong>——例外處理與環境密不可分。</p>
+<p>為什麼在環境這一章談錯誤？發生錯誤時，R 會停止目前的函式，把錯誤交給<strong>呼叫它的環境</strong>，再沿著呼叫堆疊一路往上傳。所以處理錯誤和環境的堆疊息息相關。</p>
 </section>
 <section id="發出訊號stopwarningmessage" class="slide level2">
 <h2>發出訊號：stop、warning、message</h2>
-<p>告知使用者的三個層級，從致命到閒聊：</p>
+<p>你自己的函式可以用三種層級回報問題，由嚴重到僅供參考：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a>doWork <span class="ot">&lt;-</span> <span class="cf">function</span>(filename) {</span>
-<span id="cb34-2"><a href=""></a>  <span class="cf">if</span> (<span class="fu">file.exists</span>(filename)) <span class="fu">read.delim</span>(filename)</span>
-<span id="cb34-3"><a href=""></a>  <span class="cf">else</span> <span class="fu">stop</span>(<span class="st">"Could not open the file: "</span>, filename)</span>
-<span id="cb34-4"><a href=""></a>}</span>
-<span id="cb34-5"><a href=""></a><span class="fu">doWork</span>(<span class="st">"file that doesn't exist"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href=""></a>read_sales <span class="ot">&lt;-</span> <span class="cf">function</span>(path) {</span>
+<span id="cb49-2"><a href=""></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(path)) <span class="fu">stop</span>(<span class="st">"File not found: "</span>, path)</span>
+<span id="cb49-3"><a href=""></a>  <span class="fu">read.csv</span>(path)</span>
+<span id="cb49-4"><a href=""></a>}</span>
+<span id="cb49-5"><a href=""></a><span class="fu">read_sales</span>(<span class="st">"no_such_file.csv"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `doWork()`:
-! Could not open the file: file that doesn't exist</code></pre>
+<pre><code>Error in read_sales("no_such_file.csv"): File not found: no_such_file.csv</code></pre>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a>doNoWork <span class="ot">&lt;-</span> <span class="cf">function</span>(filename) {</span>
-<span id="cb36-2"><a href=""></a>  <span class="cf">if</span> (<span class="fu">file.exists</span>(filename)) <span class="st">"la la la"</span></span>
-<span id="cb36-3"><a href=""></a>  <span class="cf">else</span> <span class="fu">warning</span>(<span class="st">"File does not exist: "</span>, filename)</span>
-<span id="cb36-4"><a href=""></a>}</span>
-<span id="cb36-5"><a href=""></a><span class="fu">doNoWork</span>(<span class="st">"another file that doesn't exist"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href=""></a>check_price <span class="ot">&lt;-</span> <span class="cf">function</span>(p) {</span>
+<span id="cb51-2"><a href=""></a>  <span class="cf">if</span> (p <span class="sc">&lt;</span> <span class="dv">0</span>) <span class="fu">warning</span>(<span class="st">"Negative price: "</span>, p)</span>
+<span id="cb51-3"><a href=""></a>  p</span>
+<span id="cb51-4"><a href=""></a>}</span>
+<span id="cb51-5"><a href=""></a><span class="fu">check_price</span>(<span class="sc">-</span><span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
-<pre><code>Warning in doNoWork("another file that doesn't exist"): File does not exist:
-another file that doesn't exist</code></pre>
+<pre><code>Warning in check_price(-5): Negative price: -5</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] -5</code></pre>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a>doNothing <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
-<span id="cb38-2"><a href=""></a>  <span class="fu">message</span>(<span class="st">"This function does nothing."</span>)</span>
-<span id="cb38-3"><a href=""></a>}</span>
-<span id="cb38-4"><a href=""></a><span class="fu">doNothing</span>(<span class="st">"another input value"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href=""></a>greet <span class="ot">&lt;-</span> <span class="cf">function</span>(name) {</span>
+<span id="cb54-2"><a href=""></a>  <span class="fu">message</span>(<span class="st">"Hello, "</span>, name)</span>
+<span id="cb54-3"><a href=""></a>  <span class="fu">invisible</span>(<span class="cn">NULL</span>)</span>
+<span id="cb54-4"><a href=""></a>}</span>
+<span id="cb54-5"><a href=""></a><span class="fu">greet</span>(<span class="st">"Mia"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
-<pre><code>This function does nothing.</code></pre>
+<pre><code>Hello, Mia</code></pre>
 </div>
 </div>
-<p>寫自己的程式時：讓工作失效的錯誤用 <code>stop</code>；呼叫者該知道的問題用 <code>warning</code>；單純報訊息用 <code>message</code>。</p>
+<p>工作無法繼續時用 <code>stop()</code>，結果可能有誤時用 <code>warning()</code>，報告進度時用 <code>message()</code>。</p>
 </section>
-<section id="攔截try" class="slide level2">
-<h2>攔截：try</h2>
-<p>假設 <code>foo</code> 呼叫 <code>bar</code>，<code>bar</code> 偶爾失敗（例如打不開檔案），而 <code>foo</code> 想要<em>活下來</em>改做別的事。簡單的工具是 <code>try</code>，它把大部分機制藏了起來：</p>
+<section id="攔截錯誤try" class="slide level2">
+<h2>攔截錯誤：try</h2>
+<p>有時候某一步失敗，不應該讓整個程式停下來。例如 50 個檔案中有一個損壞，其他 49 個仍然要讀進來。<code>try()</code> 會執行運算式；如果發生錯誤，它會傳回一個類別為 <code>"try-error"</code> 的物件，而不是停止執行：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a>res <span class="ot">&lt;-</span> <span class="fu">try</span>({x <span class="ot">&lt;-</span> <span class="dv">1</span>}, <span class="at">silent=</span><span class="cn">TRUE</span>)</span>
-<span id="cb40-2"><a href=""></a>res</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href=""></a>res <span class="ot">&lt;-</span> <span class="fu">try</span>(<span class="fu">log</span>(<span class="dv">10</span>), <span class="at">silent =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb56-2"><a href=""></a>res</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1</code></pre>
+<pre><code>[1] 2.302585</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a>res <span class="ot">&lt;-</span> <span class="fu">try</span>({<span class="fu">open</span>(<span class="st">"file that doesn't exist"</span>)}, <span class="at">silent=</span><span class="cn">TRUE</span>)</span>
-<span id="cb42-2"><a href=""></a>res</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href=""></a>res <span class="ot">&lt;-</span> <span class="fu">try</span>(<span class="fu">log</span>(<span class="st">"ten"</span>), <span class="at">silent =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb58-2"><a href=""></a>res</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "Error in UseMethod(\"open\") : \n  沒有適用的方法可將 'open' 套用到 \"character\" 類別的物件\n"
+<pre><code>[1] "Error in log(\"ten\") : non-numeric argument to mathematical function\n"
 attr(,"class")
 [1] "try-error"
 attr(,"condition")
-&lt;simpleError in UseMethod("open"): 沒有適用的方法可將 'open' 套用到 "character" 類別的物件&gt;</code></pre>
+&lt;simpleError in log("ten"): non-numeric argument to mathematical function&gt;</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a><span class="fu">class</span>(res)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">class</span>(res)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "try-error"</code></pre>
 </div>
-</div>
-<p><code>try(expr, silent)</code> 評估 <code>expr</code>；失敗時回傳 class 為 <code>"try-error"</code> 的物件（除非 <code>silent=TRUE</code>，否則順便印出錯誤訊息）。</p>
-</section>
-<section id="攔截trycatch" class="slide level2">
-<h2>攔截：tryCatch</h2>
-<p>更有力的工具是 <code>tryCatch</code>：一個運算式、一組<strong>處理器（handler）</strong>、加一個收尾運算式：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">tryCatch</span>(expression, handler1, handler2, ..., <span class="at">finally=</span>finalexpr)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>求值順序：先評估 <code>expression</code>；若出現<strong>條件（condition）</strong>（錯誤或警告），R 挑選引數類別與條件吻合的處理器；之後評估 <code>finally</code>——此時處理器已不再生效。小試一下：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href=""></a><span class="fu">tryCatch</span>({</span>
-<span id="cb47-2"><a href=""></a>  <span class="fu">log</span>(<span class="sc">-</span><span class="dv">1</span>)</span>
-<span id="cb47-3"><a href=""></a>}, <span class="at">warning =</span> <span class="cf">function</span>(w) <span class="st">"caught a warning"</span>,</span>
-<span id="cb47-4"><a href=""></a>   <span class="at">finally =</span> <span class="fu">message</span>(<span class="st">"done either way"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a><span class="fu">inherits</span>(res, <span class="st">"try-error"</span>)   <span class="co"># 檢查是否失敗</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "caught a warning"</code></pre>
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>設定 <code>silent = FALSE</code>（預設值）時，錯誤訊息也會印出來。</p>
+</section>
+<section id="攔截錯誤trycatch" class="slide level2">
+<h2>攔截錯誤：tryCatch</h2>
+<p><code>tryCatch()</code> 讓你完全掌控。你提供要執行的運算式、每一種狀況各一個<strong>處理函式</strong>（handler），還可以加上一個最後一定會執行的 <code>finally</code> 運算式：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href=""></a><span class="fu">tryCatch</span>(expr, <span class="at">error =</span> <span class="cf">function</span>(e) ..., <span class="at">warning =</span> <span class="cf">function</span>(w) ...,</span>
+<span id="cb64-2"><a href=""></a>         <span class="at">finally =</span> ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>發生警告或錯誤時，R 會呼叫對應的處理函式並傳回它的值；不論有沒有出錯，<code>finally</code> 都會執行：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href=""></a>safe_log <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb65-2"><a href=""></a>  <span class="fu">tryCatch</span>(<span class="fu">log</span>(x),</span>
+<span id="cb65-3"><a href=""></a>    <span class="at">warning =</span> <span class="cf">function</span>(w) { <span class="fu">message</span>(<span class="st">"Warning caught: "</span>, <span class="fu">conditionMessage</span>(w)); <span class="cn">NA</span> },</span>
+<span id="cb65-4"><a href=""></a>    <span class="at">error   =</span> <span class="cf">function</span>(e) { <span class="fu">message</span>(<span class="st">"Error caught: "</span>, <span class="fu">conditionMessage</span>(e)); <span class="cn">NA</span> },</span>
+<span id="cb65-5"><a href=""></a>    <span class="at">finally =</span> <span class="fu">message</span>(<span class="st">"done"</span>))</span>
+<span id="cb65-6"><a href=""></a>}</span>
+<span id="cb65-7"><a href=""></a><span class="fu">safe_log</span>(<span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2.302585</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href=""></a><span class="fu">safe_log</span>(<span class="sc">-</span><span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] NA</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href=""></a><span class="fu">safe_log</span>(<span class="st">"ten"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] NA</code></pre>
 </div>
 </div>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權。</strong> 本講義改編自 Joseph Adler 著、O’Reilly Media 出版之 <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）。原著作者與出版社保留一切權利。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於商業營利。</p></li>
-<li><p><strong>標示出處。</strong> 任何重製、散布或使用本教材，皆須妥善標註原始出處。</p></li>
+<li><strong>來源。</strong> 本章的主題安排參考 Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）第 8 章，O’Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。</li>
+<li><strong>軟體與資料。</strong> R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 <code>?mtcars</code>。</li>
+<li><strong>使用規範。</strong> 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。</li>
 </ul>
 
 </section></section>

@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="two-object-systems" class="title-slide slide level1 center">
@@ -220,192 +220,174 @@ Yu-You Liou (NTU)
 </section>
 <section id="a-functional-language-with-oop-support" class="slide level2">
 <h2>A Functional Language with OOP Support</h2>
-<p>At heart R is a <strong>functional</strong> language — and writing functional programs is fine practice. But R also supports <strong>object-oriented programming (OOP)</strong>, the dominant paradigm of Java, C#, Ruby, C++… Many R packages are built with R objects, including the core <code>stats</code> package, <code>lattice</code>, and <code>ggplot2</code>. OOP shines when representing complicated things: statistical models, charts.</p>
-<p>Two mechanisms coexist, both inherited from S:</p>
+<p>R is mainly a <strong>functional</strong> language: you work by passing data through functions. It also supports <strong>object-oriented programming (OOP)</strong>, the style that organizes Java, C# and Python programs. Much of R itself is built with objects: model results from <code>lm()</code>, lattice and ggplot2 charts, dates and factors. Objects suit things with many parts, such as a fitted model or a chart.</p>
+<p>R has two classic object systems, both inherited from S:</p>
 <ul>
-<li><strong>S3</strong> (~1990): class attributes enabling single-argument methods. The classic modeling software uses S3, so it is everywhere.</li>
-<li><strong>S4</strong>: formal classes and methods — multiple dispatch, abstract types, sophisticated inheritance. Used by many newer packages, extensively in Bioconductor.</li>
+<li><strong>S3</strong> (around 1990): informal. A class is simply an attribute, and methods are found by their names. Most of base R and the classic modeling functions use S3.</li>
+<li><strong>S4</strong>: formal. Classes are declared with typed slots, objects are checked for validity, and methods can depend on several arguments. Bioconductor and many newer packages use S4.</li>
 </ul>
-<p>The book’s advice: build <em>new</em> abstractions with <strong>S4</strong>; learn <strong>S3</strong> because you must read and extend the vast code that uses it.</p>
+<p>You need to <em>read</em> S3 because it is everywhere. S4 is a good choice when you <em>design</em> larger new classes yourself.</p>
 </section>
-<section id="key-ideas-via-time-series" class="slide level2">
-<h2>Key Ideas, via Time Series</h2>
-<p>A time series — equally spaced measurements over time, with a start, end, frequency — makes every OOP concept concrete:</p>
+<section id="key-ideas-via-bank-accounts" class="slide level2">
+<h2>Key Ideas, via Bank Accounts</h2>
+<p>A bank account is a handy example, because each OOP idea has an everyday meaning:</p>
 <ul>
-<li>a <strong>class</strong> is the formal definition; each actual time series is an <strong>instance</strong>; a function operating on the class is a <strong>method</strong>;</li>
-<li>hiding the storage details (data frame? vector? text?) behind methods is <strong>encapsulation</strong>;</li>
-<li>a weight-history class that <em>reuses</em> the time-series machinery, adding only what differs, exhibits <strong>inheritance</strong> — time series is the <strong>superclass</strong>, weight history the <strong>subclass</strong>;</li>
-<li>one name (<code>period</code>) doing the right thing for different classes is <strong>polymorphism</strong>;</li>
-<li>building a class out of several component classes is <strong>composition</strong> — and inheriting from more than one class is <strong>multiple inheritance</strong>, which R permits.</li>
+<li>A <strong>class</strong> is the blueprint (what every account records). Each actual account is an <strong>instance</strong>. A function written for the class, such as <code>deposit()</code>, is a <strong>method</strong>.</li>
+<li>Users change the balance through <code>deposit()</code> instead of editing the stored number directly. Hiding the internal details this way is called <strong>encapsulation</strong>.</li>
+<li>A savings account is an account plus an interest rate. It reuses everything an account has and adds only the difference. This is <strong>inheritance</strong>: <code>Account</code> is the <strong>superclass</strong> and <code>SavingsAccount</code> the <strong>subclass</strong>.</li>
+<li>One function name that does the right thing for different classes (<code>summary()</code> of an account, of a number, of a model) is <strong>polymorphism</strong>.</li>
+<li>A class can also be built from several parent classes at once. This is <strong>multiple inheritance</strong>, and R allows it.</li>
 </ul>
-<p>(Yes, R already has a time-series class — <code>ts</code>, an S3 class in <code>stats</code>. That is deliberate: we will rebuild it the S4 way, then dissect the S3 original.)</p>
+<p>The next slides build this example in S4.</p>
 </section></section>
 <section>
 <section id="an-s4-worked-example" class="title-slide slide level1 center">
 <h1>An S4 Worked Example</h1>
 
 </section>
-<section id="setclass-defining-timeseries" class="slide level2">
-<h2>setClass: Defining TimeSeries</h2>
-<p>Slots are where an object stores information. We represent a time series by three slots — the data, a start time, an end time (units, frequency, and period are derivable):</p>
+<section id="setclass-defining-account" class="slide level2">
+<h2>setClass: Defining Account</h2>
+<p><strong>Slots</strong> are the named fields where an object stores its information. An account needs three:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"TimeSeries"</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Account"</span>,</span>
 <span id="cb1-2"><a href=""></a>  <span class="fu">representation</span>(</span>
-<span id="cb1-3"><a href=""></a>    <span class="at">data=</span><span class="st">"numeric"</span>,</span>
-<span id="cb1-4"><a href=""></a>    <span class="at">start=</span><span class="st">"POSIXct"</span>,</span>
-<span id="cb1-5"><a href=""></a>    <span class="at">end=</span><span class="st">"POSIXct"</span></span>
+<span id="cb1-3"><a href=""></a>    <span class="at">owner    =</span> <span class="st">"character"</span>,</span>
+<span id="cb1-4"><a href=""></a>    <span class="at">balance  =</span> <span class="st">"numeric"</span>,</span>
+<span id="cb1-5"><a href=""></a>    <span class="at">currency =</span> <span class="st">"character"</span></span>
 <span id="cb1-6"><a href=""></a>  )</span>
 <span id="cb1-7"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>representation</code> names the class of object each slot holds.</p>
+<p><code>representation()</code> lists each slot together with the class of object it must hold. Putting text into <code>balance</code>, for example, would be refused.</p>
 </section>
 <section id="new-creating-an-instance" class="slide level2">
 <h2>new: Creating an Instance</h2>
-<p><code>new</code> is the generic constructor: first argument the class name, the rest fill the slots. The default S4 print method shows every slot:</p>
+<p><code>new()</code> creates an object of a class. The first argument is the class name, and named arguments fill the slots. By default, printing an S4 object lists all of its slots:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>my.TimeSeries <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"TimeSeries"</span>,</span>
-<span id="cb2-2"><a href=""></a>  <span class="at">data=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">6</span>),</span>
-<span id="cb2-3"><a href=""></a>  <span class="at">start=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/2009 0:00:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb2-4"><a href=""></a>                   <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb2-5"><a href=""></a>  <span class="at">end=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/2009 0:05:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb2-6"><a href=""></a>                 <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>))</span>
-<span id="cb2-7"><a href=""></a>my.TimeSeries</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>acct <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"Account"</span>, <span class="at">owner =</span> <span class="st">"Mia"</span>, <span class="at">balance =</span> <span class="dv">1200</span>, <span class="at">currency =</span> <span class="st">"TWD"</span>)</span>
+<span id="cb2-2"><a href=""></a>acct</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>An object of class "TimeSeries"
-Slot "data":
-[1] 1 2 3 4 5 6
+<pre><code>An object of class "Account"
+Slot "owner":
+[1] "Mia"
 
-Slot "start":
-[1] "2009-07-01 GMT"
+Slot "balance":
+[1] 1200
 
-Slot "end":
-[1] "2009-07-01 00:05:00 GMT"</code></pre>
+Slot "currency":
+[1] "TWD"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>acct<span class="sc">@</span>balance          <span class="co"># @ reads a slot</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1200</code></pre>
 </div>
 </div>
 </section>
 <section id="setvalidity-rejecting-bad-objects" class="slide level2">
 <h2>setValidity: Rejecting Bad Objects</h2>
-<p>Not all slot values make sense: <code>end</code> must not precede <code>start</code>, and both must have length 1. Register a validity function with <code>setValidity</code> and check with <code>validObject</code>:</p>
+<p>The slot types alone do not guarantee sensible values. A balance should not be negative, and a currency code has three letters. <code>setValidity()</code> registers a check, which returns <code>TRUE</code> or a message describing the problem:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">setValidity</span>(<span class="st">"TimeSeries"</span>,</span>
-<span id="cb4-2"><a href=""></a>  <span class="cf">function</span>(object) {</span>
-<span id="cb4-3"><a href=""></a>    object<span class="sc">@</span>start <span class="sc">&lt;=</span> object<span class="sc">@</span>end <span class="sc">&amp;&amp;</span></span>
-<span id="cb4-4"><a href=""></a>    <span class="fu">length</span>(object<span class="sc">@</span>start) <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;&amp;</span></span>
-<span id="cb4-5"><a href=""></a>    <span class="fu">length</span>(object<span class="sc">@</span>end) <span class="sc">==</span> <span class="dv">1</span></span>
-<span id="cb4-6"><a href=""></a>  }</span>
-<span id="cb4-7"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">setValidity</span>(<span class="st">"Account"</span>, <span class="cf">function</span>(object) {</span>
+<span id="cb6-2"><a href=""></a>  <span class="cf">if</span> (<span class="fu">length</span>(object<span class="sc">@</span>balance) <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">||</span> object<span class="sc">@</span>balance <span class="sc">&lt;</span> <span class="dv">0</span>)</span>
+<span id="cb6-3"><a href=""></a>    <span class="fu">return</span>(<span class="st">"balance must be a single non-negative number"</span>)</span>
+<span id="cb6-4"><a href=""></a>  <span class="cf">if</span> (<span class="fu">nchar</span>(object<span class="sc">@</span>currency) <span class="sc">!=</span> <span class="dv">3</span>)</span>
+<span id="cb6-5"><a href=""></a>    <span class="fu">return</span>(<span class="st">"currency must be a 3-letter code such as TWD"</span>)</span>
+<span id="cb6-6"><a href=""></a>  <span class="cn">TRUE</span></span>
+<span id="cb6-7"><a href=""></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Class "TimeSeries" [in ".GlobalEnv"]
+<pre><code>Class "Account" [in ".GlobalEnv"]
 
 Slots:
-                              
-Name:     data   start     end
-Class: numeric POSIXct POSIXct</code></pre>
+                                    
+Name:      owner   balance  currency
+Class: character   numeric character</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">validObject</span>(my.TimeSeries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">validObject</span>(acct)     <span class="co"># acct passes, so nothing is printed</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] TRUE</code></pre>
 </div>
 </div>
-<p>(You can also supply the validity function when calling <code>setClass</code> — see its full definition.)</p>
+<p>The check can also be given directly through the <code>validity</code> argument of <code>setClass()</code>.</p>
 </section>
 <section id="validation-in-action" class="slide level2">
 <h2>Validation in Action</h2>
-<p>From now on, <code>new</code> checks each candidate and rejects the invalid:</p>
+<p>From now on, <code>new()</code> checks every object it creates:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>good.TimeSeries <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"TimeSeries"</span>,</span>
-<span id="cb8-2"><a href=""></a>  <span class="at">data=</span><span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">8</span>, <span class="dv">9</span>, <span class="dv">10</span>, <span class="dv">11</span>, <span class="dv">12</span>),</span>
-<span id="cb8-3"><a href=""></a>  <span class="at">start=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/2009 0:06:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb8-4"><a href=""></a>                   <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb8-5"><a href=""></a>  <span class="at">end=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/2009 0:11:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb8-6"><a href=""></a>                 <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>))</span>
-<span id="cb8-7"><a href=""></a>bad.TimeSeries <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"TimeSeries"</span>,</span>
-<span id="cb8-8"><a href=""></a>  <span class="at">data=</span><span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">8</span>, <span class="dv">9</span>, <span class="dv">10</span>, <span class="dv">11</span>, <span class="dv">12</span>),</span>
-<span id="cb8-9"><a href=""></a>  <span class="at">start=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/2009 0:06:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb8-10"><a href=""></a>                   <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb8-11"><a href=""></a>  <span class="at">end=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/1999 0:11:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb8-12"><a href=""></a>                 <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>))   <span class="co"># ends before it starts!</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>ok_acct  <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"Account"</span>, <span class="at">owner =</span> <span class="st">"Ben"</span>, <span class="at">balance =</span> <span class="dv">50</span>, <span class="at">currency =</span> <span class="st">"USD"</span>)</span>
+<span id="cb10-2"><a href=""></a>bad_acct <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"Account"</span>, <span class="at">owner =</span> <span class="st">"Cai"</span>, <span class="at">balance =</span> <span class="sc">-</span><span class="dv">10</span>, <span class="at">currency =</span> <span class="st">"TWD"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `validObject()`:
-! 類別為 "TimeSeries" 的物件無效: FALSE</code></pre>
+<pre><code>Error in validObject(.Object): invalid class "Account" object: balance must be a single non-negative number</code></pre>
 </div>
 </div>
+<p>The second account is refused with our message, so a negative balance can never exist.</p>
 </section>
-<section id="a-first-method-period" class="slide level2">
-<h2>A First Method: period</h2>
-<p>A plain function that computes the period from the slots:</p>
+<section id="a-first-method-deposit" class="slide level2">
+<h2>A First Method: deposit</h2>
+<p>A plain function that adds money to an account and returns the updated account:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>period.TimeSeries <span class="ot">&lt;-</span> <span class="cf">function</span>(object) {</span>
-<span id="cb10-2"><a href=""></a>  <span class="cf">if</span> (<span class="fu">length</span>(object<span class="sc">@</span>data) <span class="sc">&gt;</span> <span class="dv">1</span>) {</span>
-<span id="cb10-3"><a href=""></a>    (object<span class="sc">@</span>end <span class="sc">-</span> object<span class="sc">@</span>start) <span class="sc">/</span> (<span class="fu">length</span>(object<span class="sc">@</span>data) <span class="sc">-</span> <span class="dv">1</span>)</span>
-<span id="cb10-4"><a href=""></a>  } <span class="cf">else</span> {</span>
-<span id="cb10-5"><a href=""></a>    <span class="cn">Inf</span></span>
-<span id="cb10-6"><a href=""></a>  }</span>
-<span id="cb10-7"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>deposit_account <span class="ot">&lt;-</span> <span class="cf">function</span>(object, amount) {</span>
+<span id="cb12-2"><a href=""></a>  object<span class="sc">@</span>balance <span class="ot">&lt;-</span> object<span class="sc">@</span>balance <span class="sc">+</span> amount</span>
+<span id="cb12-3"><a href=""></a>  <span class="fu">validObject</span>(object)</span>
+<span id="cb12-4"><a href=""></a>  object</span>
+<span id="cb12-5"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>@</code> operator reaches into slots — the implementer’s view. Users should get nicer verbs; enter generic functions.</p>
+<p>The <code>@</code> operator reaches straight into the slots. That is fine for the person who writes the class. Users should get simple verbs instead, which is what <strong>generic functions</strong> provide.</p>
 </section>
-<section id="setgeneric-series" class="slide level2">
-<h2>setGeneric: series</h2>
-<p>To extract the data series from <em>any</em> suitable object — polymorphism — define a function and promote it to a <strong>generic</strong>; the old body becomes the default method:</p>
+<section id="setgeneric-balance" class="slide level2">
+<h2>setGeneric: balance</h2>
+<p>A generic function can have different methods for different classes. Write an ordinary function, then turn it into a generic with <code>setGeneric()</code>. The original function becomes the default method:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>series <span class="ot">&lt;-</span> <span class="cf">function</span>(object) { object<span class="sc">@</span>data }</span>
-<span id="cb11-2"><a href=""></a><span class="fu">setGeneric</span>(<span class="st">"series"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>balance <span class="ot">&lt;-</span> <span class="cf">function</span>(object) object<span class="sc">@</span>balance</span>
+<span id="cb13-2"><a href=""></a><span class="fu">setGeneric</span>(<span class="st">"balance"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "series"</code></pre>
+<pre><code>[1] "balance"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">series</span>(my.TimeSeries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">balance</span>(acct)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3 4 5 6</code></pre>
+<pre><code>[1] 1200</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">showMethods</span>(<span class="st">"series"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">showMethods</span>(<span class="st">"balance"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Function: series (package .GlobalEnv)
+<pre><code>Function: balance (package .GlobalEnv)
 object="ANY"
-object="TimeSeries"
+object="Account"
     (inherited from: object="ANY")</code></pre>
 </div>
 </div>
-<p>(In OOP terms this is <em>overloading</em> the function name.)</p>
+<p>Users now call <code>balance(acct)</code> and never need to know the slot names.</p>
 </section>
-<section id="setmethod-period-for-timeseries" class="slide level2">
-<h2>setMethod: period for TimeSeries</h2>
-<p>Create a generic <code>period</code>, then register <code>period.TimeSeries</code> as its method for the <code>TimeSeries</code> signature:</p>
+<section id="setmethod-deposit-for-account" class="slide level2">
+<h2>setMethod: deposit for Account</h2>
+<p>A generic can also be declared first and filled with methods later. <code>standardGeneric()</code> marks the place where R chooses the method:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>period <span class="ot">&lt;-</span> <span class="cf">function</span>(object) { object<span class="sc">@</span>period }</span>
-<span id="cb17-2"><a href=""></a><span class="fu">setGeneric</span>(<span class="st">"period"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">setGeneric</span>(<span class="st">"deposit"</span>, <span class="cf">function</span>(object, amount) <span class="fu">standardGeneric</span>(<span class="st">"deposit"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "period"</code></pre>
+<pre><code>[1] "deposit"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">setMethod</span>(period, <span class="at">signature=</span><span class="fu">c</span>(<span class="st">"TimeSeries"</span>), <span class="at">definition=</span>period.TimeSeries)</span>
-<span id="cb19-2"><a href=""></a><span class="fu">period</span>(my.TimeSeries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"deposit"</span>, <span class="at">signature =</span> <span class="st">"Account"</span>, <span class="at">definition =</span> deposit_account)</span>
+<span id="cb21-2"><a href=""></a>acct <span class="ot">&lt;-</span> <span class="fu">deposit</span>(acct, <span class="dv">300</span>)</span>
+<span id="cb21-3"><a href=""></a><span class="fu">balance</span>(acct)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Time difference of 1 mins</code></pre>
+<pre><code>[1] 1500</code></pre>
 </div>
 </div>
-<p>Calling the generic dispatches to the right definition by class.</p>
+<p>When <code>deposit()</code> is called, R looks at the class of the argument and runs the matching method. This step is called <strong>dispatch</strong>.</p>
 </section>
 <section id="methods-for-existing-generics-even-operators" class="slide level2">
 <h2>Methods for Existing Generics — Even Operators</h2>
-<p>You can attach methods to generics that already exist, like <code>summary</code> — or to <strong>operators</strong>:</p>
+<p>You can add methods to generics that already exist, including <code>show()</code> (used for automatic printing) and operators such as <code>+</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"summary"</span>, <span class="at">signature=</span><span class="st">"TimeSeries"</span>,</span>
-<span id="cb21-2"><a href=""></a>  <span class="at">definition=</span><span class="cf">function</span>(object, ...) {</span>
-<span id="cb21-3"><a href=""></a>    <span class="fu">print</span>(<span class="fu">paste</span>(object<span class="sc">@</span>start, <span class="st">" to "</span>, object<span class="sc">@</span>end, <span class="at">sep=</span><span class="st">""</span>, <span class="at">collapse=</span><span class="st">""</span>))</span>
-<span id="cb21-4"><a href=""></a>    <span class="fu">print</span>(<span class="fu">paste</span>(object<span class="sc">@</span>data, <span class="at">sep=</span><span class="st">""</span>, <span class="at">collapse=</span><span class="st">","</span>))</span>
-<span id="cb21-5"><a href=""></a>  }</span>
-<span id="cb21-6"><a href=""></a>)</span>
-<span id="cb21-7"><a href=""></a><span class="fu">summary</span>(my.TimeSeries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"show"</span>, <span class="at">signature =</span> <span class="st">"Account"</span>, <span class="at">definition =</span> <span class="cf">function</span>(object) {</span>
+<span id="cb23-2"><a href=""></a>  <span class="fu">cat</span>(<span class="st">"Account of"</span>, object<span class="sc">@</span>owner, <span class="st">":"</span>, object<span class="sc">@</span>balance, object<span class="sc">@</span>currency, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb23-3"><a href=""></a>})</span>
+<span id="cb23-4"><a href=""></a>acct                                   <span class="co"># printing now uses our show method</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "2009-07-01 to 2009-07-01 00:05:00"
-[1] "1,2,3,4,5,6"</code></pre>
+<pre><code>Account of Mia : 1500 TWD </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"["</span>, <span class="at">signature=</span><span class="fu">c</span>(<span class="st">"TimeSeries"</span>),</span>
-<span id="cb23-2"><a href=""></a>  <span class="at">definition=</span><span class="cf">function</span>(x, i, j, ..., drop) { x<span class="sc">@</span>data[i] }</span>
-<span id="cb23-3"><a href=""></a>)</span>
-<span id="cb23-4"><a href=""></a>my.TimeSeries[<span class="dv">3</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"+"</span>, <span class="at">signature =</span> <span class="fu">c</span>(<span class="st">"Account"</span>, <span class="st">"numeric"</span>),</span>
+<span id="cb25-2"><a href=""></a>  <span class="at">definition =</span> <span class="cf">function</span>(e1, e2) <span class="fu">deposit</span>(e1, e2))</span>
+<span id="cb25-3"><a href=""></a>acct <span class="sc">+</span> <span class="dv">500</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 3</code></pre>
+<pre><code>Account of Mia : 2000 TWD </code></pre>
 </div>
 </div>
 <div class="callout callout-note callout-titled callout-style-default">
@@ -417,65 +399,77 @@ object="TimeSeries"
 <p><strong>Note</strong></p>
 </div>
 <div class="callout-content">
-<p>One trap: <em>auto-printing</em> of S4 objects goes through <code>show()</code>, not <code>print</code> — define a <code>show</code> method to change how objects display at the console. <code>?S4groupGeneric</code> documents the <em>group</em> generics (<code>Arith</code>, <code>Compare</code>, <code>Ops</code>, …); the S3 section below explains more.</p>
+<p>S4 objects print through <code>show()</code>, not <code>print()</code>, so define a <code>show</code> method to change how they look at the console. Arithmetic and comparison operators belong to <strong>group generics</strong> (<code>Arith</code>, <code>Compare</code>, <code>Ops</code>), documented in <code>?S4groupGeneric</code>.</p>
 </div>
 </div>
 </div>
 </section>
-<section id="inheritance-weighthistory" class="slide level2">
-<h2>Inheritance: WeightHistory</h2>
-<p>A weight history is a time series plus a person’s name and height. <code>contains</code> declares the superclass; the new class adds only its extra slots:</p>
+<section id="inheritance-savingsaccount" class="slide level2">
+<h2>Inheritance: SavingsAccount</h2>
+<p>A savings account is an account with an interest rate. <code>contains</code> names the superclass, and the new class declares only its extra slot:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"WeightHistory"</span>,</span>
-<span id="cb25-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">height =</span> <span class="st">"numeric"</span>, <span class="at">name =</span> <span class="st">"character"</span>),</span>
-<span id="cb25-3"><a href=""></a>  <span class="at">contains =</span> <span class="st">"TimeSeries"</span>)</span>
-<span id="cb25-4"><a href=""></a>john.doe <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"WeightHistory"</span>,</span>
-<span id="cb25-5"><a href=""></a>  <span class="at">data=</span><span class="fu">c</span>(<span class="dv">170</span>, <span class="dv">169</span>, <span class="dv">171</span>, <span class="dv">168</span>, <span class="dv">170</span>, <span class="dv">169</span>),</span>
-<span id="cb25-6"><a href=""></a>  <span class="at">start=</span><span class="fu">as.POSIXct</span>(<span class="st">"02/14/2009 0:00:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb25-7"><a href=""></a>                   <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb25-8"><a href=""></a>  <span class="at">end=</span><span class="fu">as.POSIXct</span>(<span class="st">"03/28/2009 0:00:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb25-9"><a href=""></a>                 <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb25-10"><a href=""></a>  <span class="at">height=</span><span class="dv">72</span>, <span class="at">name=</span><span class="st">"John Doe"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"SavingsAccount"</span>,</span>
+<span id="cb27-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">rate =</span> <span class="st">"numeric"</span>),</span>
+<span id="cb27-3"><a href=""></a>  <span class="at">contains =</span> <span class="st">"Account"</span>)</span>
+<span id="cb27-4"><a href=""></a>sav <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"SavingsAccount"</span>, <span class="at">owner =</span> <span class="st">"Ann"</span>, <span class="at">balance =</span> <span class="dv">5000</span>,</span>
+<span id="cb27-5"><a href=""></a>           <span class="at">currency =</span> <span class="st">"TWD"</span>, <span class="at">rate =</span> <span class="fl">0.015</span>)</span>
+<span id="cb27-6"><a href=""></a>sav                    <span class="co"># uses the show method inherited from Account</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Account of Ann : 5000 TWD </code></pre>
 </div>
-<p>R validates the embedded TimeSeries automatically (try an invalid one yourself).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">balance</span>(sav)           <span class="co"># and the balance method</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 5000</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a><span class="fu">is</span>(sav, <span class="st">"Account"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>The validity check of <code>Account</code> applies to savings accounts too, so a negative balance is still refused.</p>
 </section>
-<section id="multiple-inheritance-person-timeseries" class="slide level2">
-<h2>Multiple Inheritance: Person + TimeSeries</h2>
-<p>A cleaner composition: define a <code>Person</code> class, then inherit from <strong>both</strong>:</p>
+<section id="multiple-inheritance-person-account" class="slide level2">
+<h2>Multiple Inheritance: Person + Account</h2>
+<p>Information about the owner can also live in its own class. A personal account then inherits from <strong>both</strong> classes:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Person"</span>,</span>
-<span id="cb26-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">height =</span> <span class="st">"numeric"</span>, <span class="at">name =</span> <span class="st">"character"</span>))</span>
-<span id="cb26-3"><a href=""></a><span class="fu">setClass</span>(<span class="st">"AltWeightHistory"</span>,</span>
-<span id="cb26-4"><a href=""></a>  <span class="at">contains =</span> <span class="fu">c</span>(<span class="st">"TimeSeries"</span>, <span class="st">"Person"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Person"</span>,</span>
+<span id="cb33-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">name =</span> <span class="st">"character"</span>, <span class="at">birth_year =</span> <span class="st">"numeric"</span>))</span>
+<span id="cb33-3"><a href=""></a><span class="fu">setClass</span>(<span class="st">"PersonalAccount"</span>,</span>
+<span id="cb33-4"><a href=""></a>  <span class="at">contains =</span> <span class="fu">c</span>(<span class="st">"Account"</span>, <span class="st">"Person"</span>))</span>
+<span id="cb33-5"><a href=""></a>pa <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"PersonalAccount"</span>, <span class="at">owner =</span> <span class="st">"Dan"</span>, <span class="at">balance =</span> <span class="dv">800</span>,</span>
+<span id="cb33-6"><a href=""></a>          <span class="at">currency =</span> <span class="st">"TWD"</span>, <span class="at">name =</span> <span class="st">"Dan Lin"</span>, <span class="at">birth_year =</span> <span class="dv">2005</span>)</span>
+<span id="cb33-7"><a href=""></a><span class="fu">is</span>(pa, <span class="st">"Person"</span>); <span class="fu">is</span>(pa, <span class="st">"Account"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
 </div>
-<p>Identical behavior, slightly cleaner design — and <code>AltWeightHistory</code> now inherits methods from both parents.</p>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p><code>PersonalAccount</code> has the slots of both parents and inherits the methods of both.</p>
 </section>
 <section id="virtual-classes-setclassunion" class="slide level2">
 <h2>Virtual Classes: setClassUnion</h2>
-<p>Add a <code>Cat</code> class — cats have names too. To write one <code>is.fluffy</code> method covering people <em>and</em> cats, create a <strong>virtual class</strong> above both with <code>setClassUnion</code>:</p>
+<p>Companies can hold accounts too. To write one method that works for people <strong>and</strong> companies, create a <strong>virtual class</strong> above both with <code>setClassUnion()</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Cat"</span>,</span>
-<span id="cb27-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">breed =</span> <span class="st">"character"</span>, <span class="at">name =</span> <span class="st">"character"</span>))</span>
-<span id="cb27-3"><a href=""></a><span class="fu">setClassUnion</span>(<span class="st">"NamedThing"</span>, <span class="fu">c</span>(<span class="st">"Person"</span>, <span class="st">"Cat"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Methods can target <code>NamedThing</code>; objects cannot be created from it (its representation is ambiguous). A subclass method (say, <code>is.fluffy</code> for <code>Person</code>) would override the parent’s. Bonus — class membership is testable:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>jane.doe <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"AltWeightHistory"</span>,</span>
-<span id="cb28-2"><a href=""></a>  <span class="at">data=</span><span class="fu">c</span>(<span class="dv">130</span>, <span class="dv">129</span>, <span class="dv">131</span>, <span class="dv">128</span>, <span class="dv">130</span>, <span class="dv">129</span>),</span>
-<span id="cb28-3"><a href=""></a>  <span class="at">start=</span><span class="fu">as.POSIXct</span>(<span class="st">"02/14/2009 0:00:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb28-4"><a href=""></a>                   <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb28-5"><a href=""></a>  <span class="at">end=</span><span class="fu">as.POSIXct</span>(<span class="st">"03/28/2009 0:00:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb28-6"><a href=""></a>                 <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb28-7"><a href=""></a>  <span class="at">height=</span><span class="dv">67</span>, <span class="at">name=</span><span class="st">"Jane Doe"</span>)</span>
-<span id="cb28-8"><a href=""></a><span class="fu">is</span>(jane.doe, <span class="st">"NamedThing"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Company"</span>,</span>
+<span id="cb36-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">name =</span> <span class="st">"character"</span>, <span class="at">tax_id =</span> <span class="st">"character"</span>))</span>
+<span id="cb36-3"><a href=""></a><span class="fu">setClassUnion</span>(<span class="st">"Holder"</span>, <span class="fu">c</span>(<span class="st">"Person"</span>, <span class="st">"Company"</span>))</span>
+<span id="cb36-4"><a href=""></a><span class="fu">setGeneric</span>(<span class="st">"greeting"</span>, <span class="cf">function</span>(who) <span class="fu">standardGeneric</span>(<span class="st">"greeting"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] TRUE</code></pre>
+<pre><code>[1] "greeting"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="fu">is</span>(john.doe, <span class="st">"TimeSeries"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"greeting"</span>, <span class="st">"Holder"</span>, <span class="cf">function</span>(who) <span class="fu">paste</span>(<span class="st">"Dear"</span>, who<span class="sc">@</span>name))</span>
+<span id="cb38-2"><a href=""></a><span class="fu">greeting</span>(<span class="fu">new</span>(<span class="st">"Company"</span>, <span class="at">name =</span> <span class="st">"Lin Trading Co."</span>, <span class="at">tax_id =</span> <span class="st">"12345678"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] TRUE</code></pre>
+<pre><code>[1] "Dear Lin Trading Co."</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a><span class="fu">greeting</span>(pa)          <span class="co"># PersonalAccount is a Person, hence a Holder</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Dear Dan Lin"</code></pre>
 </div>
 </div>
+<p>A virtual class cannot have objects of its own. It only groups classes, so that methods can target all of them. A subclass can still override such a method with a more specific one.</p>
 </section></section>
 <section>
 <section id="s4-in-depth" class="title-slide slide level1 center">
@@ -485,9 +479,9 @@ object="TimeSeries"
 <section id="setclass-the-full-signature" class="slide level2 tight">
 <h2>setClass: the Full Signature</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="fu">setClass</span>(Class, representation, prototype, <span class="at">contains=</span><span class="fu">character</span>(),</span>
-<span id="cb32-2"><a href=""></a>         validity, access, where, version, sealed, package,</span>
-<span id="cb32-3"><a href=""></a>         <span class="at">S3methods =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a><span class="fu">setClass</span>(Class, representation, prototype, <span class="at">contains=</span><span class="fu">character</span>(),</span>
+<span id="cb42-2"><a href=""></a>         validity, access, where, version, sealed, package,</span>
+<span id="cb42-3"><a href=""></a>         <span class="at">S3methods =</span> <span class="cn">FALSE</span>, slots)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
 <colgroup>
@@ -497,85 +491,85 @@ object="TimeSeries"
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>Class</code></td>
-<td>name of the new class (the only required argument)</td>
+<td>name of the new class, the only required argument</td>
 </tr>
 <tr class="even">
-<td><code>representation</code></td>
-<td>named list of slots and their classes (<code>"ANY"</code> allows anything)</td>
+<td><code>representation</code> or <code>slots</code></td>
+<td>the slots and the class each must hold (<code>"ANY"</code> accepts anything)</td>
 </tr>
 <tr class="odd">
 <td><code>prototype</code></td>
-<td>object holding default slot values</td>
+<td>default values for the slots</td>
 </tr>
 <tr class="even">
 <td><code>contains</code></td>
-<td>names of superclasses this class extends</td>
+<td>superclasses that the new class extends</td>
 </tr>
 <tr class="odd">
 <td><code>validity</code></td>
-<td>validity-checking function (default: none; changeable via <code>setValidity</code>)</td>
+<td>a validity-checking function (can also be set later with <code>setValidity()</code>)</td>
 </tr>
 <tr class="even">
 <td><code>where</code></td>
-<td>environment to store the definition (default: where <code>setClass</code> was called)</td>
+<td>environment that will hold the class definition</td>
 </tr>
 <tr class="odd">
 <td><code>sealed</code></td>
-<td>may the class be redefined by another <code>setClass</code>?</td>
+<td>if <code>TRUE</code>, the class cannot be redefined later</td>
 </tr>
 <tr class="even">
 <td><code>package</code></td>
-<td>package name for the class</td>
+<td>the package the class belongs to</td>
 </tr>
 <tr class="odd">
 <td><code>S3methods</code></td>
-<td>may S3 methods be written for this class? (default <code>FALSE</code>)</td>
+<td>may S3 methods be defined for this class?</td>
 </tr>
 <tr class="even">
 <td><code>access</code>, <code>version</code></td>
-<td>unused; S-PLUS compatibility</td>
+<td>kept for compatibility with S-PLUS. Not used</td>
 </tr>
 </tbody>
 </table>
-<p>Helpers <code>representation()</code> and <code>prototype()</code> (in <code>methods</code>) ease definitions that extend a basic type, have several superclasses, or mix both.</p>
+<p>Newer code usually writes <code>slots = c(owner = "character", ...)</code> instead of <code>representation(...)</code>. The two are equivalent.</p>
 </section>
 <section id="slot-rules-.data-and-friends" class="slide level2">
 <h2>Slot Rules, .Data, and Friends</h2>
 <ul>
-<li><strong>Forbidden slot names</strong> — reserved for attributes: <code>class</code>, <code>comment</code>, <code>dim</code>, <code>dimnames</code>, <code>names</code>, <code>row.names</code>, <code>tsp</code>. (Objects can have both slots <em>and</em> attributes.)</li>
-<li>Extending a <strong>basic type</strong> (the table later in this chapter) yields a <code>.Data</code> slot holding the basic part — code written for the built-in type keeps working, acting on <code>.Data</code>.</li>
-<li><code>setIs(class1, class2, ...)</code> declares inheritance explicitly — an alternative to <code>contains</code>.</li>
-<li>On creation, R runs the class’s <strong><code>initialize</code></strong> method if defined — typically to compute derived slots.</li>
-<li><code>setClassUnion(name, members, where)</code> creates the virtual superclass seen earlier.</li>
+<li>Some names are <strong>reserved for attributes</strong> and cannot be slot names: <code>class</code>, <code>comment</code>, <code>dim</code>, <code>dimnames</code>, <code>names</code>, <code>row.names</code> and <code>tsp</code>. An object can have slots and attributes at the same time.</li>
+<li>A class that <strong>extends a basic type</strong> (for example <code>contains = "numeric"</code>) gets a special slot <code>.Data</code> holding the basic part. Functions written for the basic type keep working on it.</li>
+<li><code>setIs(class1, class2)</code> declares an inheritance relation explicitly, as an alternative to <code>contains</code>.</li>
+<li>If a class has an <strong><code>initialize</code></strong> method, <code>new()</code> runs it, often to compute slots from other slots.</li>
+<li><code>setClassUnion(name, members)</code> creates a virtual superclass, as with <code>Holder</code> above.</li>
 </ul>
 </section>
 <section id="new-objects-and-slot-access" class="slide level2">
 <h2>New Objects and Slot Access</h2>
 <ul>
-<li><code>new(c, ...)</code> — the <strong>constructor</strong>: named arguments fill slots; an <code>initialize</code> method (if any) runs afterward.</li>
-<li>Reading slots: <code>object@slotname</code>, or equivalently <code>slot(object, "slotname")</code>.</li>
-<li>Writing slots uses ordinary assignment, with validity checked by default:</li>
+<li><code>new(Class, ...)</code> is the <strong>constructor</strong>. Named arguments fill the slots, and an <code>initialize</code> method, if defined, runs as part of it.</li>
+<li>Read a slot with <code>object@slot</code>, or with <code>slot(object, "slot")</code> when the slot name is stored in a variable.</li>
+<li>Change a slot with ordinary assignment. The new value must have the slot’s class. Call <code>validObject()</code> afterwards to rerun the validity check:</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a>birthdate<span class="sc">@</span>month <span class="ot">&lt;-</span> <span class="st">"June"</span></span>
-<span id="cb33-2"><a href=""></a><span class="fu">slot</span>(birthdate, <span class="st">"month"</span>) <span class="ot">&lt;-</span> <span class="st">"June"</span></span>
-<span id="cb33-3"><a href=""></a><span class="fu">slot</span>(birthdate, <span class="st">"month"</span>, <span class="at">check=</span><span class="cn">FALSE</span>) <span class="ot">&lt;-</span> <span class="st">"June"</span>   <span class="co"># skip validation: usually unwise</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href=""></a>acct<span class="sc">@</span>currency <span class="ot">&lt;-</span> <span class="st">"USD"</span></span>
+<span id="cb43-2"><a href=""></a><span class="fu">slot</span>(acct, <span class="st">"currency"</span>) <span class="ot">&lt;-</span> <span class="st">"USD"</span>               <span class="co"># same thing</span></span>
+<span id="cb43-3"><a href=""></a><span class="fu">slot</span>(acct, <span class="st">"currency"</span>, <span class="at">check =</span> <span class="cn">FALSE</span>) <span class="ot">&lt;-</span> <span class="dv">99</span>   <span class="co"># skips the type check: avoid</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="working-with-objects-and-coercion" class="slide level2">
 <h2>Working with Objects, and Coercion</h2>
-<p>Object inspection vocabulary:</p>
+<p>Functions for inspecting objects and classes:</p>
 <ul>
-<li><code>is(o, c)</code> — is object <code>o</code> a member of class <code>c</code>? <code>extends(c1, c2)</code> — does class <code>c1</code> extend <code>c2</code>?</li>
-<li><code>slotNames(o)</code> / <code>slotNames(c)</code> — slot names of an object / class; <code>getSlots(c)</code> — the <em>classes</em> of each slot (nonintuitively).</li>
+<li><code>is(obj, "Class")</code>: is the object a member of the class (or a subclass)? <code>extends("SavingsAccount", "Account")</code>: does one class extend another?</li>
+<li><code>slotNames(obj)</code> or <code>slotNames("Class")</code>: the names of the slots. <code>getSlots("Class")</code>: the class each slot must hold.</li>
 </ul>
-<p>Conversion: <code>as(o, c)</code> coerces object <code>o</code> to class <code>c</code>. For your own classes, register coercion methods with <strong><code>setAs</code></strong>:</p>
+<p><code>as(obj, "Class")</code> converts an object to another class. For your own classes, define the conversion with <strong><code>setAs()</code></strong>:</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -584,45 +578,48 @@ object="TimeSeries"
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>from</code>, <code>to</code></td>
-<td>class names of input and output</td>
+<td>the class names of the input and the output</td>
 </tr>
 <tr class="even">
 <td><code>def</code></td>
-<td>function performing the conversion</td>
+<td>the function that converts the object</td>
 </tr>
 <tr class="odd">
 <td><code>replace</code></td>
-<td>function for the replacement form (when <code>as</code> is assigned into)</td>
+<td>a function used when <code>as(obj, "Class") &lt;- value</code> is assigned</td>
 </tr>
 <tr class="even">
 <td><code>where</code></td>
-<td>environment for the definition</td>
+<td>environment that will hold the method</td>
 </tr>
 </tbody>
 </table>
 </section>
 <section id="setgeneric-and-setmethod-full-signatures" class="slide level2">
 <h2>setGeneric and setMethod: Full Signatures</h2>
-<p><code>setGeneric(name, def=, group=list(), valueClass=character(), where=, package=, signature=, useAsDefault=, ...)</code> — key arguments:</p>
+<p><code>setGeneric(name, def = , group = list(), valueClass = character(), where = , package = , signature = , useAsDefault = , ...)</code>:</p>
 <ul>
-<li><code>name</code> / <code>def</code> — name and optional defining function; <code>group</code> — group generic (see <code>?S4groupGeneric</code>);</li>
-<li><code>valueClass</code> — class(es) the return value must belong to; <code>signature</code> — formal-argument names and classes (<code>"ANY"</code> = anything);</li>
-<li><code>useAsDefault</code> — which function becomes the default method.</li>
+<li><code>name</code>, <code>def</code>: the generic’s name and, optionally, a function defining its arguments;</li>
+<li><code>group</code>: the group generic it belongs to (see <code>?S4groupGeneric</code>);</li>
+<li><code>valueClass</code>: the class(es) that every method’s result must have;</li>
+<li><code>signature</code>: the arguments used for choosing a method;</li>
+<li><code>useAsDefault</code>: the function to use when no method matches.</li>
 </ul>
-<p><code>setMethod(f, signature=character(), definition, where=, valueClass=NULL, sealed=FALSE)</code>:</p>
+<p><code>setMethod(f, signature = character(), definition, where = , valueClass = NULL, sealed = FALSE)</code>:</p>
 <ul>
-<li><code>f</code> — generic (or its name); <code>signature</code> — argument classes to match; <code>definition</code> — the function to call; <code>sealed</code> — prevent redefinition.</li>
+<li><code>f</code>: the generic or its name; <code>signature</code>: the argument classes this method handles;</li>
+<li><code>definition</code>: the function to run; <code>sealed</code>: if <code>TRUE</code>, the method cannot be redefined.</li>
 </ul>
 </section>
 <section id="managing-generics-and-methods" class="slide level2">
 <h2>Managing Generics and Methods</h2>
-<p>Bookkeeping functions from the <code>methods</code> package:</p>
+<p>Housekeeping functions from the <code>methods</code> package:</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -631,49 +628,45 @@ object="TimeSeries"
 <thead>
 <tr class="header">
 <th>Function</th>
-<th>Description</th>
+<th>Purpose</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>isGeneric</code> / <code>isGroup</code></td>
-<td>does a generic / group generic of this name exist?</td>
+<td><code>isGeneric()</code>, <code>isGroup()</code></td>
+<td>does a generic, or group generic, of this name exist?</td>
 </tr>
 <tr class="even">
-<td><code>removeGeneric</code> / <code>removeMethods</code></td>
-<td>remove a generic with its methods / just the methods</td>
+<td><code>removeGeneric()</code>, <code>removeMethods()</code></td>
+<td>delete a generic with all its methods, or only the methods</td>
 </tr>
 <tr class="odd">
-<td><code>getMethod</code>, <code>selectMethod</code></td>
-<td>fetch the method for a function + signature</td>
+<td><code>getMethod()</code>, <code>selectMethod()</code></td>
+<td>get the method for a given signature (exact match, or the one R would choose)</td>
 </tr>
 <tr class="even">
-<td><code>existsMethod</code>, <code>hasMethod</code></td>
-<td>does such a method exist?</td>
+<td><code>existsMethod()</code>, <code>hasMethod()</code></td>
+<td>does a method for this signature exist (exactly, or including inherited ones)?</td>
 </tr>
 <tr class="odd">
-<td><code>findMethod</code></td>
-<td>which package(s) contain it?</td>
+<td><code>showMethods()</code></td>
+<td>list all methods of a generic</td>
 </tr>
 <tr class="even">
-<td><code>showMethods</code></td>
-<td>display all methods of an S4 generic</td>
+<td><code>findMethods()</code></td>
+<td>collect the methods of a generic as a list</td>
 </tr>
 <tr class="odd">
-<td><code>dumpMethod</code> / <code>dumpMethods</code></td>
-<td>dump one / all methods to code</td>
-</tr>
-<tr class="even">
-<td><code>findFunction</code></td>
-<td>where on the search list a function is defined</td>
+<td><code>findFunction()</code></td>
+<td>where on the search path a function is defined</td>
 </tr>
 </tbody>
 </table>
-<p>More help: <code>library(help="methods")</code>.</p>
+<p>For the full list, see <code>library(help = "methods")</code>.</p>
 </section>
 <section id="basic-classes" class="slide level2">
 <h2>Basic Classes</h2>
-<p>Classes of the built-in types — everything is built on these, and you may write methods for them:</p>
+<p>Every built-in type has a corresponding class, and you can write methods for these classes too:</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 33%">
@@ -682,21 +675,21 @@ object="TimeSeries"
 </colgroup>
 <thead>
 <tr class="header">
-<th>Category</th>
-<th>Object type</th>
-<th>Class</th>
+<th>Group</th>
+<th>Type (<code>typeof</code>)</th>
+<th>Class (<code>class</code>)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>Vectors</td>
-<td><code>integer</code> / <code>double</code> / <code>complex</code> / <code>character</code> / <code>logical</code> / <code>raw</code></td>
-<td><code>integer</code> / <code>numeric</code> / <code>complex</code> / <code>character</code> / <code>logical</code> / <code>raw</code></td>
+<td><code>integer</code>, <code>double</code>, <code>complex</code>, <code>character</code>, <code>logical</code>, <code>raw</code></td>
+<td><code>integer</code>, <code>numeric</code>, <code>complex</code>, <code>character</code>, <code>logical</code>, <code>raw</code></td>
 </tr>
 <tr class="even">
 <td>Compound</td>
-<td><code>list</code> / <code>pairlist</code> / <code>environment</code></td>
-<td><code>list</code> / <code>pairlist</code> / <code>environment</code></td>
+<td><code>list</code>, <code>pairlist</code>, <code>environment</code></td>
+<td><code>list</code>, <code>pairlist</code>, <code>environment</code></td>
 </tr>
 <tr class="odd">
 <td>Special</td>
@@ -705,12 +698,12 @@ object="TimeSeries"
 </tr>
 <tr class="even">
 <td>Language</td>
-<td><code>symbol</code> / <code>language</code> / <code>expression</code></td>
-<td><code>name</code> / <code>call</code> / <code>expression</code></td>
+<td><code>symbol</code>, <code>language</code>, <code>expression</code></td>
+<td><code>name</code>, <code>call</code>, <code>expression</code></td>
 </tr>
 <tr class="odd">
 <td>Functions</td>
-<td><code>closure</code> / <code>special</code> / <code>builtin</code></td>
+<td><code>closure</code>, <code>special</code>, <code>builtin</code></td>
 <td><code>function</code></td>
 </tr>
 <tr class="even">
@@ -720,7 +713,7 @@ object="TimeSeries"
 </tr>
 </tbody>
 </table>
-<p>The six vector classes all extend the virtual class <code>vector</code>.</p>
+<p>All six vector classes extend the virtual class <code>vector</code>.</p>
 </section></section>
 <section>
 <section id="old-school-oop-s3" class="title-slide slide level1 center">
@@ -729,106 +722,117 @@ object="TimeSeries"
 </section>
 <section id="s3-classes-are-just-attributes" class="slide level2 tight">
 <h2>S3 Classes Are Just Attributes</h2>
-<p>An S3 object is a primitive object wearing extra attributes — one of them named <code>class</code>. No formal definition exists; you can change the attributes by hand. (S3 resembles prototype-based languages like JavaScript.) Dissecting the built-in <code>ts</code> class:</p>
+<p>An S3 object is an ordinary object with a <code>class</code> attribute, and there is no formal class definition anywhere. The <code>Date</code> class from Chapter 7 is an S3 class:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a>my.ts <span class="ot">&lt;-</span> <span class="fu">ts</span>(<span class="at">data=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>), <span class="at">start=</span><span class="fu">c</span>(<span class="dv">2009</span>, <span class="dv">2</span>), <span class="at">frequency=</span><span class="dv">12</span>)</span>
-<span id="cb34-2"><a href=""></a>my.ts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a>d <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="st">"2026-09-15"</span>)</span>
+<span id="cb44-2"><a href=""></a><span class="fu">attributes</span>(d)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>     Feb Mar Apr May Jun
-2009   1   2   3   4   5</code></pre>
+<pre><code>$class
+[1] "Date"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a><span class="fu">attributes</span>(my.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>$tsp
-[1] 2009.083 2009.417   12.000
-
-$class
-[1] "ts"</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">typeof</span>(my.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">typeof</span>(d)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "double"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a><span class="fu">unclass</span>(my.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href=""></a><span class="fu">unclass</span>(d)      <span class="co"># days since 1970-01-01</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3 4 5
-attr(,"tsp")
-[1] 2009.083 2009.417   12.000</code></pre>
+<pre><code>[1] 20711</code></pre>
 </div>
 </div>
-<p>A <code>ts</code> is a double vector plus <code>class</code> and <code>tsp</code> attributes. And S4 tools don’t apply:</p>
+<p>A date is a double (the number of days since 1 January 1970) plus a class attribute. S4 tools do not apply:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a>my.ts<span class="sc">@</span>tsp</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href=""></a>d<span class="sc">@</span>class        <span class="co"># @ works only for S4 slots</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `my.ts@tsp`:
-! no applicable method for `@` applied to an object of class "ts"</code></pre>
+<pre><code>Error in d@class: no applicable method for `@` applied to an object of class "Date"</code></pre>
 </div>
 </div>
-<p>S3 inheritance is informal — a class attribute with several elements means the first is the class, the rest are “inherited” classes, making inheritance a property of <em>objects</em>, not classes. Encapsulation is unenforced; parametric polymorphism is absent. Simple polymorphism, however, works — via S3 generics.</p>
+<p>If the class attribute has several elements, as in <code>c("glm", "lm")</code>, the first is the object’s class and the rest are the classes it inherits from. So in S3, inheritance belongs to each object, not to a class definition. Nothing stops anyone from editing an object’s internals.</p>
 </section>
 <section id="s3-methods-naming-convention-usemethod" class="slide level2">
 <h2>S3 Methods: Naming Convention + UseMethod</h2>
-<p>S3 generics dispatch <strong>by naming convention</strong>, not registration:</p>
+<p>S3 methods are found <strong>by their names</strong>:</p>
 <ol type="1">
-<li>pick a generic name, say <code>gname</code>;</li>
-<li>define <code>gname</code> with body <code>UseMethod("gname")</code>;</li>
-<li>for each class, define <code>gname.classname</code> whose first argument is such an object.</li>
+<li>choose a generic name, for example <code>print</code>;</li>
+<li>the generic’s body is <code>UseMethod("print")</code>;</li>
+<li>the method for class <code>receipt</code> is a function named <code>print.receipt</code>.</li>
 </ol>
-<p>The real thing:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a>plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href=""></a>print</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>function (x, y, ...) 
-UseMethod("plot")
-&lt;bytecode: 0xa1c698cf0&gt;
+<pre><code>function (x, ...) 
+UseMethod("print")
+&lt;bytecode: 0x55a0b02d9d58&gt;
 &lt;environment: namespace:base&gt;</code></pre>
 </div>
 </div>
-<p><code>UseMethod</code> walks the object’s class vector looking for <code>plot.class</code>; failing everything, it tries <code>plot.default</code>. (<code>NextMethod</code>, callable inside a method, hands off to the next available method.)</p>
+<p><code>UseMethod()</code> looks at the object’s class attribute and calls <code>print.&lt;class&gt;</code> for the first class that has a method. If none exists, it calls <code>print.default</code>. Inside a method, <code>NextMethod()</code> passes the work on to the method of the next class.</p>
 </section>
-<section id="adding-an-s3-method-to-our-s4-class" class="slide level2">
-<h2>Adding an S3 Method to Our S4 Class</h2>
-<p>Give <code>TimeSeries</code> a plot method by <em>merely naming a function correctly</em>:</p>
+<section id="writing-your-own-s3-class-and-method" class="slide level2">
+<h2>Writing Your Own S3 Class and Method</h2>
+<p>Creating an S3 object takes only a list and a class attribute. A method is a function with the right name:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a>plot.TimeSeries <span class="ot">&lt;-</span> <span class="cf">function</span>(x, ...) {</span>
-<span id="cb46-2"><a href=""></a>  <span class="fu">plot</span>(x<span class="sc">@</span>data, ...)</span>
-<span id="cb46-3"><a href=""></a>}</span>
-<span id="cb46-4"><a href=""></a><span class="fu">plot</span>(my.TimeSeries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href=""></a>r <span class="ot">&lt;-</span> <span class="fu">structure</span>(<span class="fu">list</span>(<span class="at">items =</span> <span class="fu">c</span>(<span class="st">"tea"</span>, <span class="st">"cake"</span>), <span class="at">total =</span> <span class="dv">180</span>), <span class="at">class =</span> <span class="st">"receipt"</span>)</span>
+<span id="cb54-2"><a href=""></a>print.receipt <span class="ot">&lt;-</span> <span class="cf">function</span>(x, ...) {</span>
+<span id="cb54-3"><a href=""></a>  <span class="fu">cat</span>(<span class="st">"Receipt:"</span>, <span class="fu">paste</span>(x<span class="sc">$</span>items, <span class="at">collapse =</span> <span class="st">", "</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb54-4"><a href=""></a>  <span class="fu">cat</span>(<span class="st">"Total:"</span>, x<span class="sc">$</span>total, <span class="st">"NTD</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb54-5"><a href=""></a>  <span class="fu">invisible</span>(x)</span>
+<span id="cb54-6"><a href=""></a>}</span>
+<span id="cb54-7"><a href=""></a>r                 <span class="co"># automatic printing finds print.receipt</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Receipt: tea, cake 
+Total: 180 NTD</code></pre>
 </div>
-<img data-src="ch10_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>plot(my.TimeSeries)</code> quietly becomes <code>plot.TimeSeries(my.TimeSeries)</code>.</p>
+</div>
+<p>This is why S3 is popular: very little code is needed. The cost is that nothing checks whether a <code>receipt</code> really has <code>items</code> and <code>total</code>.</p>
 </section>
 <section id="s3-inside-s4-setoldclass" class="slide level2">
 <h2>S3 Inside S4: setOldClass</h2>
-<p>S4 slots cannot hold an S3 class directly — first wrap it with <code>setOldClass(Classes, prototype, where, test=FALSE, S4Class)</code>:</p>
+<p>An S4 slot can hold an S3 object only after the S3 class has been registered with <code>setOldClass()</code>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href=""></a><span class="fu">setOldClass</span>(<span class="st">"receipt"</span>)</span>
+<span id="cb56-2"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Order"</span>, <span class="fu">representation</span>(<span class="at">id =</span> <span class="st">"character"</span>, <span class="at">receipt =</span> <span class="st">"receipt"</span>))</span>
+<span id="cb56-3"><a href=""></a>o <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"Order"</span>, <span class="at">id =</span> <span class="st">"A-001"</span>, <span class="at">receipt =</span> r)</span>
+<span id="cb56-4"><a href=""></a>o<span class="sc">@</span>receipt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Receipt: tea, cake 
+Total: 180 NTD</code></pre>
+</div>
+</div>
+<p>Main arguments of <code>setOldClass(Classes, prototype, where, test = FALSE, S4Class)</code>:</p>
 <ul>
-<li><code>Classes</code> — name(s) of the old-style class;</li>
-<li><code>prototype</code> — default object for the S4 class;</li>
-<li><code>test</code> — set <code>TRUE</code> if there can be multiple inheritance;</li>
-<li><code>S4Class</code> — an S4 class definition to base the new class on.</li>
+<li><code>Classes</code>: the S3 class name, or the vector of names including the inherited classes;</li>
+<li><code>prototype</code>: a default object for the class;</li>
+<li><code>test</code>: whether to test the inheritance of each object, for S3 classes whose class vectors vary;</li>
+<li><code>S4Class</code>: an S4 class definition to use as the basis.</li>
 </ul>
 </section>
 <section id="finding-hidden-s3-methods" class="slide level2">
 <h2>Finding Hidden S3 Methods</h2>
-<p>Package authors may <strong>hide</strong> individual methods to push you toward the generic — encapsulation by obscurity:</p>
+<p>Packages often keep their S3 methods <strong>unexported</strong>: R can dispatch to them, but you cannot call them by name. <code>methods()</code> lists what is available for a class:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href=""></a><span class="fu">library</span>(lattice)</span>
-<span id="cb47-2"><a href=""></a><span class="fu">methods</span>(histogram)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">lm</span>(mpg <span class="sc">~</span> wt, <span class="at">data =</span> mtcars)</span>
+<span id="cb58-2"><a href=""></a><span class="fu">methods</span>(<span class="at">class =</span> <span class="st">"lm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] histogram.data.frame* histogram.factor*     histogram.formula*   
-[4] histogram.numeric*   
+<pre><code> [1] add1           alias          anova          case.names     coerce        
+ [6] confint        cooks.distance deviance       dfbeta         dfbetas       
+[11] drop1          dummy.coef     effects        extractAIC     family        
+[16] formula        hatvalues      influence      initialize     kappa         
+[21] labels         logLik         model.frame    model.matrix   nobs          
+[26] plot           predict        print          proj           qr            
+[31] residuals      rstandard      rstudent       show           simulate      
+[36] slotsFromS3    summary        variable.names vcov          
 see '?methods' for accessing help and source code</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href=""></a><span class="fu">histogram.factor</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">print.lm</span>(fit)        <span class="co"># hidden: cannot be called directly</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `histogram.factor()`:
-! 沒有這個函式 "histogram.factor"</code></pre>
+<pre><code>Error in print.lm(fit): could not find function "print.lm"</code></pre>
 </div>
 </div>
-<p>To read the hidden code anyway:</p>
+<p>To read the code of a hidden method anyway:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href=""></a><span class="fu">getS3method</span>(<span class="at">f=</span><span class="st">"histogram"</span>, <span class="at">class=</span><span class="st">"formula"</span>)</span>
-<span id="cb51-2"><a href=""></a><span class="fu">getAnywhere</span>(histogram.formula)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a><span class="fu">getS3method</span>(<span class="st">"print"</span>, <span class="st">"lm"</span>)</span>
+<span id="cb62-2"><a href=""></a>stats<span class="sc">:::</span>print.lm             <span class="co"># ::: reaches unexported objects</span></span>
+<span id="cb62-3"><a href=""></a><span class="fu">getAnywhere</span>(<span class="st">"print.lm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
@@ -839,7 +843,7 @@ see '?methods' for accessing help and source code</code></pre>
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Modern footnote.</strong> Today’s ecosystem adds further systems — <code>R6</code> for mutable reference objects and <code>S7</code> as the planned successor unifying S3/S4. The concepts you just learned (classes, methods, dispatch, inheritance) transfer directly.</p>
+<p><strong>Other object systems.</strong> Packages add more: <strong>R6</strong> for objects that can be changed in place (as in Python or Java), and <strong>S7</strong>, designed as a successor that combines the strengths of S3 and S4. The ideas from this chapter (classes, methods, dispatch, inheritance) carry over to all of them.</p>
 </div>
 </div>
 </div>
@@ -847,9 +851,9 @@ see '?methods' for accessing help and source code</code></pre>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 10 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

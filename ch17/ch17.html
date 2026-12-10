@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-07-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-07-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="d-p-q-r" class="title-slide slide level1 center">
@@ -220,7 +220,8 @@ Yu-You Liou (NTU)
 </section>
 <section id="why-distributions-matter-here" class="slide level2">
 <h2>Why Distributions Matter Here</h2>
-<p>Many statistical tests compute a test statistic, then compare it to a value from a <strong>theoretical distribution</strong> — exactly what Chapter 18 will do. R supplies, for every common distribution, functions to calculate <strong>densities</strong>, <strong>distribution functions</strong> (cumulative probabilities), <strong>quantiles</strong>, and <strong>random draws</strong>. This chapter walks through the normal distribution in detail, then catalogs the whole family.</p>
+<p>A statistical test usually computes a <strong>test statistic</strong> from the data and then asks how unusual that value would be under a <strong>theoretical distribution</strong>. Chapter 18 does exactly this. For every common distribution, R provides four functions: the <strong>density</strong>, the <strong>cumulative distribution function</strong>, the <strong>quantile function</strong> and a <strong>random number generator</strong>. This chapter works through the normal distribution in detail and then lists the other families.</p>
+<p>As a running example, suppose exam scores follow a normal distribution with mean 70 and standard deviation 10.</p>
 </section></section>
 <section>
 <section id="the-normal-distribution" class="title-slide slide level1 center">
@@ -230,49 +231,52 @@ Yu-You Liou (NTU)
 <section id="dnorm-the-density" class="slide level2">
 <h2>dnorm: the Density</h2>
 <p><span class="math display">\[f(x) = \frac{1}{\sigma\sqrt{2\pi}}\, e^{-\frac{(x-\mu)^2}{2\sigma^2}}\]</span></p>
-<p><code>dnorm(x, mean=0, sd=1, log=FALSE)</code> evaluates the density at <code>x</code> (<code>log=TRUE</code> returns its logarithm). Plotting it is one line:</p>
+<p><code>dnorm(x, mean = 0, sd = 1, log = FALSE)</code> evaluates this density at <code>x</code> (<code>log = TRUE</code> returns its logarithm). The density gives the height of the bell curve. It is not itself a probability:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">plot</span>(dnorm, <span class="sc">-</span><span class="dv">3</span>, <span class="dv">3</span>, <span class="at">main =</span> <span class="st">"Normal Distribution"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">dnorm</span>(<span class="dv">70</span>, <span class="at">mean =</span> <span class="dv">70</span>, <span class="at">sd =</span> <span class="dv">10</span>)       <span class="co"># highest point of the curve, at the mean</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.03989423</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">curve</span>(<span class="fu">dnorm</span>(x, <span class="at">mean =</span> <span class="dv">70</span>, <span class="at">sd =</span> <span class="dv">10</span>), <span class="at">from =</span> <span class="dv">40</span>, <span class="at">to =</span> <span class="dv">100</span>,</span>
+<span id="cb3-2"><a href=""></a>      <span class="at">xlab =</span> <span class="st">"Exam score"</span>, <span class="at">ylab =</span> <span class="st">"Density"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
 <img data-src="ch17_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
 <section id="pnorm-the-distribution-function" class="slide level2">
 <h2>pnorm: the Distribution Function</h2>
-<p><code>pnorm(q, mean=0, sd=1, lower.tail=TRUE, log.p=FALSE)</code> returns <span class="math inline">\(p = \Pr(x \le q)\)</span> — the probability that a random value falls at or below <code>q</code>. <code>lower.tail=FALSE</code> flips to <span class="math inline">\(\Pr(x &gt; q)\)</span>; <code>log.p=TRUE</code> returns <span class="math inline">\(\log(p)\)</span>:</p>
+<p><code>pnorm(q, mean = 0, sd = 1, lower.tail = TRUE, log.p = FALSE)</code> returns <span class="math inline">\(p = \Pr(X \le q)\)</span>, the probability of a value at or below <code>q</code>. That is the area under the density curve to the left of <code>q</code>. <code>lower.tail = FALSE</code> gives <span class="math inline">\(\Pr(X &gt; q)\)</span> instead:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">pnorm</span>(<span class="dv">0</span>)          <span class="co"># symmetric around 0, so exactly .5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">pnorm</span>(<span class="dv">85</span>, <span class="at">mean =</span> <span class="dv">70</span>, <span class="at">sd =</span> <span class="dv">10</span>)                      <span class="co"># share scoring 85 or less</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.5</code></pre>
+<pre><code>[1] 0.9331928</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">pnorm</span>(<span class="sc">-</span><span class="dv">1</span>)         <span class="co"># below one sd under the mean</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">pnorm</span>(<span class="dv">85</span>, <span class="at">mean =</span> <span class="dv">70</span>, <span class="at">sd =</span> <span class="dv">10</span>, <span class="at">lower.tail =</span> <span class="cn">FALSE</span>)  <span class="co"># share scoring above 85</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.1586553</code></pre>
+<pre><code>[1] 0.0668072</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">pnorm</span>(<span class="fl">1.96</span>) <span class="sc">-</span> <span class="fu">pnorm</span>(<span class="sc">-</span><span class="fl">1.96</span>)   <span class="co"># within 1.96 sd: the famous 95%</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">pnorm</span>(<span class="fl">1.96</span>) <span class="sc">-</span> <span class="fu">pnorm</span>(<span class="sc">-</span><span class="fl">1.96</span>)    <span class="co"># standard normal: 95% lie within 1.96 sd</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.9500042</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">plot</span>(pnorm, <span class="sc">-</span><span class="dv">3</span>, <span class="dv">3</span>, <span class="at">main =</span> <span class="st">"Cumulative Normal Distribution"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
+</section>
 <section id="qnorm-the-quantile-function" class="slide level2">
 <h2>qnorm: the Quantile Function</h2>
-<p><code>qnorm(p, mean=0, sd=1, lower.tail=TRUE, log.p=FALSE)</code> is <code>pnorm</code>’s inverse: it returns the <code>q</code> for which <span class="math inline">\(p = \Pr(x \le q)\)</span>:</p>
+<p><code>qnorm(p, mean = 0, sd = 1, lower.tail = TRUE, log.p = FALSE)</code> is the inverse of <code>pnorm()</code>. It returns the value <code>q</code> with <span class="math inline">\(\Pr(X \le q) = p\)</span>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">qnorm</span>(<span class="fl">0.5</span>)                     <span class="co"># the median</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">qnorm</span>(<span class="fl">0.5</span>, <span class="at">mean =</span> <span class="dv">70</span>, <span class="at">sd =</span> <span class="dv">10</span>)    <span class="co"># the median score</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0</code></pre>
+<pre><code>[1] 70</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">qnorm</span>(<span class="fu">log</span>(<span class="fl">0.5</span>), <span class="at">log.p=</span><span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">qnorm</span>(<span class="fl">0.9</span>, <span class="at">mean =</span> <span class="dv">70</span>, <span class="at">sd =</span> <span class="dv">10</span>)    <span class="co"># score needed to be in the top 10%</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0</code></pre>
+<pre><code>[1] 82.81552</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">qnorm</span>(<span class="fu">pnorm</span>(<span class="sc">-</span><span class="dv">1</span>))               <span class="co"># inverse, demonstrated</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">qnorm</span>(<span class="fu">pnorm</span>(<span class="dv">85</span>, <span class="dv">70</span>, <span class="dv">10</span>), <span class="dv">70</span>, <span class="dv">10</span>)  <span class="co"># qnorm undoes pnorm</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] -1</code></pre>
+<pre><code>[1] 85</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">c</span>(<span class="fu">qnorm</span>(.<span class="dv">025</span>), <span class="fu">qnorm</span>(.<span class="dv">975</span>))    <span class="co"># both ends of a 95% confidence interval</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">qnorm</span>(<span class="fu">c</span>(<span class="fl">0.025</span>, <span class="fl">0.975</span>))            <span class="co"># the familiar -1.96 and 1.96</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] -1.959964  1.959964</code></pre>
 </div>
@@ -280,12 +284,20 @@ Yu-You Liou (NTU)
 </section>
 <section id="rnorm-random-draws" class="slide level2">
 <h2>rnorm: Random Draws</h2>
-<p><code>rnorm(n, mean=0, sd=1)</code> generates <code>n</code> random values — for testing functions, simulations, sampling methods:</p>
+<p><code>rnorm(n, mean = 0, sd = 1)</code> draws <code>n</code> random values. Simulated data are useful for testing code, for checking a method on data whose true answer is known, and for simulation studies:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">hist</span>(<span class="fu">rnorm</span>(<span class="dv">10000</span>), <span class="at">breaks=</span><span class="dv">50</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)                      <span class="co"># makes the draws repeatable</span></span>
+<span id="cb18-2"><a href=""></a>scores <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">1000</span>, <span class="at">mean =</span> <span class="dv">70</span>, <span class="at">sd =</span> <span class="dv">10</span>)</span>
+<span id="cb18-3"><a href=""></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">mean =</span> <span class="fu">mean</span>(scores), <span class="at">sd =</span> <span class="fu">sd</span>(scores)), <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> mean    sd 
+70.14  9.90 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">hist</span>(scores, <span class="at">breaks =</span> <span class="dv">40</span>, <span class="at">main =</span> <span class="st">"1,000 simulated exam scores"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch17_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section></section>
+<img data-src="ch17_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>The sample mean and standard deviation are close to the true values 70 and 10, but not identical.</p>
+</section></section>
 <section>
 <section id="the-naming-system" class="title-slide slide level1 center">
 <h1>The Naming System</h1>
@@ -455,15 +467,15 @@ Yu-You Liou (NTU)
 </tbody>
 </table>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">dbinom</span>(<span class="dv">3</span>, <span class="at">size=</span><span class="dv">10</span>, <span class="at">prob=</span><span class="fl">0.5</span>)    <span class="co"># exactly 3 heads in 10 fair flips</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">dbinom</span>(<span class="dv">3</span>, <span class="at">size=</span><span class="dv">10</span>, <span class="at">prob=</span><span class="fl">0.5</span>)    <span class="co"># exactly 3 heads in 10 fair flips</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.1171875</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">ppois</span>(<span class="dv">2</span>, <span class="at">lambda=</span><span class="dv">4</span>)              <span class="co"># at most 2 events when 4 are expected</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">ppois</span>(<span class="dv">2</span>, <span class="at">lambda=</span><span class="dv">4</span>)              <span class="co"># at most 2 events when 4 are expected</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.2381033</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">qbirthday</span>(<span class="fl">0.5</span>)                  <span class="co"># people needed for a 50% shared birthday</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">qbirthday</span>(<span class="fl">0.5</span>)                  <span class="co"># people needed for a 50% shared birthday</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 23</code></pre>
 </div>
@@ -485,9 +497,9 @@ Yu-You Liou (NTU)
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 17 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

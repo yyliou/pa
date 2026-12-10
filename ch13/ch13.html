@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="base-graphics" class="title-slide slide level1 center">
@@ -220,13 +220,13 @@ Yu-You Liou (NTU)
 </section>
 <section id="three-plotting-systems-one-chapter-each" class="slide level2">
 <h2>Three Plotting Systems, One Chapter Each</h2>
-<p>R plots graphics many ways; the book focuses on the three most popular packages:</p>
+<p>R can draw charts in several ways. This course covers the three most widely used systems:</p>
 <ul>
-<li><strong>graphics</strong> (this chapter) — the classic system: easy to customize, easy to modify, interactive on screen;</li>
-<li><strong>lattice</strong> (Chapter 14) — built for <em>splitting data by a conditioning variable</em>;</li>
-<li><strong>ggplot2</strong> (Chapter 15) — a different metaphor that makes complex, pretty charts easy.</li>
+<li><strong>base graphics</strong> (package <code>graphics</code>, this chapter): quick to use and easy to adjust piece by piece;</li>
+<li><strong>lattice</strong> (Chapter 14): designed for comparing groups in side-by-side panels;</li>
+<li><strong>ggplot2</strong> (Chapter 15): builds charts from layers, following the “grammar of graphics”.</li>
 </ul>
-<p>This chapter: a tour of the common chart types, then graphics devices, then the full machinery of customization (<code>par</code>, low-level functions).</p>
+<p>This chapter first tours the common chart types, then explains graphics devices (where a chart is drawn or saved), and finally shows how to customize charts with <code>par()</code> and low-level drawing functions. Unless noted otherwise, the examples use data sets that come with R.</p>
 </section></section>
 <section>
 <section id="scatter-plots" class="title-slide slide level1 center">
@@ -235,27 +235,20 @@ Yu-You Liou (NTU)
 </section>
 <section id="plot-the-generic-entry-point" class="slide level2">
 <h2>plot: the Generic Entry Point</h2>
-<p>Our example data: 2008 cancer cases (American Cancer Society) and 2006 toxic releases by state (EPA), packaged as <code>toxins.and.cancer</code>:</p>
+<p><code>plot()</code> is a generic function. It can draw vectors, tables, time series, model objects and more. Given two numeric vectors, it calls <code>plot.default()</code> and draws a scatter plot. Here are daily ozone levels against temperature in New York, summer 1973:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/toxins.and.cancer.rda"</span>,</span>
-<span id="cb1-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb1-4"><a href=""></a><span class="fu">load</span>(temp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p><code>plot</code> is generic — vectors, tables, time series all plot. For two vectors, <code>plot.default</code> runs. Cancer death rate vs.&nbsp;toxin release rate:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">attach</span>(toxins.and.cancer)</span>
-<span id="cb2-2"><a href=""></a><span class="fu">plot</span>(total_toxic_chemicals<span class="sc">/</span>Surface_Area, deaths_total<span class="sc">/</span>Population)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">plot</span>(airquality<span class="sc">$</span>Temp, airquality<span class="sc">$</span>Ozone)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Each point is one day. Hotter days tend to have higher ozone levels. Days with a missing ozone value (<code>NA</code>) are simply left out.</p>
+</section>
 <section id="plot.default-arguments" class="slide level2">
 <h2>plot.default: Arguments</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">plot</span>(x, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">type =</span> <span class="st">"p"</span>, <span class="at">xlim =</span> <span class="cn">NULL</span>, <span class="at">ylim =</span> <span class="cn">NULL</span>, <span class="at">log =</span> <span class="st">""</span>,</span>
-<span id="cb3-2"><a href=""></a>     <span class="at">main =</span> <span class="cn">NULL</span>, <span class="at">sub =</span> <span class="cn">NULL</span>, <span class="at">xlab =</span> <span class="cn">NULL</span>, <span class="at">ylab =</span> <span class="cn">NULL</span>,</span>
-<span id="cb3-3"><a href=""></a>     <span class="at">ann =</span> <span class="fu">par</span>(<span class="st">"ann"</span>), <span class="at">axes =</span> <span class="cn">TRUE</span>, <span class="at">frame.plot =</span> axes,</span>
-<span id="cb3-4"><a href=""></a>     <span class="at">panel.first =</span> <span class="cn">NULL</span>, <span class="at">panel.last =</span> <span class="cn">NULL</span>, <span class="at">asp =</span> <span class="cn">NA</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">plot</span>(x, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">type =</span> <span class="st">"p"</span>, <span class="at">xlim =</span> <span class="cn">NULL</span>, <span class="at">ylim =</span> <span class="cn">NULL</span>, <span class="at">log =</span> <span class="st">""</span>,</span>
+<span id="cb2-2"><a href=""></a>     <span class="at">main =</span> <span class="cn">NULL</span>, <span class="at">sub =</span> <span class="cn">NULL</span>, <span class="at">xlab =</span> <span class="cn">NULL</span>, <span class="at">ylab =</span> <span class="cn">NULL</span>,</span>
+<span id="cb2-3"><a href=""></a>     <span class="at">ann =</span> <span class="fu">par</span>(<span class="st">"ann"</span>), <span class="at">axes =</span> <span class="cn">TRUE</span>, <span class="at">frame.plot =</span> axes,</span>
+<span id="cb2-4"><a href=""></a>     <span class="at">panel.first =</span> <span class="cn">NULL</span>, <span class="at">panel.last =</span> <span class="cn">NULL</span>, <span class="at">asp =</span> <span class="cn">NA</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
 <colgroup>
@@ -265,82 +258,78 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>x</code>, <code>y</code></td>
-<td>data: two vectors, or a time series / formula / list / two-column matrix (see <code>?xy.coords</code>)</td>
+<td>the data: two vectors, or one object such as a two-column matrix or a formula (see <code>?xy.coords</code>)</td>
 </tr>
 <tr class="even">
 <td><code>type</code></td>
-<td><code>"p"</code> points, <code>"l"</code> lines, <code>"o"</code> overplotted, <code>"b"</code> both, <code>"s"</code> steps, <code>"h"</code> vertical lines, <code>"n"</code> nothing</td>
+<td><code>"p"</code> points, <code>"l"</code> lines, <code>"b"</code> both, <code>"o"</code> lines drawn over points, <code>"s"</code> steps, <code>"h"</code> vertical spikes, <code>"n"</code> nothing (set up the axes only)</td>
 </tr>
 <tr class="odd">
-<td><code>xlim</code> / <code>ylim</code></td>
-<td>axis limits</td>
+<td><code>xlim</code>, <code>ylim</code></td>
+<td>range of each axis, e.g.&nbsp;<code>c(0, 100)</code></td>
 </tr>
 <tr class="even">
 <td><code>log</code></td>
-<td>logarithmic axes: <code>""</code>, <code>"x"</code>, <code>"y"</code>, <code>"xy"</code></td>
+<td>log scale for <code>"x"</code>, <code>"y"</code> or <code>"xy"</code></td>
 </tr>
 <tr class="odd">
-<td><code>main</code> / <code>sub</code> / <code>xlab</code> / <code>ylab</code></td>
-<td>titles and axis labels</td>
+<td><code>main</code>, <code>sub</code>, <code>xlab</code>, <code>ylab</code></td>
+<td>title, subtitle and axis labels</td>
 </tr>
 <tr class="even">
-<td><code>ann</code> / <code>axes</code> / <code>frame.plot</code></td>
-<td>draw annotation / axes / surrounding box?</td>
+<td><code>ann</code>, <code>axes</code>, <code>frame.plot</code></td>
+<td>draw the labels, the axes and the frame around the plot?</td>
 </tr>
 <tr class="odd">
-<td><code>panel.first</code> / <code>panel.last</code></td>
-<td>expressions evaluated before / after points are drawn</td>
+<td><code>panel.first</code>, <code>panel.last</code></td>
+<td>code to run before or after the points are drawn, e.g.&nbsp;a grid</td>
 </tr>
 <tr class="even">
 <td><code>asp</code></td>
-<td>aspect ratio y/x</td>
+<td>aspect ratio y/x. <code>asp = 1</code> makes one unit equally long on both axes</td>
 </tr>
 <tr class="odd">
 <td><code>...</code></td>
-<td>graphical parameters (see below)</td>
+<td>other graphical parameters, such as <code>col</code>, <code>pch</code> and <code>cex</code> (see later)</td>
 </tr>
 </tbody>
 </table>
 </section>
 <section id="interactive-identification-and-labels" class="slide level2">
 <h2>Interactive Identification, and Labels</h2>
-<p>A stronger correlation appears between <em>airborne</em> toxins and <em>lung</em> cancer:</p>
+<p>Labeling points shows <em>which</em> case is which. The built-in <code>state.x77</code> matrix holds statistics for the 50 US states (around 1975), and <code>state.abb</code> their two-letter codes:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">plot</span>(air_on_site<span class="sc">/</span>Surface_Area, deaths_lung<span class="sc">/</span>Population,</span>
-<span id="cb4-2"><a href=""></a>     <span class="at">xlab=</span><span class="st">"Air Release Rate of Toxic Chemicals"</span>,</span>
-<span id="cb4-3"><a href=""></a>     <span class="at">ylab=</span><span class="st">"Lung Cancer Death Rate"</span>)</span>
-<span id="cb4-4"><a href=""></a><span class="fu">text</span>(air_on_site<span class="sc">/</span>Surface_Area, deaths_lung<span class="sc">/</span>Population,</span>
-<span id="cb4-5"><a href=""></a>     <span class="at">labels=</span>State_Abbrev, <span class="at">cex=</span><span class="fl">0.5</span>, <span class="at">adj=</span><span class="fu">c</span>(<span class="dv">0</span>,<span class="sc">-</span><span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>states <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(state.x77)</span>
+<span id="cb3-2"><a href=""></a><span class="fu">plot</span>(states<span class="sc">$</span>Illiteracy, states<span class="sc">$</span>Murder,</span>
+<span id="cb3-3"><a href=""></a>     <span class="at">xlab =</span> <span class="st">"Illiteracy (% of population)"</span>, <span class="at">ylab =</span> <span class="st">"Murder rate per 100,000"</span>)</span>
+<span id="cb3-4"><a href=""></a><span class="fu">text</span>(states<span class="sc">$</span>Illiteracy, states<span class="sc">$</span>Murder, <span class="at">labels =</span> state.abb, <span class="at">cex =</span> <span class="fl">0.5</span>, <span class="at">pos =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><ul>
-<li>Interactively: <code>locator(1)</code> prints the coordinates of a clicked point; <code>identify(x, y, labels)</code> labels points as you click them.</li>
-<li>For all labels at once, <code>text</code> does it (here resized with <code>cex</code>, repositioned with <code>adj</code>). The relationship <em>is</em> statistically significant (Chapter 18) — though that alone argues no causal story.</li>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><ul>
+<li><code>text()</code> writes all labels at once. <code>cex</code> sets the text size, and <code>pos = 3</code> places each label above its point.</li>
+<li>In an interactive session, <code>identify(x, y, labels)</code> labels only the points you click, and <code>locator(1)</code> returns the coordinates of one click.</li>
+<li>The two rates are clearly related, but a chart alone cannot show that one causes the other.</li>
 </ul>
 </section>
 <section id="matplot-smoothscatter-pairs" class="slide level2">
 <h2>matplot, smoothScatter, pairs</h2>
-<p>Three relatives for special situations:</p>
+<p>Three relatives for special cases:</p>
 <ul>
-<li><strong><code>matplot(x, y, type=, lty=, lwd=, pch=, col=, cex=, ..., add=)</code></strong> plots all columns of one matrix against all columns of another; the usual <code>par</code>-style arguments accept <em>vectors</em>, one entry per series.</li>
-<li><strong><code>smoothScatter</code></strong> shades regions by point <em>density</em> — the cure for overplotting with very many points (see Chapter 16).</li>
-<li><strong><code>pairs</code></strong> draws a scatter plot matrix for every pair of variables:</li>
+<li><strong><code>matplot(x, y, ...)</code></strong> plots every column of one matrix against every column of another. Arguments such as <code>col</code>, <code>lty</code> and <code>pch</code> take vectors, one value per column.</li>
+<li><strong><code>smoothScatter(x, y)</code></strong> shades areas by how densely the points lie. It helps when there are so many points that they hide each other.</li>
+<li><strong><code>pairs()</code></strong> draws a <strong>scatter plot matrix</strong>: one small scatter plot for each pair of variables.</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb5-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/batting.2008.rda"</span>,</span>
-<span id="cb5-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb5-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb5-5"><a href=""></a><span class="fu">pairs</span>(batting<span class="fl">.2008</span>[batting<span class="fl">.2008</span><span class="sc">$</span>AB<span class="sc">&gt;</span><span class="dv">100</span>, <span class="fu">c</span>(<span class="st">"H"</span>, <span class="st">"R"</span>, <span class="st">"SO"</span>, <span class="st">"BB"</span>, <span class="st">"HR"</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">pairs</span>(airquality[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section></section>
 <section>
 <section id="plotting-time-series" class="title-slide slide level1 center">
 <h1>Plotting Time Series</h1>
@@ -348,25 +337,21 @@ Yu-You Liou (NTU)
 </section>
 <section id="plot.ts-and-acf" class="slide level2">
 <h2>plot.ts and acf</h2>
-<p><code>plot</code> has a time-series method (<code>plot.type</code> = <code>"multiple"</code>/<code>"single"</code>, <code>panel</code>, <code>nc</code>, <code>yax.flip</code>, margin controls…). The turkey prices of Chapter 7:</p>
+<p><code>plot()</code> has a method for time series. Its arguments include <code>plot.type</code> (<code>"multiple"</code> panels or one <code>"single"</code> panel for several series) and <code>nc</code> (number of columns of panels). The built-in <code>nottem</code> holds average monthly temperatures (°F) at Nottingham, England, 1920–1939:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb6-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/turkey.price.ts.rda"</span>,</span>
-<span id="cb6-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb6-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb6-5"><a href=""></a><span class="fu">plot</span>(turkey.price.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">plot</span>(nottem, <span class="at">ylab =</span> <span class="st">"Temperature (deg F)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Strongly seasonal: November/December sales (Thanksgiving, Christmas), minor spring dips (Easter).</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-5-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>The series rises to a peak every summer and falls every winter: a strong <strong>seasonal</strong> pattern with a 12-month cycle.</p>
 </section>
 <section id="the-correlogram" class="slide level2">
 <h2>The Correlogram</h2>
-<p>The <strong>autocorrelation function</strong> shows how correlated points are with their past, by lag — <code>acf</code> computes it and plots by default:</p>
+<p>The <strong>autocorrelation function</strong> (ACF) measures how strongly a series is correlated with itself a given number of periods earlier (the <strong>lag</strong>). <code>acf()</code> computes it and plots it as a <strong>correlogram</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">acf</span>(turkey.price.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">acf</span>(nottem)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Correlated at 12-month cycles, inversely at 6-month cycles. (Time series analysis proper: Chapter 23.)</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-6-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>The lag axis is measured in years, so 1.0 means 12 months. Temperatures are strongly positively correlated with the same month one year earlier, and negatively with the month six months earlier, when the season is opposite. Chapter 23 covers time-series analysis.</p>
 </section></section>
 <section>
 <section id="bar-charts" class="title-slide slide level1 center">
@@ -375,48 +360,52 @@ Yu-You Liou (NTU)
 </section>
 <section id="barplot-basics" class="slide level2">
 <h2>barplot Basics</h2>
-<p>US doctoral degrees, 2001–2006 (Statistical Abstract), entered directly:</p>
+<p>The built-in matrix <code>WorldPhones</code> counts telephones (in thousands) in seven world regions for several years between 1951 and 1961:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>doctorates <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb8-2"><a href=""></a>  <span class="at">year=</span><span class="fu">c</span>(<span class="dv">2001</span>, <span class="dv">2002</span>, <span class="dv">2003</span>, <span class="dv">2004</span>, <span class="dv">2005</span>, <span class="dv">2006</span>),</span>
-<span id="cb8-3"><a href=""></a>  <span class="at">engineering=</span><span class="fu">c</span>(<span class="dv">5323</span>, <span class="dv">5511</span>, <span class="dv">5079</span>, <span class="dv">5280</span>, <span class="dv">5777</span>, <span class="dv">6425</span>),</span>
-<span id="cb8-4"><a href=""></a>  <span class="at">science=</span><span class="fu">c</span>(<span class="dv">20643</span>, <span class="dv">20017</span>, <span class="dv">19529</span>, <span class="dv">20001</span>, <span class="dv">20498</span>, <span class="dv">21564</span>),</span>
-<span id="cb8-5"><a href=""></a>  <span class="at">education=</span><span class="fu">c</span>(<span class="dv">6436</span>, <span class="dv">6349</span>, <span class="dv">6503</span>, <span class="dv">6643</span>, <span class="dv">6635</span>, <span class="dv">6226</span>),</span>
-<span id="cb8-6"><a href=""></a>  <span class="at">health=</span><span class="fu">c</span>(<span class="dv">1591</span>, <span class="dv">1541</span>, <span class="dv">1654</span>, <span class="dv">1633</span>, <span class="dv">1720</span>, <span class="dv">1785</span>),</span>
-<span id="cb8-7"><a href=""></a>  <span class="at">humanities=</span><span class="fu">c</span>(<span class="dv">5213</span>, <span class="dv">5178</span>, <span class="dv">5051</span>, <span class="dv">5020</span>, <span class="dv">5013</span>, <span class="dv">4949</span>),</span>
-<span id="cb8-8"><a href=""></a>  <span class="at">other=</span><span class="fu">c</span>(<span class="dv">2159</span>, <span class="dv">2141</span>, <span class="dv">2209</span>, <span class="dv">2180</span>, <span class="dv">2480</span>, <span class="dv">2436</span>))</span>
-<span id="cb8-9"><a href=""></a>doctorates.m <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(doctorates[<span class="dv">2</span><span class="sc">:</span><span class="dv">7</span>])   <span class="co"># barplot wants a matrix,</span></span>
-<span id="cb8-10"><a href=""></a><span class="fu">rownames</span>(doctorates.m) <span class="ot">&lt;-</span> doctorates[, <span class="dv">1</span>]    <span class="co"># not a data frame</span></span>
-<span id="cb8-11"><a href=""></a><span class="fu">barplot</span>(doctorates.m[<span class="dv">1</span>, ])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>WorldPhones</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     N.Amer Europe Asia S.Amer Oceania Africa Mid.Amer
+1951  45939  21574 2876   1815    1646     89      555
+1956  60423  29990 4708   2568    2366   1411      733
+1957  64721  32510 5230   2695    2526   1546      773
+1958  68484  35218 6662   2845    2691   1663      836
+1959  71799  37598 6856   3000    2868   1769      911
+1960  76036  40341 8220   3145    3054   1905     1008
+1961  79831  43173 9053   3338    3224   2005     1076</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">barplot</span>(WorldPhones[<span class="st">"1961"</span>, ])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Default behavior: y-axis drawn, no x-axis line, bars named from column names.</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>barplot()</code> takes a vector or a <strong>matrix</strong>, not a data frame. Given a vector, it draws one bar per element and uses the element names as bar labels.</p>
 </section>
 <section id="grouped-and-stacked-bars" class="slide level2 tight fit-a">
 <h2>Grouped and Stacked Bars</h2>
-<p>Side-by-side horizontal bars with a legend; then stacked columns (transpose so columns = years, widen <code>ylim</code> to fit the legend):</p>
+<p>With a matrix, each column becomes a group of bars. <code>beside = TRUE</code> puts them side by side. Otherwise they are stacked:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">barplot</span>(doctorates.m, <span class="at">beside=</span><span class="cn">TRUE</span>, <span class="at">horiz=</span><span class="cn">TRUE</span>, <span class="at">legend=</span><span class="cn">TRUE</span>, <span class="at">cex.names=</span>.<span class="dv">75</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">barplot</span>(WorldPhones[<span class="fu">c</span>(<span class="st">"1951"</span>, <span class="st">"1961"</span>), ], <span class="at">beside =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb10-2"><a href=""></a>        <span class="at">legend.text =</span> <span class="cn">TRUE</span>, <span class="at">cex.names =</span> <span class="fl">0.7</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="ch13_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center" width="960"></p>
+<p><img data-src="ch13_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center" width="960"></p>
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">barplot</span>(<span class="fu">t</span>(doctorates.m), <span class="at">legend=</span><span class="cn">TRUE</span>, <span class="at">ylim=</span><span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">66000</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">barplot</span>(<span class="fu">t</span>(WorldPhones), <span class="at">legend.text =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb11-2"><a href=""></a>        <span class="at">args.legend =</span> <span class="fu">list</span>(<span class="at">x =</span> <span class="st">"topleft"</span>, <span class="at">cex =</span> <span class="fl">0.6</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="ch13_files/figure-revealjs/unnamed-chunk-9-2.png" class="quarto-figure quarto-figure-center" width="960"></p>
+<p><img data-src="ch13_files/figure-revealjs/unnamed-chunk-8-2.png" class="quarto-figure quarto-figure-center" width="960"></p>
 </figure>
 </div>
 </div>
 </div>
+<p>The second chart transposes the matrix with <code>t()</code>, so each year becomes one bar made of stacked regions.</p>
 </section>
 <section id="barplot-arguments" class="slide level2">
 <h2>barplot: Arguments</h2>
-<p>Key arguments (of many):</p>
+<p>The most useful arguments:</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -425,49 +414,49 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>height</code></td>
-<td>vector, or matrix (stacked if <code>beside=FALSE</code>, grouped if <code>TRUE</code>)</td>
+<td>a vector, or a matrix (stacked bars, or grouped bars with <code>beside = TRUE</code>)</td>
 </tr>
 <tr class="even">
-<td><code>width</code> / <code>space</code></td>
-<td>bar widths / gaps (with <code>beside=TRUE</code>: <code>c(within, between)</code> groups)</td>
+<td><code>width</code>, <code>space</code></td>
+<td>bar widths, and gaps between bars (with <code>beside = TRUE</code>: within and between groups)</td>
 </tr>
 <tr class="odd">
-<td><code>names.arg</code> / <code>legend.text</code></td>
-<td>bar labels / legend (logical = use rownames)</td>
+<td><code>names.arg</code>, <code>legend.text</code></td>
+<td>bar labels, and legend text (<code>TRUE</code> uses the row names)</td>
 </tr>
 <tr class="even">
-<td><code>beside</code> / <code>horiz</code></td>
-<td>grouped vs.&nbsp;stacked / horizontal vs.&nbsp;vertical</td>
+<td><code>beside</code>, <code>horiz</code></td>
+<td>grouped instead of stacked, and horizontal instead of vertical</td>
 </tr>
 <tr class="odd">
-<td><code>density</code> / <code>angle</code></td>
-<td>shading lines per inch / their slope</td>
+<td><code>col</code>, <code>border</code></td>
+<td>fill colors and border color</td>
 </tr>
 <tr class="even">
-<td><code>col</code> / <code>border</code></td>
-<td>bar colors / border color</td>
+<td><code>density</code>, <code>angle</code></td>
+<td>hatching lines instead of solid fill, and their angle</td>
 </tr>
 <tr class="odd">
-<td><code>main</code>, <code>sub</code>, <code>xlab</code>, <code>ylab</code>, <code>xlim</code>, <code>ylim</code>, <code>log</code>, <code>axes</code></td>
-<td>the usual annotations</td>
+<td><code>main</code>, <code>xlab</code>, <code>ylab</code>, <code>xlim</code>, <code>ylim</code>, <code>log</code>, <code>axes</code></td>
+<td>the usual titles and axis settings</td>
 </tr>
 <tr class="even">
-<td><code>xpd</code></td>
-<td>may bars overflow the plot region?</td>
+<td><code>cex.names</code>, <code>cex.axis</code>, <code>las</code></td>
+<td>size of bar labels and axis numbers, label orientation</td>
 </tr>
 <tr class="odd">
-<td><code>cex.axis</code> / <code>cex.names</code> / <code>axisnames</code> / <code>axis.lty</code></td>
-<td>axis text sizing and styling</td>
+<td><code>args.legend</code></td>
+<td>a list of options passed to <code>legend()</code>, such as its position</td>
 </tr>
 <tr class="even">
-<td><code>inside</code> / <code>offset</code> / <code>add</code> / <code>args.legend</code></td>
-<td>separators, baseline shift, overplot, legend options</td>
+<td><code>add</code>, <code>offset</code>, <code>xpd</code></td>
+<td>draw on an existing chart, shift the bars, allow bars outside the plot area</td>
 </tr>
 </tbody>
 </table>
@@ -479,15 +468,16 @@ Yu-You Liou (NTU)
 </section>
 <section id="pie-use-sparingly" class="slide level2">
 <h2>pie — Use Sparingly</h2>
-<p>What happened to US-caught fish in 2006 (millions of pounds):</p>
+<p>A pie chart of a made-up monthly student budget (NTD), next to a dot chart of the same numbers:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>domestic.catch<span class="fl">.2006</span> <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">7752</span>, <span class="dv">1166</span>, <span class="dv">463</span>, <span class="dv">108</span>)</span>
-<span id="cb11-2"><a href=""></a><span class="fu">names</span>(domestic.catch<span class="fl">.2006</span>) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Fresh and frozen"</span>,</span>
-<span id="cb11-3"><a href=""></a>  <span class="st">"Reduced to meal, oil, etc."</span>, <span class="st">"Canned"</span>, <span class="st">"Cured"</span>)</span>
-<span id="cb11-4"><a href=""></a><span class="fu">pie</span>(domestic.catch<span class="fl">.2006</span>, <span class="at">init.angle=</span><span class="dv">100</span>, <span class="at">cex=</span>.<span class="dv">6</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>budget <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">Rent =</span> <span class="dv">8000</span>, <span class="at">Food =</span> <span class="dv">6000</span>, <span class="at">Transport =</span> <span class="dv">1500</span>, <span class="at">Phone =</span> <span class="dv">600</span>, <span class="at">Other =</span> <span class="dv">2500</span>)</span>
+<span id="cb12-2"><a href=""></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb12-3"><a href=""></a><span class="fu">pie</span>(budget, <span class="at">main =</span> <span class="st">"pie()"</span>)</span>
+<span id="cb12-4"><a href=""></a><span class="fu">dotchart</span>(<span class="fu">sort</span>(budget), <span class="at">main =</span> <span class="st">"dotchart()"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Arguments: <code>x</code> (nonnegative values), <code>labels</code>, <code>edges</code> (polygon smoothness), <code>radius</code>, <code>clockwise</code> + <code>init.angle</code>, <code>density</code>/<code>angle</code> shading, <code>col</code> (default: six pastels), <code>border</code>, <code>lty</code>, <code>main</code>.</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Main arguments of <code>pie()</code>: <code>x</code> (non-negative values), <code>labels</code>, <code>radius</code>, <code>clockwise</code>, <code>init.angle</code> (starting angle), <code>col</code>, <code>border</code> and <code>main</code>.</p>
 <div class="callout callout-warning callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -497,7 +487,7 @@ Yu-You Liou (NTU)
 <p><strong>Warning</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>The help file itself says it:</strong> “Pie charts are a very bad way of displaying information. The eye is good at judging linear measures and bad at judging relative areas. A bar chart or dot chart is a preferable way of displaying this type of data.”</p>
+<p><strong>R’s own documentation advises against pie charts</strong> (see <code>?pie</code>). People compare lengths and positions much more accurately than angles or areas. In the dot chart, the order of Food, Other and Transport is obvious at a glance, while in the pie it takes effort.</p>
 </div>
 </div>
 </div>
@@ -509,28 +499,25 @@ Yu-You Liou (NTU)
 </section>
 <section id="conditional-density-cdplot" class="slide level2">
 <h2>Conditional Density: cdplot</h2>
-<p>How does a <em>categorical</em> outcome vary along a <em>numeric</em> axis? <code>cdplot</code> smooths with kernel density estimates (<code>density</code> underneath; arguments <code>bw</code>, <code>n</code>, <code>from</code>, <code>to</code> pass through; <code>ylevels</code> reorders; formula+<code>data</code>+<code>subset</code> supported). Batting hand by batting average:</p>
+<p>How does a <strong>categorical</strong> outcome depend on a <strong>numeric</strong> variable? <code>cdplot()</code> estimates the share of each category at every value of the numeric variable, using kernel density estimates. The built-in <code>iris</code> data measure 150 flowers of three species:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>batting.w.names<span class="fl">.2008</span> <span class="ot">&lt;-</span> <span class="fu">transform</span>(batting<span class="fl">.2008</span>,</span>
-<span id="cb12-2"><a href=""></a>  <span class="at">AVG=</span>H<span class="sc">/</span>AB, <span class="at">bats=</span><span class="fu">as.factor</span>(bats), <span class="at">throws=</span><span class="fu">as.factor</span>(throws))</span>
-<span id="cb12-3"><a href=""></a><span class="fu">cdplot</span>(bats<span class="sc">~</span>AVG, <span class="at">data=</span>batting.w.names<span class="fl">.2008</span>,</span>
-<span id="cb12-4"><a href=""></a>       <span class="at">subset=</span>(batting.w.names<span class="fl">.2008</span><span class="sc">$</span>AB<span class="sc">&gt;</span><span class="dv">100</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">cdplot</span>(Species <span class="sc">~</span> Petal.Length, <span class="at">data =</span> iris)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>The proportion of switch hitters (<code>B</code>) rises with batting average.</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Read the chart vertically. At a petal length of 2 cm, almost every flower is <em>setosa</em>. Around 4.5 cm, most are <em>versicolor</em>. Beyond 5.5 cm, almost all are <em>virginica</em>. <code>cdplot()</code> accepts a formula with <code>data</code> and <code>subset</code>, and passes <code>bw</code> and <code>n</code> on to <code>density()</code>.</p>
 </section>
 <section id="mosaic-spine-and-association-plots" class="slide level2">
 <h2>Mosaic, Spine, and Association Plots</h2>
-<p>For two factors, three displays of the contingency structure:</p>
+<p>Three displays for the relationship between two <strong>categorical</strong> variables. The built-in table <code>Titanic</code> counts the passengers and crew of the Titanic by class, sex, age and survival:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">mosaicplot</span>(<span class="at">formula=</span>bats<span class="sc">~</span>throws, <span class="at">data=</span>batting.w.names<span class="fl">.2008</span>, <span class="at">color=</span><span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">mosaicplot</span>(<span class="sc">~</span> Class <span class="sc">+</span> Survived, <span class="at">data =</span> Titanic, <span class="at">color =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><ul>
-<li><code>mosaicplot</code> boxes are proportional to counts; further arguments: <code>sort</code>, <code>off</code> (spacing), <code>dir</code> (orientations), <code>shade</code> (extended plots coloring log-linear residuals), <code>margin</code>, <code>type</code> (<code>"pearson"</code>/<code>"deviance"</code>/<code>"FT"</code> residuals).</li>
-<li><code>spineplot(bats~throws, data=...)</code> — the close sibling.</li>
-<li><code>assocplot(table(bats, throws))</code> — bars showing each cell’s <em>deviation from independence</em> (Cohen–Friendly).</li>
-<li>See also <code>stars</code> and <code>fourfoldplot</code>.</li>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><ul>
+<li>In a <strong>mosaic plot</strong>, each tile’s area is proportional to its count. Here the share of survivors falls from first class to third class and crew.</li>
+<li><code>spineplot(margin.table(Titanic, c(1, 4)))</code> draws a closely related <strong>spine plot</strong>.</li>
+<li><code>assocplot()</code> shows for each cell how far the count lies above or below what independence would predict.</li>
+<li><code>mosaicplot()</code> options include <code>shade = TRUE</code> (color tiles by residuals), <code>dir</code> and <code>off</code> (layout).</li>
 </ul>
 </section></section>
 <section>
@@ -538,49 +525,49 @@ Yu-You Liou (NTU)
 <h1>Three-Dimensional Data</h1>
 
 </section>
-<section id="the-yosemite-elevation-data" class="slide level2">
-<h2>The Yosemite Elevation Data</h2>
-<p>All 3-D functions plot a <strong>matrix</strong>: row index = x, column index = y, cell = z. The book’s example: USGS elevation data for Yosemite Valley, downloaded as GridFloat (a 562×253 stream of 4-byte floats read with <code>readBin(..., size=4, endian="little")</code>, then given <code>dim</code>); packaged as <code>yosemite</code>:</p>
+<section id="the-volcano-elevation-data" class="slide level2">
+<h2>The Volcano Elevation Data</h2>
+<p>Charts of three-dimensional data take a <strong>matrix</strong>. The row index gives the x position, the column index the y position, and each cell holds the height z. R’s built-in <code>volcano</code> matrix records the elevation (in meters) of Maunga Whau, a volcano in Auckland, New Zealand, on a 10 m × 10 m grid:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb14-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/yosemite.rda"</span>,</span>
-<span id="cb14-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb14-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb14-5"><a href=""></a><span class="fu">dim</span>(yosemite)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">dim</span>(volcano)        <span class="co"># 87 rows and 61 columns of grid points</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 562 253</code></pre>
+<pre><code>[1] 87 61</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">range</span>(volcano)      <span class="co"># lowest and highest elevation</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1]  94 195</code></pre>
 </div>
 </div>
+<p>The next three slides draw this matrix as a surface, as a colored map and as contour lines.</p>
 </section>
 <section id="persp-surfaces-in-perspective" class="slide level2">
 <h2>persp: Surfaces in Perspective</h2>
-<p>Key arguments: <code>x</code>/<code>y</code> (coordinates of rows/columns), <code>z</code> (the matrix), <code>theta</code>/<code>phi</code> (viewing azimuth/colatitude), <code>r</code>/<code>d</code> (viewpoint distance, perspective strength), <code>expand</code> (z exaggeration), <code>col</code>/<code>border</code>, <code>ltheta</code>/<code>lphi</code> (light source), <code>shade</code>, <code>box</code>/<code>axes</code>/<code>nticks</code>/<code>ticktype</code>.</p>
-<p>Looking toward Half Dome — flip the columns (persp draws y bottom-up), take a square 253-column subset (mind the fencepost <code>+1</code>!), rotate and light:</p>
+<p><code>persp()</code> draws a 3-D surface. The main arguments are <code>z</code> (the matrix, optionally with <code>x</code> and <code>y</code> coordinates), <code>theta</code> and <code>phi</code> (viewing angles: turning around the surface and looking down on it), <code>expand</code> (stretch or flatten the heights), <code>col</code>, <code>border</code>, <code>shade</code> with <code>ltheta</code> and <code>lphi</code> (lighting), and <code>box</code>, <code>axes</code> and <code>ticktype</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>halfdome <span class="ot">&lt;-</span> yosemite[(<span class="fu">nrow</span>(yosemite) <span class="sc">-</span> <span class="fu">ncol</span>(yosemite) <span class="sc">+</span> <span class="dv">1</span>)<span class="sc">:</span><span class="dv">562</span>,</span>
-<span id="cb16-2"><a href=""></a>                     <span class="fu">seq</span>(<span class="at">from=</span><span class="dv">253</span>, <span class="at">to=</span><span class="dv">1</span>)]</span>
-<span id="cb16-3"><a href=""></a><span class="fu">persp</span>(halfdome, <span class="at">col=</span><span class="fu">grey</span>(.<span class="dv">25</span>), <span class="at">border=</span><span class="cn">NA</span>, <span class="at">expand=</span>.<span class="dv">15</span>,</span>
-<span id="cb16-4"><a href=""></a>      <span class="at">theta=</span><span class="dv">225</span>, <span class="at">phi=</span><span class="dv">20</span>, <span class="at">ltheta=</span><span class="dv">45</span>, <span class="at">lphi=</span><span class="dv">20</span>, <span class="at">shade=</span>.<span class="dv">75</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">persp</span>(volcano, <span class="at">theta =</span> <span class="dv">135</span>, <span class="at">phi =</span> <span class="dv">30</span>, <span class="at">expand =</span> <span class="fl">0.5</span>,</span>
+<span id="cb20-2"><a href=""></a>      <span class="at">col =</span> <span class="st">"darkseagreen2"</span>, <span class="at">border =</span> <span class="cn">NA</span>, <span class="at">shade =</span> <span class="fl">0.5</span>, <span class="at">ltheta =</span> <span class="dv">120</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>border = NA</code> removes the grid lines, which would otherwise cover the shading.</p>
+</section>
 <section id="image-and-heatmap" class="slide level2">
 <h2>image and heatmap</h2>
-<p><code>image</code> color-codes the matrix as a grid (arguments: <code>zlim</code>, <code>col</code> — typically <code>heat.colors</code>, <code>topo.colors</code>, <code>terrain.colors</code>, <code>breaks</code>, <code>oldstyle</code>, <code>add</code>):</p>
+<p><code>image()</code> colors each cell of the matrix according to its value. Its arguments include <code>col</code> (a palette such as <code>terrain.colors(n)</code>, <code>heat.colors(n)</code> or <code>hcl.colors(n)</code>), <code>zlim</code> and <code>breaks</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">image</span>(yosemite, <span class="at">asp=</span><span class="dv">253</span><span class="sc">/</span><span class="dv">562</span>, <span class="at">ylim=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">0</span>), <span class="at">col=</span><span class="fu">sapply</span>((<span class="dv">0</span><span class="sc">:</span><span class="dv">32</span>)<span class="sc">/</span><span class="dv">32</span>, gray))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">image</span>(volcano, <span class="at">col =</span> <span class="fu">terrain.colors</span>(<span class="dv">50</span>), <span class="at">asp =</span> <span class="fu">ncol</span>(volcano) <span class="sc">/</span> <span class="fu">nrow</span>(volcano))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>(Tweaks: aspect ratio matching the data, reversed y, a 33-step gray ramp <code>(0:32)/32</code>.) The biology-flavored relative <strong><code>heatmap</code></strong> adds optional <strong>dendrograms</strong> along the margins — <code>Rowv</code>/<code>Colv</code>, <code>distfun</code>/<code>hclustfun</code>, <code>scale</code>, <code>margins</code>, <code>cexRow</code>/<code>cexCol</code> and friends.</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>asp</code> keeps the map’s proportions correct. The related function <strong><code>heatmap()</code></strong> colors a data matrix and also reorders its rows and columns by similarity, drawing the clustering trees (<strong>dendrograms</strong>) in the margins (<code>Rowv</code>, <code>Colv</code>, <code>scale</code>, <code>margins</code>).</p>
 </section>
 <section id="contour" class="slide level2">
 <h2>contour</h2>
-<p><code>contour</code> joins equal values with lines — arguments <code>nlevels</code>/<code>levels</code>, <code>labels</code>/<code>labcex</code>/<code>drawlabels</code>/<code>method</code> (label placement: <code>"simple"</code>, <code>"edge"</code>, <code>"flattest"</code>), <code>vfont</code>, plus the usual <code>col</code>/<code>lty</code>/<code>lwd</code>/<code>add</code>:</p>
+<p><code>contour()</code> draws lines connecting points of equal value, like the contour lines on a hiking map. Useful arguments are <code>nlevels</code> or <code>levels</code>, <code>labcex</code>, <code>drawlabels</code>, <code>col</code>, <code>lty</code> and <code>add</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">contour</span>(yosemite, <span class="at">asp=</span><span class="dv">253</span><span class="sc">/</span><span class="dv">562</span>, <span class="at">ylim=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">image</span>(volcano, <span class="at">col =</span> <span class="fu">terrain.colors</span>(<span class="dv">50</span>), <span class="at">asp =</span> <span class="fu">ncol</span>(volcano) <span class="sc">/</span> <span class="fu">nrow</span>(volcano))</span>
+<span id="cb22-2"><a href=""></a><span class="fu">contour</span>(volcano, <span class="at">nlevels =</span> <span class="dv">12</span>, <span class="at">add =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Contours are commonly <em>added to</em> an image plot (<code>add=TRUE</code>).</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-15-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>With <code>add = TRUE</code>, the contour lines are drawn on top of the existing image.</p>
 </section></section>
 <section>
 <section id="plotting-distributions" class="title-slide slide level1 center">
@@ -589,10 +576,21 @@ Yu-You Liou (NTU)
 </section>
 <section id="histograms" class="slide level2 tight fit-a">
 <h2>Histograms</h2>
-<p>Plate appearances (PA = AB+BB+HBP+SF+SH) per batter, 2008:</p>
+<p><code>faithful</code> records 272 eruptions of the Old Faithful geyser. <code>waiting</code> is the time between eruptions (minutes):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>batting<span class="fl">.2008</span> <span class="ot">&lt;-</span> <span class="fu">transform</span>(batting<span class="fl">.2008</span>, <span class="at">PA=</span>AB<span class="sc">+</span>BB<span class="sc">+</span>HBP<span class="sc">+</span>SF<span class="sc">+</span>SH)</span>
-<span id="cb19-2"><a href=""></a><span class="fu">hist</span>(batting<span class="fl">.2008</span><span class="sc">$</span>PA)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">hist</span>(faithful<span class="sc">$</span>waiting)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="ch13_files/figure-revealjs/unnamed-chunk-16-1.png" class="quarto-figure quarto-figure-center" width="960"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>There seem to be two groups of waiting times. More bins and proper labels make the shape clearer:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">hist</span>(faithful<span class="sc">$</span>waiting, <span class="at">breaks =</span> <span class="dv">30</span>, <span class="at">main =</span> <span class="st">"Old Faithful"</span>,</span>
+<span id="cb24-2"><a href=""></a>     <span class="at">xlab =</span> <span class="st">"Minutes between eruptions"</span>, <span class="at">cex.main =</span> <span class="fl">0.9</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -601,35 +599,30 @@ Yu-You Liou (NTU)
 </div>
 </div>
 </div>
-<p>A horde of sub-50-PA players — worth excluding from rate statistics. Zoom in and refine the bins:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">hist</span>(batting<span class="fl">.2008</span>[batting<span class="fl">.2008</span><span class="sc">$</span>PA<span class="sc">&gt;</span><span class="dv">25</span>, <span class="st">"PA"</span>], <span class="at">breaks=</span><span class="dv">50</span>, <span class="at">cex.main=</span>.<span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="ch13_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center" width="960"></p>
-</figure>
-</div>
-</div>
-</div>
 </section>
 <section id="density-plots-and-rugs" class="slide level2">
 <h2>Density Plots and Rugs</h2>
-<p>Many statisticians prefer <strong>density plots</strong> — more robust, easier to read. Compute with <code>density</code>, draw with <code>plot</code>, garnish with a <code>rug</code> (a strip plot along the axis):</p>
+<p>A <strong>density plot</strong> draws a smooth curve instead of bars, so the result does not depend on where the bin edges fall. Compute it with <code>density()</code>, draw it with <code>plot()</code>, and add a <strong>rug</strong> (one tick per observation along the axis):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">plot</span>(<span class="fu">density</span>(batting<span class="fl">.2008</span>[batting<span class="fl">.2008</span><span class="sc">$</span>PA<span class="sc">&gt;</span><span class="dv">25</span>, <span class="st">"PA"</span>]))</span>
-<span id="cb21-2"><a href=""></a><span class="fu">rug</span>(batting<span class="fl">.2008</span>[batting<span class="fl">.2008</span><span class="sc">$</span>PA<span class="sc">&gt;</span><span class="dv">25</span>, <span class="st">"PA"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">plot</span>(<span class="fu">density</span>(faithful<span class="sc">$</span>waiting), <span class="at">main =</span> <span class="st">"Waiting time between eruptions"</span>)</span>
+<span id="cb25-2"><a href=""></a><span class="fu">rug</span>(faithful<span class="sc">$</span>waiting)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>The two peaks, around 55 and 80 minutes, are now unmistakable.</p>
+</section>
 <section id="quantile-quantile-plots" class="slide level2">
 <h2>Quantile-Quantile Plots</h2>
-<p>A <strong>Q-Q plot</strong> charts sample quantiles against theoretical ones — points on the 45° diagonal mean the distributions match. <code>qqnorm</code> compares against the normal; <code>qqplot</code> compares two arbitrary distributions:</p>
+<p>A <strong>Q-Q plot</strong> compares the quantiles of a sample with those of a theoretical distribution. If the data follow that distribution, the points lie close to a straight line. <code>qqnorm()</code> compares with the normal distribution, <code>qqline()</code> adds the reference line, and <code>qqplot()</code> compares two samples:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">qqnorm</span>(batting<span class="fl">.2008</span><span class="sc">$</span>AB)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb26-2"><a href=""></a>z <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">200</span>)</span>
+<span id="cb26-3"><a href=""></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb26-4"><a href=""></a><span class="fu">qqnorm</span>(z, <span class="at">main =</span> <span class="st">"Simulated normal data"</span>); <span class="fu">qqline</span>(z)</span>
+<span id="cb26-5"><a href=""></a><span class="fu">qqnorm</span>(faithful<span class="sc">$</span>waiting, <span class="at">main =</span> <span class="st">"Old Faithful waiting"</span>); <span class="fu">qqline</span>(faithful<span class="sc">$</span>waiting)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>At-bats are decidedly <em>not</em> normal — the bowed shape says it instantly.</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-19-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>The left points follow the line. The right ones bend away in an S shape, because two groups of waiting times do not form one normal distribution.</p>
 </section></section>
 <section>
 <section id="box-plots" class="title-slide slide level1 center">
@@ -638,20 +631,25 @@ Yu-You Liou (NTU)
 </section>
 <section id="anatomy-and-function" class="slide level2">
 <h2>Anatomy and Function</h2>
-<p>A <strong>box plot</strong> compacts a distribution: box = interquartile range (25th–75th percentile), inner line = median, whiskers = <em>adjacent values</em> (largest observation ≤ Q3 + 1.5·IQR; smallest ≥ Q1 − 1.5·IQR), loose points = outside values.</p>
-<p>Key <code>boxplot</code> arguments: formula <code>y~grp</code> + <code>data</code> + <code>subset</code> (or vectors directly); <code>range</code> (whisker reach), <code>width</code>/<code>varwidth</code> (∝ √n), <code>notch</code> (±1.58·IQR/√n intervals), <code>outline</code>, <code>names</code>, <code>plot</code> (FALSE returns statistics), <code>border</code>/<code>col</code>, <code>log</code>, <code>horizontal</code>, <code>add</code>, <code>at</code>, <code>pars</code>.</p>
+<p>A <strong>box plot</strong> summarizes a distribution in five parts:</p>
+<ul>
+<li>the <strong>box</strong> spans the middle half of the data, from the 25th to the 75th percentile (the interquartile range, IQR);</li>
+<li>the <strong>line</strong> inside the box marks the median;</li>
+<li>the <strong>whiskers</strong> reach to the most extreme observations that lie within 1.5 × IQR of the box;</li>
+<li><strong>points</strong> beyond the whiskers are shown individually as possible outliers.</li>
+</ul>
+<p>Useful <code>boxplot()</code> arguments: a formula <code>y ~ group</code> with <code>data</code> and <code>subset</code>; <code>range</code> (whisker length, default 1.5); <code>varwidth</code> (box width grows with group size); <code>notch</code> (notches that help compare medians); <code>horizontal</code>; <code>col</code>, <code>names</code> and <code>las</code>. <code>plot = FALSE</code> returns the numbers without drawing.</p>
 </section>
-<section id="obp-by-team" class="slide level2">
-<h2>OBP by Team</h2>
-<p>On-base percentage by American League team, regulars only:</p>
+<section id="box-plots-by-group" class="slide level2">
+<h2>Box Plots by Group</h2>
+<p>The built-in <code>chickwts</code> records the weight of chicks after six weeks on one of six feed types:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>batting<span class="fl">.2008</span> <span class="ot">&lt;-</span> <span class="fu">transform</span>(batting<span class="fl">.2008</span>, <span class="at">OBP=</span>(H<span class="sc">+</span>BB<span class="sc">+</span>HBP)<span class="sc">/</span>(AB<span class="sc">+</span>BB<span class="sc">+</span>HBP<span class="sc">+</span>SF))</span>
-<span id="cb23-2"><a href=""></a><span class="fu">boxplot</span>(OBP<span class="sc">~</span>teamID,</span>
-<span id="cb23-3"><a href=""></a>        <span class="at">data=</span>batting<span class="fl">.2008</span>[batting<span class="fl">.2008</span><span class="sc">$</span>PA<span class="sc">&gt;</span><span class="dv">100</span> <span class="sc">&amp;</span> batting<span class="fl">.2008</span><span class="sc">$</span>lgID<span class="sc">==</span><span class="st">"AL"</span>,],</span>
-<span id="cb23-4"><a href=""></a>        <span class="at">cex.axis=</span>.<span class="dv">7</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="fu">boxplot</span>(weight <span class="sc">~</span> feed, <span class="at">data =</span> chickwts, <span class="at">col =</span> <span class="st">"lightgray"</span>,</span>
+<span id="cb28-2"><a href=""></a>        <span class="at">ylab =</span> <span class="st">"Weight after six weeks (g)"</span>, <span class="at">las =</span> <span class="dv">2</span>, <span class="at">xlab =</span> <span class="st">""</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-21-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section></section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Chicks fed casein or sunflower seeds grew most, those fed horsebean least. The spread within each group is visible too.</p>
+</section></section>
 <section>
 <section id="graphics-devices" class="title-slide slide level1 center">
 <h1>Graphics Devices</h1>
@@ -659,16 +657,17 @@ Yu-You Liou (NTU)
 </section>
 <section id="screens-and-files" class="slide level2">
 <h2>Screens and Files</h2>
-<p>Graphics land on a <strong>device</strong>. Defaults by platform: <code>windows</code> (Windows), <code>X11</code> (Unix), <code>quartz</code> (macOS). File devices: <code>bmp</code>, <code>jpeg</code>, <code>png</code>, <code>tiff</code>, plus <code>postscript</code>, <code>pdf</code>, <code>pictex</code> (LaTeX), <code>xfig</code>, <code>bitmap</code>.</p>
+<p>Every chart is drawn on a <strong>graphics device</strong>. The screen device depends on the platform (<code>windows()</code>, <code>quartz()</code> on macOS, <code>x11()</code> on Linux), and RStudio has its own Plots pane. <strong>File devices</strong> write charts to files: <code>png()</code>, <code>jpeg()</code>, <code>tiff()</code>, <code>bmp()</code>, <code>pdf()</code>, <code>svg()</code> and <code>postscript()</code>.</p>
 <ul>
-<li>Most accept <code>width</code>, <code>height</code>, <code>pointsize</code>; file devices take a <code>file</code> argument. (Pedantically <code>filename</code> for bmp/jpeg/png/tiff — but partial matching lets <code>file</code> work everywhere.)</li>
-<li><strong>Close the device with <code>dev.off()</code></strong> to actually write the file. The book’s own figures were produced exactly this way:</li>
+<li>File devices take a file name, plus <code>width</code> and <code>height</code> (and <code>units</code> and <code>res</code> for bitmap formats such as PNG).</li>
+<li>Open the device, draw, then <strong>close it with <code>dev.off()</code></strong>. The file is complete only after closing:</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">png</span>(<span class="st">"scatter.1.png"</span>, <span class="at">width=</span><span class="fl">4.3</span>, <span class="at">height=</span><span class="fl">4.3</span>, <span class="at">units=</span><span class="st">"in"</span>, <span class="at">res=</span><span class="dv">72</span>)</span>
-<span id="cb24-2"><a href=""></a><span class="fu">plot</span>(total_toxic_chemicals<span class="sc">/</span>Surface_Area, deaths_total<span class="sc">/</span>Population)</span>
-<span id="cb24-3"><a href=""></a><span class="fu">dev.off</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">png</span>(<span class="st">"ozone_temp.png"</span>, <span class="at">width =</span> <span class="dv">6</span>, <span class="at">height =</span> <span class="dv">4</span>, <span class="at">units =</span> <span class="st">"in"</span>, <span class="at">res =</span> <span class="dv">150</span>)</span>
+<span id="cb29-2"><a href=""></a><span class="fu">plot</span>(airquality<span class="sc">$</span>Temp, airquality<span class="sc">$</span>Ozone)</span>
+<span id="cb29-3"><a href=""></a><span class="fu">dev.off</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>Use <code>pdf()</code> or <code>svg()</code> for charts in reports. These vector formats stay sharp at any size.</p>
 </section></section>
 <section>
 <section id="customizing-charts" class="title-slide slide level1 center">
@@ -677,45 +676,46 @@ Yu-You Liou (NTU)
 </section>
 <section id="four-routes-and-common-arguments" class="slide level2">
 <h2>Four Routes, and Common Arguments</h2>
-<p>Customize via (1) arguments to charting functions, (2) session parameters (<code>par</code>), (3) functions that modify an existing chart, or (4) writing your own functions. Arguments most chart functions share: <code>add</code>, <code>axes</code>, <code>log</code>, <code>type</code>, <code>xlab</code>/<code>ylab</code>, <code>main</code>, <code>sub</code>.</p>
-<p><strong><code>par</code></strong> queries and sets parameters on the active device — set once, affect every subsequent plot:</p>
+<p>There are four ways to customize a chart: (1) arguments to the charting function, (2) graphical parameters set with <code>par()</code>, (3) functions that add to an existing chart, and (4) your own functions that combine these. Most charting functions share the arguments <code>add</code>, <code>axes</code>, <code>log</code>, <code>type</code>, <code>main</code>, <code>sub</code>, <code>xlab</code> and <code>ylab</code>.</p>
+<p><strong><code>par()</code></strong> reads and sets the graphical parameters of the current device. A value set with <code>par()</code> applies to every later chart on that device:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">par</span>(<span class="st">"bg"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="fu">par</span>(<span class="st">"bg"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "white"</code></pre>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">par</span>(<span class="at">bg=</span><span class="st">"white"</span>)           <span class="co"># set</span></span>
-<span id="cb27-2"><a href=""></a><span class="fu">par</span>()                     <span class="co"># list everything</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a>op <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">bg =</span> <span class="st">"lightyellow"</span>)   <span class="co"># set, and keep the old value</span></span>
+<span id="cb32-2"><a href=""></a><span class="fu">par</span>()                           <span class="co"># list all parameters</span></span>
+<span id="cb32-3"><a href=""></a><span class="fu">par</span>(op)                         <span class="co"># restore the old settings</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>All parameters are read-write except the read-only <code>cin</code>, <code>cra</code>, <code>csi</code>, <code>cxy</code>, <code>din</code>. Caution: some functions reuse parameter names with different meanings (e.g., <code>bg</code> in <code>points</code> = point background).</p>
+<p>A few parameters (<code>cin</code>, <code>cra</code>, <code>csi</code>, <code>cxy</code>, <code>din</code>) can only be read. Some functions use the same names with a different meaning. In <code>points()</code>, for example, <code>bg</code> is the fill color of the symbols.</p>
 </section>
 <section id="layout-margins-and-multiple-plots" class="slide level2">
 <h2>Layout: Margins and Multiple Plots</h2>
 <ul>
-<li><strong>Margins:</strong> <code>mai</code> (inches) / <code>mar</code> (text lines, default <code>c(5.1, 4.1, 4.1, 2.1)</code> for bottom/left/top/right) / <code>mex</code> (line-size factor); title-label spacing via <code>mgp</code>; device size via read-only <code>din</code>; square plot region via <code>pty="s"</code>.</li>
-<li><strong>Multiple figures:</strong> <code>mfcol=c(3,2)</code> (fill by column) or <code>mfrow</code> (by row) split the device; <code>mfg</code> jumps to a chosen cell. Outer margins: <code>omi</code>/<code>oma</code>/<code>omd</code>. Per-figure geometry: <code>pin</code>, <code>plt</code>, <code>fig</code>. Clipping: <code>xpd</code>.</li>
+<li><strong>Margins:</strong> <code>mar</code> sets the four margins in lines of text (bottom, left, top, right; default <code>c(5.1, 4.1, 4.1, 2.1)</code>), and <code>mai</code> sets them in inches. <code>mgp</code> sets the distance of axis titles and labels, <code>oma</code> adds an outer margin, and <code>pty = "s"</code> makes the plot region square.</li>
+<li><strong>Several charts on one page:</strong> <code>mfrow = c(rows, cols)</code> fills the grid row by row, and <code>mfcol</code> fills it column by column. <code>layout()</code> allows cells of different sizes.</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="fu">par</span>(<span class="at">mfcol=</span><span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">2</span>))</span>
-<span id="cb28-2"><a href=""></a><span class="fu">pie</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">4</span>, <span class="dv">3</span>)); <span class="fu">plot</span>(<span class="at">x=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>), <span class="at">y=</span><span class="fu">c</span>(<span class="fl">1.1</span>,<span class="fl">1.9</span>,<span class="dv">3</span>,<span class="fl">3.9</span>,<span class="dv">6</span>))</span>
-<span id="cb28-3"><a href=""></a><span class="fu">barplot</span>(<span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>)); <span class="fu">barplot</span>(<span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>), <span class="at">horiz=</span><span class="cn">TRUE</span>)</span>
-<span id="cb28-4"><a href=""></a><span class="fu">pie</span>(<span class="fu">c</span>(<span class="dv">5</span>,<span class="dv">4</span>,<span class="dv">3</span>,<span class="dv">2</span>,<span class="dv">1</span>)); <span class="fu">plot</span>(<span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>), <span class="fu">c</span>(<span class="dv">4</span>,<span class="dv">3</span>,<span class="dv">6</span>,<span class="dv">2</span>,<span class="dv">1</span>,<span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a>op <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>), <span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">2</span>, <span class="dv">1</span>))</span>
+<span id="cb33-2"><a href=""></a><span class="fu">hist</span>(faithful<span class="sc">$</span>waiting, <span class="at">main =</span> <span class="st">"Histogram"</span>)</span>
+<span id="cb33-3"><a href=""></a><span class="fu">boxplot</span>(weight <span class="sc">~</span> feed, <span class="at">data =</span> chickwts, <span class="at">main =</span> <span class="st">"Box plot"</span>, <span class="at">las =</span> <span class="dv">2</span>, <span class="at">xlab =</span> <span class="st">""</span>)</span>
+<span id="cb33-4"><a href=""></a><span class="fu">plot</span>(airquality<span class="sc">$</span>Temp, airquality<span class="sc">$</span>Ozone, <span class="at">main =</span> <span class="st">"Scatter plot"</span>)</span>
+<span id="cb33-5"><a href=""></a><span class="fu">barplot</span>(WorldPhones[<span class="st">"1961"</span>, ], <span class="at">main =</span> <span class="st">"Bar chart"</span>, <span class="at">las =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">par</span>(<span class="at">mfcol=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a><span class="fu">par</span>(op)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>(Easier alternatives: <code>layout</code>, <code>split.screen</code> — or the grid/lattice packages.)</p>
-</section>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-24-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
 <section id="text-lines-colors-axes-points" class="slide level2">
 <h2>Text, Lines, Colors, Axes, Points</h2>
 <ul>
-<li><strong>Text size:</strong> <code>ps</code> (point size) × <code>cex</code> (global scale) × <code>cex.axis</code>/<code>cex.lab</code>/<code>cex.main</code>/<code>cex.sub</code>. <strong>Typeface:</strong> <code>family</code>; style via <code>font</code> (+ <code>.axis</code>, <code>.lab</code>, <code>.main</code>, <code>.sub</code>). Alignment <code>adj</code>, line spacing <code>lheight</code>, rotation <code>crt</code> (characters) / <code>srt</code> (strings).</li>
-<li><strong>Lines:</strong> type <code>lty</code> (0=blank, 1=solid, 2=dashed, 3=dotted, 4=dotdash, 5=longdash, 6=twodash), width <code>lwd</code>, ends <code>lend</code>, joins <code>ljoin</code>/<code>lmitre</code>; plot box style <code>bty</code> (<code>"o"</code>, <code>"l"</code>, <code>"7"</code>, <code>"]"</code>, <code>"c"</code>, <code>"u"</code>, <code>"n"</code>).</li>
-<li><strong>Colors:</strong> <code>bg</code>, <code>fg</code>, <code>col</code> (+ <code>.axis</code>, <code>.lab</code>, <code>.main</code>, <code>.sub</code>). Specify by name (<code>colors()</code>), <code>"#RRGGBB"</code>, or palette index (<code>palette()</code>); generators: <code>rgb</code>, <code>hsv</code>, <code>hcl</code>, <code>gray</code>, <code>rainbow</code>.</li>
-<li><strong>Axes:</strong> <code>lab</code> (tick counts), <code>las</code> (label orientation), <code>mgp</code>, tick sizes <code>tcl</code>/<code>tck</code>, tick positions <code>xaxp</code>/<code>yaxp</code>, interval style <code>xaxs</code>/<code>yaxs</code> (<code>"r"</code> extends 4%, <code>"i"</code> internal), suppress with <code>xaxt="n"</code>/<code>yaxt="n"</code>; log flags <code>xlog</code>/<code>ylog</code>.</li>
-<li><strong>Points:</strong> symbol via <code>pch</code> (19 solid circle, 20 bullet, 21 filled circle, 22 square, 23 diamond, 24/25 triangles; see <code>?points</code>); symbol size historically <code>mkh</code>.</li>
-<li>Others: <code>ann</code> (annotation on/off), <code>ask</code> (prompt before new page), <code>new</code> (overplot pretender), <code>usr</code> (user-coordinate extremes), <code>smo</code>, <code>err</code>.</li>
+<li><strong>Text:</strong> <code>cex</code> scales all text, and <code>cex.axis</code>, <code>cex.lab</code>, <code>cex.main</code> and <code>cex.sub</code> scale single parts. <code>font</code> sets the style (1 plain, 2 bold, 3 italic) and <code>family</code> the typeface. <code>adj</code> aligns text, and <code>srt</code> rotates it.</li>
+<li><strong>Lines:</strong> <code>lty</code> sets the type (0 blank, 1 solid, 2 dashed, 3 dotted, 4 dot-dash, 5 long dash, 6 two-dash), <code>lwd</code> the width, and <code>lend</code> and <code>ljoin</code> the line ends and joins. <code>bty</code> sets the frame style (<code>"o"</code>, <code>"l"</code>, <code>"n"</code>, …).</li>
+<li><strong>Colors:</strong> <code>col</code> (with <code>col.axis</code>, <code>col.lab</code>, <code>col.main</code>, <code>col.sub</code>), <code>bg</code> and <code>fg</code>. Give colors by name (see <code>colors()</code>), as <code>"#RRGGBB"</code>, or with <code>rgb()</code>, <code>hcl()</code>, <code>gray()</code> and palettes such as <code>hcl.colors()</code>.</li>
+<li><strong>Axes:</strong> <code>las</code> turns the labels (1 = horizontal), <code>tck</code> and <code>tcl</code> set the tick length, <code>xaxs</code> and <code>yaxs</code> set the axis range (<code>"i"</code> means no extra 4% margin), and <code>xaxt = "n"</code> suppresses an axis so you can draw your own with <code>axis()</code>.</li>
+<li><strong>Points:</strong> <code>pch</code> chooses the symbol (1 open circle, 19 solid circle, 21–25 symbols that can be filled with <code>bg</code>, see <code>?points</code>).</li>
+<li><strong>Other:</strong> <code>ann</code> (draw labels?), <code>ask</code> (pause before each new page) and <code>usr</code> (the coordinate range of the current plot).</li>
 </ul>
 </section></section>
 <section>
@@ -725,49 +725,55 @@ Yu-You Liou (NTU)
 </section>
 <section id="the-low-level-layer" class="slide level2">
 <h2>The Low-Level Layer</h2>
-<p>High-level functions are <em>assembled from</em> low-level ones — <code>plot</code> calls <code>title</code>, <code>plot.new</code>, <code>plot.window</code>, <code>points</code>, <code>lines</code>, <code>axis</code>, <code>box</code>; <code>pie</code> calls <code>polygon</code>, <code>lines</code>, <code>text</code>, <code>title</code>; <code>boxplot</code> delegates to <code>bxp</code>; and so on. Knowing the low level means you can pass customization <em>through</em> the high level, or build charts from scratch.</p>
-<ul>
-<li><strong><code>points(x, y, type="p", ...)</code></strong> — add points (useful: <code>col</code>, <code>bg</code>, <code>pch</code>, <code>cex</code>, <code>lwd</code>); matrix version <code>matpoints</code>.</li>
-<li><strong><code>lines(x, y, ...)</code></strong> — add connected segments (useful: <code>lty</code>, <code>lwd</code>, <code>col</code>, <code>lend</code>, <code>ljoin</code>, <code>lmitre</code>); matrix version <code>matlines</code>.</li>
-<li><strong><code>curve(expr, from, to, n=101, add=, ...)</code></strong> — plot an expression in <code>x</code> or a function name.</li>
-</ul>
+<p>High-level functions such as <code>plot()</code>, <code>barplot()</code> and <code>boxplot()</code> are assembled from <strong>low-level</strong> functions that each draw one element. You can build a chart piece by piece yourself:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a><span class="fu">plot.new</span>()                                      <span class="co"># start an empty chart</span></span>
+<span id="cb35-2"><a href=""></a><span class="fu">plot.window</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">10</span>), <span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">100</span>))  <span class="co"># set the coordinates</span></span>
+<span id="cb35-3"><a href=""></a><span class="fu">points</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">8</span>), <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">60</span>, <span class="dv">90</span>), <span class="at">pch =</span> <span class="dv">19</span>)</span>
+<span id="cb35-4"><a href=""></a><span class="fu">lines</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">8</span>), <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">60</span>, <span class="dv">90</span>))</span>
+<span id="cb35-5"><a href=""></a><span class="fu">axis</span>(<span class="dv">1</span>); <span class="fu">axis</span>(<span class="dv">2</span>); <span class="fu">box</span>()</span>
+<span id="cb35-6"><a href=""></a><span class="fu">title</span>(<span class="at">main =</span> <span class="st">"Built from low-level pieces"</span>, <span class="at">xlab =</span> <span class="st">"x"</span>, <span class="at">ylab =</span> <span class="st">"y"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-25-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Other low-level functions: <code>matpoints()</code> and <code>matlines()</code> (one series per matrix column), and <code>curve(expr, from, to)</code> for drawing a function, such as <code>curve(dnorm(x), -3, 3)</code>.</p>
 </section>
 <section id="straight-lines-shapes-segments" class="slide level2">
 <h2>Straight Lines, Shapes, Segments</h2>
-<p><strong><code>abline</code></strong> draws one line across the plot — by intercept+slope (<code>a</code>, <code>b</code>), horizontal (<code>h</code>), vertical (<code>v</code>), regression object (<code>reg</code>), or <code>coef</code>; <code>untf</code> un-transforms on log axes:</p>
+<p><strong><code>abline()</code></strong> draws a straight line across the plot: horizontal (<code>h</code>), vertical (<code>v</code>), with intercept and slope (<code>a</code>, <code>b</code>), or from a fitted model (<code>reg</code>):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="fu">plot</span>(<span class="at">x=</span><span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">10</span>), <span class="at">y=</span><span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">10</span>))</span>
-<span id="cb30-2"><a href=""></a><span class="fu">abline</span>(<span class="at">h=</span><span class="dv">4</span>); <span class="fu">abline</span>(<span class="at">v=</span><span class="dv">3</span>)</span>
-<span id="cb30-3"><a href=""></a><span class="fu">abline</span>(<span class="at">a=</span><span class="dv">1</span>, <span class="at">b=</span><span class="dv">1</span>); <span class="fu">abline</span>(<span class="at">coef=</span><span class="fu">c</span>(<span class="dv">10</span>, <span class="sc">-</span><span class="dv">1</span>))</span>
-<span id="cb30-4"><a href=""></a><span class="fu">polygon</span>(<span class="at">x=</span><span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">4</span>), <span class="at">y=</span><span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">2</span>))</span>
-<span id="cb30-5"><a href=""></a><span class="fu">segments</span>(<span class="at">x0=</span><span class="dv">6</span>, <span class="at">y0=</span><span class="dv">6</span>, <span class="at">x1=</span><span class="dv">8</span>, <span class="at">y1=</span><span class="dv">9</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a><span class="fu">plot</span>(airquality<span class="sc">$</span>Temp, airquality<span class="sc">$</span>Ozone, <span class="at">pch =</span> <span class="dv">20</span>, <span class="at">col =</span> <span class="st">"grey40"</span>)</span>
+<span id="cb36-2"><a href=""></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">70</span>, <span class="at">lty =</span> <span class="dv">2</span>)                                   <span class="co"># horizontal reference line</span></span>
+<span id="cb36-3"><a href=""></a><span class="fu">abline</span>(<span class="at">v =</span> <span class="fu">mean</span>(airquality<span class="sc">$</span>Temp), <span class="at">lty =</span> <span class="dv">3</span>)                <span class="co"># mean temperature</span></span>
+<span id="cb36-4"><a href=""></a><span class="fu">abline</span>(<span class="fu">lm</span>(Ozone <span class="sc">~</span> Temp, <span class="at">data =</span> airquality), <span class="at">col =</span> <span class="st">"red"</span>)  <span class="co"># fitted regression line</span></span>
+<span id="cb36-5"><a href=""></a><span class="fu">rect</span>(<span class="dv">88</span>, <span class="dv">100</span>, <span class="dv">97</span>, <span class="dv">170</span>, <span class="at">border =</span> <span class="st">"blue"</span>)                   <span class="co"># highlight an area</span></span>
+<span id="cb36-6"><a href=""></a><span class="fu">arrows</span>(<span class="dv">72</span>, <span class="dv">150</span>, <span class="dv">87</span>, <span class="dv">130</span>, <span class="at">length =</span> <span class="fl">0.1</span>)                    <span class="co"># point at it</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch13_files/figure-revealjs/unnamed-chunk-26-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Vector arguments draw many lines at once (<code>abline(h=1:10, v=1:10)</code>) — though for a grid, use <code>grid(nx, ny, col, lty, lwd)</code>. Shapes: <code>polygon(x, y, density, angle, border, col, lty)</code>; rectangles via <code>rect(xleft, ybottom, xright, ytop, ...)</code>; point-pair segments via <code>segments(x0, y0, x1, y1, ...)</code>; arrows via <code>arrows</code>.</p>
+<img data-src="ch13_files/figure-revealjs/unnamed-chunk-26-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Other shapes: <code>polygon(x, y)</code> for any closed shape, <code>segments(x0, y0, x1, y1)</code> for separate line pieces, and <code>grid()</code> for a background grid. A vector argument draws several lines at once, as in <code>abline(h = c(50, 100))</code>.</p>
 </section>
 <section id="text-mtext-title-legend" class="slide level2">
 <h2>text, mtext, title, legend</h2>
 <ul>
-<li><strong><code>text(x, y, labels, adj, pos, offset, vfont, cex, col, font)</code></strong> — text at coordinates (<code>pos</code>: 1 below, 2 left, 3 above, 4 right).</li>
-<li><strong><code>mtext(text, side=3, line=0, outer=, at=, ...)</code></strong> — text in a <em>margin</em> (sides 1–4 = bottom/left/top/right).</li>
-<li><strong><code>title(main, sub, xlab, ylab, line=, outer=)</code></strong> — annotate after the fact.</li>
-<li><strong><code>legend(x, y, legend, ...)</code></strong> — the kitchen sink: <code>fill</code> (color boxes), <code>col</code>/<code>lty</code>/<code>lwd</code>/<code>pch</code> (sample lines/points), <code>bty</code>/<code>bg</code>/<code>box.*</code> (the legend box), <code>pt.bg</code>/<code>pt.cex</code>/<code>pt.lwd</code>, <code>xjust</code>/<code>yjust</code>, <code>x.intersp</code>/<code>y.intersp</code>/<code>adj</code>/<code>text.width</code>/<code>text.col</code>, <code>merge</code>, <code>ncol</code>/<code>horiz</code>, <code>title</code>, <code>inset</code>, <code>xpd</code>.</li>
+<li><strong><code>text(x, y, labels, pos, offset, cex, col, font)</code></strong> writes text at data coordinates. <code>pos</code> is 1 below, 2 left, 3 above or 4 right of the point.</li>
+<li><strong><code>mtext(text, side = 3, line = 0, outer = FALSE, at)</code></strong> writes in a <strong>margin</strong>. Sides 1–4 are bottom, left, top and right.</li>
+<li><strong><code>title(main, sub, xlab, ylab)</code></strong> adds titles to an existing chart.</li>
+<li><strong><code>legend(x, y, legend, ...)</code></strong> explains colors and symbols. <code>x</code> can be a keyword such as <code>"topright"</code>. <code>fill</code> draws color boxes, while <code>col</code>, <code>lty</code>, <code>lwd</code> and <code>pch</code> draw sample lines or points. <code>bty = "n"</code> removes the box, <code>ncol</code> or <code>horiz</code> arrange the entries, and <code>title</code> and <code>inset</code> are also available.</li>
 </ul>
 </section>
 <section id="axis-box-trans3d" class="slide level2">
 <h2>axis, box, trans3d</h2>
 <ul>
-<li><strong><code>axis(side, at, labels, tick, line, pos, outer, font, lty, lwd, lwd.ticks, col, col.ticks, hadj, padj)</code></strong> — draw an axis where and how you want (sides 1–4 as usual).</li>
-<li><strong><code>box(which="plot", lty="solid")</code></strong> — frame the <code>"plot"</code>, <code>"figure"</code>, <code>"inner"</code>, or <code>"outer"</code> region.</li>
-<li><strong><code>trans3d(x, y, z, pmat)</code></strong> — project 3-D points onto a <code>persp</code> plot, using the perspective matrix that <code>persp</code> returns. The bridge between 3-D surfaces and 2-D annotation.</li>
+<li><strong><code>axis(side, at, labels, tick, line, pos, las, col, ...)</code></strong> draws an axis on any side (1–4), with tick marks and labels where you choose. Together with <code>xaxt = "n"</code>, it lets you replace a default axis, for example to show month names.</li>
+<li><strong><code>box(which = "plot", lty = "solid")</code></strong> draws a frame around the plot, figure, inner or outer region.</li>
+<li><strong><code>trans3d(x, y, z, pmat)</code></strong> converts 3-D coordinates into 2-D positions on a <code>persp()</code> chart. <code>persp()</code> returns the needed matrix <code>pmat</code>, so you can add points or lines to the surface.</li>
 </ul>
 </section>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 13 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

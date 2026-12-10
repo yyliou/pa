@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>程式設計與應用</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="歡迎來到-r-的世界" class="title-slide slide level1 center">
@@ -258,17 +258,17 @@
 <section id="發布週期" class="slide level2">
 <h2>發布週期</h2>
 <ul>
-<li>R 核心團隊按固定節奏發布正式版：教科書年代是一年兩次（春、秋）；現在則是每年春季推出一個 <code>x.y.0</code> 主要版本，之後以修補版（<code>x.y.1</code>、<code>x.y.2</code>……）修正錯誤。</li>
-<li>版本編號遵循 <strong>major.minor.patch</strong> 格式，例如 <code>4.4.2</code>。</li>
-<li>典型的新版本內容是錯誤修正、效能改善與少量新函式。真正動到<em>語言本身</em>的變更非常罕見，而且通常只涉及冷僻角落（書中舉的例子：R 2.5 改變了未完整初始化陣列中 <code>NA</code> 的型別）。</li>
+<li>R 核心團隊每年春季推出一個新功能版本（<code>x.y.0</code>），之後在年中陸續發布修補版（<code>x.y.1</code>、<code>x.y.2</code>……），主要用來修正錯誤。</li>
+<li>版本號的格式是 <strong>major.minor.patch</strong>。以 <code>4.4.2</code> 為例，主版本是 4、次版本是 4、修補版本是 2。</li>
+<li>每個功能版本會新增一些函式、改善速度。會讓舊程式碼無法執行的變更很少見，而且每一項都寫在版本說明裡（CRAN 上的 <code>NEWS</code> 檔）。</li>
 </ul>
 </section>
 <section id="版本穩定性為什麼不必擔心" class="slide level2">
 <h2>版本穩定性：為什麼不必擔心</h2>
 <ul>
-<li>教科書的程式碼是以 R <strong>2.15.1</strong>（2012 年）檢驗的。因為語言極其穩定，書中幾乎每個範例至今行為不變；凡是現代 R 有差異之處，本講義一律採用現代行為。</li>
-<li>下載連結同理：檔名內嵌版本號（如 <code>R-4.4.2-win.exe</code>），你實際看到的名稱永遠比任何截圖或書本更新。<strong>直接抓最新版即可。</strong></li>
-<li>針對某個近期版本寫的程式碼，幾乎都能原封不動地在另一版本執行，相鄰版本的結果應該完全一致。</li>
+<li>教科書是針對 R 2.15（2012 年）寫的。R 的核心語言之後幾乎沒有改變，所以書中的觀念仍然適用。若現在的 R 行為和書上不同，本講義一律以現在的 R 為準。</li>
+<li>安裝檔的檔名包含版本號（例如 <code>R-4.4.2-win.exe</code>）。你在 CRAN 上看到的檔名一定比投影片或截圖上的新，<strong>直接下載最新版即可。</strong></li>
+<li>為某個近期版本寫的程式碼，幾乎都能原封不動地在另一個版本執行，結果也會相同。</li>
 </ul>
 </section>
 <section id="該用哪個版本" class="slide level2">
@@ -280,7 +280,7 @@
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>R.version.string</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "R version 4.6.0 (2026-04-24)"</code></pre>
+<pre><code>[1] "R version 4.3.3 (2024-02-29)"</code></pre>
 </div>
 </div>
 <ul>
@@ -294,72 +294,69 @@
 </section>
 <section id="什麼是-binary去哪裡找" class="slide level2">
 <h2>什麼是 binary？去哪裡找？</h2>
-<p><strong>Binary（執行檔）</strong>指預先編譯好、下載即可執行的 R——這是各桌面平台最簡單的安裝途徑：</p>
+<p><strong>Binary（執行檔）</strong>是已經針對你的作業系統編譯好、下載後就能執行的 R。不論哪個桌面平台，安裝 binary 都是最簡單的方法。</p>
 <ol type="1">
-<li>造訪官方網站 <a href="https://cran.r-project.org" class="uri">https://cran.r-project.org</a>，點選 <em>Download</em> 連結。</li>
-<li>下載連結會帶你到依國家排列的<strong>鏡像站（mirror）</strong>清單。CRAN 在全球設有副本；地理上近的鏡像站通常網路距離也近、速度快。現代的「0-Cloud」鏡像會自動把你導向合適的伺服器，是安全的預設選擇。</li>
-<li>挑選符合你作業系統的安裝檔並執行。</li>
+<li>到官方網站 <a href="https://cran.r-project.org" class="uri">https://cran.r-project.org</a>，點選 <em>Download</em>。</li>
+<li>CRAN 的內容複製在世界各地許多伺服器上，這些伺服器稱為<strong>鏡像站（mirror）</strong>，用哪一個都可以。「0-Cloud」鏡像站（<a href="https://cloud.r-project.org" class="uri">https://cloud.r-project.org</a>）會自動把你導向附近的伺服器，是最保險的選擇。</li>
+<li>下載符合你作業系統的安裝檔並執行。</li>
 </ol>
-<p>以下是各平台的注意事項——Windows 與 macOS 使用者通常自行下載安裝檔執行；Linux 使用者則建議交給套件管理系統。</p>
+<p>Windows 和 macOS 使用者執行安裝檔即可（見接下來兩頁）。Linux 使用者通常交給系統的套件管理程式處理。</p>
 </section>
 <section id="windows" class="slide level2">
 <h2>Windows</h2>
 <ul>
-<li>點 <em>Download R for Windows</em> → <em>base</em> → 執行 <code>.exe</code> 安裝檔。</li>
-<li>安裝過程跟其他 Windows 軟體一樣：<strong>有足夠權限就很簡單</strong>，沒有就麻煩（公司或機房電腦常見）。
-<ul>
-<li>最簡單的解法：以一般使用者身分，把 R 裝進<strong>自己的檔案空間</strong>（例如使用者目錄下）。</li>
-<li>或者改用系統管理員帳號安裝——之後安裝套件也得用同一帳號。</li>
-</ul></li>
-<li>預設安裝位置在 <code>%ProgramFiles%\R</code>（通常是 <code>C:\Program Files\R\</code>），並在開始功能表建立 <em>R</em> 群組。</li>
-<li>教科書早期年代 CRAN 的 Windows 安裝檔僅有 32 位元（64 位元自 R 2.12、2010 年起提供）；現在的安裝檔與 R 本身在現代機器上都是 64 位元，不必做任何選擇。</li>
+<li>在 CRAN 點 <em>Download R for Windows</em> → <em>base</em>，下載並執行 <code>.exe</code> 安裝檔，選項維持預設即可。</li>
+<li>R 會安裝在 <code>C:\Program Files\R\R-x.y.z</code>，並出現在開始功能表的 <em>R</em> 底下。</li>
+<li>安裝到 <code>C:\Program Files</code> 需要系統管理員權限。如果是在沒有管理員權限的電腦教室或公司電腦，安裝時請選一個你自己的資料夾（例如 <code>C:\Users\&lt;你的帳號&gt;\R</code>），之後 R 和你安裝的套件都會放在這個資料夾裡。</li>
+<li>從 R 4.2 起，Windows 版只有 64 位元，不需要在 32 位元和 64 位元之間做選擇。</li>
 </ul>
 </section>
 <section id="macos" class="slide level2">
 <h2>macOS</h2>
 <ul>
-<li>點 <em>Download R for macOS</em>，選擇符合硬體的版本：
+<li>點 <em>Download R for macOS</em>，選擇符合你處理器的安裝檔：
 <ul>
-<li><strong>Apple Silicon</strong>（M 系列晶片）：<code>arm64</code> 安裝包。</li>
-<li><strong>Intel</strong> Mac：<code>x86_64</code> 安裝包。</li>
+<li><strong>Apple Silicon</strong>（M1、M2……晶片）：<code>arm64</code> 安裝檔。</li>
+<li><strong>Intel</strong> 處理器：<code>x86_64</code> 安裝檔。</li>
 </ul></li>
-<li><code>.pkg</code> 安裝檔會把名為 <strong>R</strong> 的應用程式放進「應用程式」資料夾，並在命令列路徑加入 <code>R</code> 指令：下載、雙擊、照指示進行即可。</li>
-<li>跟所有應用程式一樣需要足夠的權限——個人筆電只要記得自己的密碼；受管理的電腦可能得請管理者協助。</li>
-<li>較舊的硬體或系統？CRAN 保留早期 R 版本的<strong>舊版安裝檔</strong>，可能更適合老系統。（書中年代為 OS X 10.4／10.5 提供不同的 universal binary——同樣的概念，早了二十年。）</li>
-<li>若抓錯晶片版本，R 會拒絕啟動——不確定時查一下「關於這台 Mac」。</li>
+<li>不確定自己的處理器是哪一種？打開蘋果選單 →「關於這台 Mac」，看「晶片」或「處理器」那一行。</li>
+<li>arm64 版無法在 Intel Mac 上執行。Intel 版可以在 Apple Silicon 上執行（透過 Apple 的 Rosetta 轉譯），但速度較慢，所以請選擇和晶片相符的版本。</li>
+<li>雙擊下載好的 <code>.pkg</code> 檔，依照指示操作。安裝時需要輸入你的 Mac 登入密碼。如果是學校或公司管理的電腦，可能要請管理者協助。</li>
+<li>使用較舊的 macOS？CRAN 的 macOS 頁面也提供給舊系統用的版本。</li>
 </ul>
 </section>
-<section id="linux-與-unix套件管理系統" class="slide level2">
-<h2>Linux 與 Unix：套件管理系統</h2>
-<p>在 Linux 上最乾淨的途徑是發行版的<strong>套件管理系統</strong>：它會抓取 R、自動解決 R 需要的其他軟體，日後升級也只要一行指令。開始前請確認你知道 root 密碼或擁有 <code>sudo</code> 權限；否則需要系統管理員幫忙。</p>
+<section id="linux-與-unix套件管理程式" class="slide level2">
+<h2>Linux 與 Unix：套件管理程式</h2>
+<p>在 Linux 上，請透過發行版的<strong>套件管理程式</strong>安裝 R。它會把 R 和 R 需要的所有程式庫一起下載，之後更新也只要一行指令。安裝需要系統管理員權限（<code>sudo</code>）；如果是共用的伺服器，請找系統管理員。</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href=""></a><span class="co"># Debian / Ubuntu</span></span>
 <span id="cb3-2"><a href=""></a><span class="fu">sudo</span> apt-get update</span>
 <span id="cb3-3"><a href=""></a><span class="fu">sudo</span> apt-get install r-base r-base-dev</span>
 <span id="cb3-4"><a href=""></a></span>
-<span id="cb3-5"><a href=""></a><span class="co"># Fedora / Red Hat（書中年代的指令是 sudo yum install R.x86_64）</span></span>
+<span id="cb3-5"><a href=""></a><span class="co"># Fedora / Red Hat</span></span>
 <span id="cb3-6"><a href=""></a><span class="fu">sudo</span> dnf install R</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ul>
-<li>日後更新同樣簡單：<code>sudo apt-get upgrade</code> 或 <code>sudo dnf update R</code> 就能升到最新打包版本。</li>
-<li>CRAN 自己也維護儲存庫，版本比多數發行版內建的更新；加入方式見 CRAN 的 Linux 說明頁。</li>
-<li>順手裝 <code>r-base-dev</code>（或對應套件）很值得——它提供從原始碼編譯外掛套件所需的編譯器。</li>
+<li>之後要更新，執行 <code>sudo apt-get upgrade</code>（Debian/Ubuntu）或 <code>sudo dnf update R</code>（Fedora）。</li>
+<li>發行版內建的 R 常常比較舊。CRAN 為 Ubuntu、Debian 和 Fedora 另外維護提供最新版的儲存庫，加入方法請見 CRAN 的 Linux 說明頁。</li>
+<li><code>r-base-dev</code> 會加裝編譯器；有些套件從原始碼安裝時需要它。</li>
 </ul>
 </section>
-<section id="linux-與-unix手動下載安裝" class="slide level2">
-<h2>Linux 與 Unix：手動下載安裝</h2>
-<p>如果你偏好手動（或沒有套件管理系統可用），也可以自行下載檔案安裝：</p>
+<section id="linux-與-unix安裝下載的檔案" class="slide level2">
+<h2>Linux 與 Unix：安裝下載的檔案</h2>
+<p>也可以先下載安裝檔，再自己手動安裝，不過很少需要這樣做。</p>
 <ul>
-<li>CRAN 為多個發行版提供<strong>預編譯套件</strong>——Debian、Ubuntu、Fedora/Red Hat、SUSE——還有 Solaris 版本。</li>
-<li>Red Hat 系的工具是 RPM。書中範例：把 <code>R-2.15.1.fc10.i386.rpm</code> 下載到 <code>~/Downloads</code> 後，這樣安裝：</li>
+<li>Debian 和 Ubuntu 用 <code>.deb</code> 檔；Fedora、Red Hat 和 SUSE 用 <code>.rpm</code> 檔。</li>
+<li>單獨安裝一個檔案，<strong>不會</strong>自動抓取 R 需要的其他程式庫。所以請讓套件管理程式來安裝這個檔案，由它幫你處理相依套件：</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href=""></a><span class="ex">rpm</span> <span class="at">-i</span> ~/Downloads/R-2.15.1.fc10.i386.rpm</span>
-<span id="cb4-2"><a href=""></a><span class="co"># Debian 系的對應指令：</span></span>
-<span id="cb4-3"><a href=""></a><span class="co"># sudo dpkg -i r-base-core_*.deb</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href=""></a><span class="co"># Debian / Ubuntu：安裝下載好的 .deb 檔</span></span>
+<span id="cb4-2"><a href=""></a><span class="fu">sudo</span> apt install ./r-base-core_<span class="pp">*</span>.deb</span>
+<span id="cb4-3"><a href=""></a><span class="co"># Fedora / Red Hat：安裝下載好的 .rpm 檔</span></span>
+<span id="cb4-4"><a href=""></a><span class="fu">sudo</span> dnf install ./R-core-<span class="pp">*</span>.rpm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ul>
-<li><strong>其他 Unix 系統</strong>常有自己的管道——例如 FreeBSD 可透過 Ports 系統取得 R。安裝第三方軟體的方法請查閱系統文件。</li>
+<li>其他類 Unix 系統（例如 FreeBSD）透過各自的軟體集發布 R，請查閱該系統的說明文件。</li>
 </ul>
 </section></section>
 <section>
@@ -369,17 +366,16 @@
 </section>
 <section id="你該自己編譯-r-嗎" class="slide level2">
 <h2>你該自己編譯 R 嗎？</h2>
-<p>在 Linux／Unix 上從原始碼編譯是標準做法——但在 Windows 或 macOS 上<strong>不是</strong>：過程棘手，對一般使用者好處有限：</p>
+<p>自己編譯 R，是在自己的電腦上把原始碼轉成可以執行的程式。誰會這樣做？</p>
 <ul>
-<li>不會省<strong>空間</strong>——編譯得先下載一堆輔助工具（包括 LaTeX）；</li>
-<li>不會省<strong>時間</strong>——除非工具一應俱全而你的網路又奇慢無比；</li>
-<li>唯一實質的好處是榨出額外<strong>效能</strong>，但實務上 R 的效能即使在很大的資料集上也很少成為瓶頸。</li>
+<li><strong>Linux 系統管理員</strong>有時會，例如要讓 R 連結速度更快的線性代數程式庫（BLAS），或測試開發中的版本。</li>
+<li><strong>Windows 和 macOS 使用者</strong>幾乎沒有理由這樣做。編譯需要 C 和 Fortran 編譯器、許多輔助程式庫，還要 LaTeX 來產生說明手冊。整個過程很花時間，對這門課也沒有任何好處。</li>
 </ul>
-<p>不過，「到處都<em>能</em>編譯」正是 R 得以登上各種冷門平台的原因——開放原始碼的直接好處。</p>
+<p>能從原始碼編譯仍然很重要：正因為原始碼公開，R 才能被移植到幾乎所有作業系統上。</p>
 </section>
 <section id="經典編譯流程" class="slide level2">
 <h2>經典編譯流程</h2>
-<p>給好奇的同學：在類 Unix 系統上編譯，遵循行之有年的儀式：</p>
+<p>給好奇的同學：在類 Unix 系統上編譯，通常是下面這幾個步驟：</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href=""></a><span class="fu">tar</span> <span class="at">-xzf</span> R-4.4.2.tar.gz</span>
 <span id="cb5-2"><a href=""></a><span class="bu">cd</span> R-4.4.2</span>
@@ -388,8 +384,8 @@
 <span id="cb5-5"><a href=""></a><span class="fu">sudo</span> make install</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ul>
-<li><code>configure</code> 檢查系統並準備編譯設定；<code>make</code> 進行編譯；<code>make install</code> 把成品安裝到位。</li>
-<li>教科書把細節留到後面講 R 內部運作的章節；最權威的說明請見 CRAN 上的手冊 <em>R Installation and Administration</em>。</li>
+<li><code>configure</code> 檢查系統並準備編譯設定，<code>make</code> 進行編譯，<code>make install</code> 把編譯好的程式安裝到位。</li>
+<li>完整說明請見 CRAN 上的手冊 <em>R Installation and Administration</em>。</li>
 </ul>
 </section></section>
 <section>
@@ -407,7 +403,7 @@
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">sessionInfo</span>()<span class="sc">$</span>R.version<span class="sc">$</span>version.string</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "R version 4.6.0 (2026-04-24)"</code></pre>
+<pre><code>[1] "R version 4.3.3 (2024-02-29)"</code></pre>
 </div>
 </div>
 <p>看到合理的輸出，就表示安裝成功，可以進入第二章認識使用者介面了。</p>
@@ -428,9 +424,9 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權。</strong> 本講義改編自 Joseph Adler 著、O’Reilly Media 出版之 <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）。原著作者與出版社保留一切權利。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於商業營利。</p></li>
-<li><p><strong>標示出處。</strong> 任何重製、散布或使用本教材，皆須妥善標註原始出處。</p></li>
+<li><strong>來源。</strong> 本章的主題安排參考 Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）第 1 章，O’Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。</li>
+<li><strong>軟體與資料。</strong> R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 <code>?mtcars</code>。</li>
+<li><strong>使用規範。</strong> 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。</li>
 </ul>
 
 </section></section>

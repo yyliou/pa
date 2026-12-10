@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>程式設計與應用</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,201 +211,183 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="兩套物件系統" class="title-slide slide level1 center">
 <h1><strong>兩套物件系統</strong></h1>
 
 </section>
-<section id="支援-oop-的函數式語言" class="slide level2">
-<h2>支援 OOP 的函數式語言</h2>
-<p>R 骨子裡是<strong>函數式</strong>語言——寫函數式程式完全是好做法。但 R 也支援<strong>物件導向程式設計（OOP）</strong>：Java、C#、Ruby、C++ 的主流範式。許多 R 套件以 R 物件打造，包括核心的 <code>stats</code>、<code>lattice</code> 與 <code>ggplot2</code>。OOP 在表示複雜事物（統計模型、圖表）時特別好用。</p>
-<p>R 有兩套機制並存，皆承自 S：</p>
+<section id="支援物件導向的函數式語言" class="slide level2">
+<h2>支援物件導向的函數式語言</h2>
+<p>R 主要是一種<strong>函數式</strong>（functional）語言：你讓資料依序通過一個個函式來完成工作。它也支援<strong>物件導向程式設計</strong>（object-oriented programming，OOP），也就是 Java、C#、Python 組織程式的方式。R 本身有許多部分是用物件建構的：<code>lm()</code> 的模型結果、lattice 和 ggplot2 的圖、日期和因子都是。物件很適合表示由許多部分組成的東西，例如估計好的模型或一張圖。</p>
+<p>R 有兩套傳統的物件系統，都承襲自 S 語言：</p>
 <ul>
-<li><strong>S3</strong>（約 1990）：用 class 屬性實現單引數方法。經典建模軟體用 S3，所以它無所不在。</li>
-<li><strong>S4</strong>：正式的類別與方法——多重分派、抽象型別、精緻的繼承。許多較新套件採用，Bioconductor 用得尤其多。</li>
+<li><strong>S3</strong>（約 1990 年）：非正式。類別只是一個屬性，方法依名稱找到。大部分 base R 和傳統的模型函式都使用 S3。</li>
+<li><strong>S4</strong>：正式。類別要宣告有型別的槽（slot），物件會經過有效性檢查，方法也可以依多個引數來選擇。Bioconductor 和許多較新的套件使用 S4。</li>
 </ul>
-<p>書中建議：<em>新的</em>抽象用 <strong>S4</strong> 打造；<strong>S3</strong> 也得學，因為你必須閱讀並擴充大量使用它的既有程式碼。</p>
+<p>S3 到處都是，所以你必須<em>讀得懂</em>；自己<em>設計</em>較大型的新類別時，S4 是不錯的選擇。</p>
 </section>
-<section id="以時間序列認識關鍵概念" class="slide level2">
-<h2>以時間序列認識關鍵概念</h2>
-<p>時間序列——等距時間間隔的測量值，有起點、終點、頻率——讓每個 OOP 概念都變具體：</p>
+<section id="以銀行帳戶說明核心概念" class="slide level2">
+<h2>以銀行帳戶說明核心概念</h2>
+<p>銀行帳戶是很方便的例子，因為每個 OOP 概念都有日常生活中的對應：</p>
 <ul>
-<li><strong>類別（class）</strong>是正式定義；每個實際的時間序列是一個<strong>實例（instance）</strong>；操作該類別的函式是<strong>方法（method）</strong>；</li>
-<li>把儲存細節（資料框？向量？文字？）藏在方法之後，叫<strong>封裝（encapsulation）</strong>；</li>
-<li>體重紀錄類別<em>重用</em>時間序列的機制、只增添不同之處，這展示了<strong>繼承（inheritance）</strong>——時間序列是<strong>父類別</strong>、體重紀錄是<strong>子類別</strong>；</li>
-<li>同一個名字（<code>period</code>）對不同類別各自做對的事，叫<strong>多型（polymorphism）</strong>；</li>
-<li>由多個成分類別組成新類別叫<strong>組合（composition）</strong>——繼承一個以上的類別叫<strong>多重繼承</strong>，R 是允許的。</li>
+<li><strong>類別</strong>（class）是藍圖（每個帳戶要記錄哪些東西）；每個實際的帳戶是一個<strong>實例</strong>（instance）；為這個類別寫的函式，例如 <code>deposit()</code>，稱為<strong>方法</strong>（method）。</li>
+<li>使用者透過 <code>deposit()</code> 改變餘額，而不是直接修改存起來的數字。像這樣把內部細節藏起來，稱為<strong>封裝</strong>（encapsulation）。</li>
+<li>儲蓄帳戶就是帳戶再加上利率：它沿用帳戶的一切，只增加不同的部分，這就是<strong>繼承</strong>（inheritance）。<code>Account</code> 是<strong>父類別</strong>（superclass），<code>SavingsAccount</code> 是<strong>子類別</strong>（subclass）。</li>
+<li>同一個函式名稱對不同類別都能做出正確的事（帳戶的 <code>summary()</code>、數字的 <code>summary()</code>、模型的 <code>summary()</code>），稱為<strong>多型</strong>（polymorphism）。</li>
+<li>一個類別也可以同時從好幾個父類別建構出來，這是<strong>多重繼承</strong>（multiple inheritance），R 允許這樣做。</li>
 </ul>
-<p>（沒錯，R 早有時間序列類別——<code>stats</code> 裡的 S3 類別 <code>ts</code>。這是故意的：我們先用 S4 重蓋一遍，再解剖 S3 原版。）</p>
+<p>接下來幾頁用 S4 實作這個例子。</p>
 </section></section>
 <section>
 <section id="s4-實作範例" class="title-slide slide level1 center">
 <h1>S4 實作範例</h1>
 
 </section>
-<section id="setclass定義-timeseries" class="slide level2">
-<h2>setClass：定義 TimeSeries</h2>
-<p>槽位（slot）是物件存放資訊的地方。我們用三個槽位表示時間序列——資料、起始時間、結束時間（單位、頻率、週期都能推導）：</p>
+<section id="setclass定義-account" class="slide level2">
+<h2>setClass：定義 Account</h2>
+<p><strong>槽</strong>（slot）是物件存放資訊的具名欄位。一個帳戶需要三個槽：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"TimeSeries"</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Account"</span>,</span>
 <span id="cb1-2"><a href=""></a>  <span class="fu">representation</span>(</span>
-<span id="cb1-3"><a href=""></a>    <span class="at">data=</span><span class="st">"numeric"</span>,</span>
-<span id="cb1-4"><a href=""></a>    <span class="at">start=</span><span class="st">"POSIXct"</span>,</span>
-<span id="cb1-5"><a href=""></a>    <span class="at">end=</span><span class="st">"POSIXct"</span></span>
+<span id="cb1-3"><a href=""></a>    <span class="at">owner    =</span> <span class="st">"character"</span>,</span>
+<span id="cb1-4"><a href=""></a>    <span class="at">balance  =</span> <span class="st">"numeric"</span>,</span>
+<span id="cb1-5"><a href=""></a>    <span class="at">currency =</span> <span class="st">"character"</span></span>
 <span id="cb1-6"><a href=""></a>  )</span>
 <span id="cb1-7"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>representation</code> 說明每個槽位所裝物件的類別。</p>
+<p><code>representation()</code> 列出每個槽，以及它必須存放的物件類別。例如把文字放進 <code>balance</code> 就會被拒絕。</p>
 </section>
 <section id="new建立實例" class="slide level2">
 <h2>new：建立實例</h2>
-<p><code>new</code> 是通用建構子：第一個引數是類別名，其餘填入槽位。S4 預設的列印方法逐一顯示槽位：</p>
+<p><code>new()</code> 建立某個類別的物件：第一個引數是類別名稱，具名引數則填入各個槽。預設情況下，印出 S4 物件會列出它所有的槽：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>my.TimeSeries <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"TimeSeries"</span>,</span>
-<span id="cb2-2"><a href=""></a>  <span class="at">data=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">6</span>),</span>
-<span id="cb2-3"><a href=""></a>  <span class="at">start=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/2009 0:00:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb2-4"><a href=""></a>                   <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb2-5"><a href=""></a>  <span class="at">end=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/2009 0:05:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb2-6"><a href=""></a>                 <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>))</span>
-<span id="cb2-7"><a href=""></a>my.TimeSeries</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>acct <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"Account"</span>, <span class="at">owner =</span> <span class="st">"Mia"</span>, <span class="at">balance =</span> <span class="dv">1200</span>, <span class="at">currency =</span> <span class="st">"TWD"</span>)</span>
+<span id="cb2-2"><a href=""></a>acct</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>An object of class "TimeSeries"
-Slot "data":
-[1] 1 2 3 4 5 6
+<pre><code>An object of class "Account"
+Slot "owner":
+[1] "Mia"
 
-Slot "start":
-[1] "2009-07-01 GMT"
+Slot "balance":
+[1] 1200
 
-Slot "end":
-[1] "2009-07-01 00:05:00 GMT"</code></pre>
+Slot "currency":
+[1] "TWD"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>acct<span class="sc">@</span>balance          <span class="co"># @ 讀取一個槽</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1200</code></pre>
 </div>
 </div>
 </section>
-<section id="setvalidity拒絕壞物件" class="slide level2">
-<h2>setValidity：拒絕壞物件</h2>
-<p>不是所有槽位值都合理：<code>end</code> 不能早於 <code>start</code>，兩者長度都得是 1。用 <code>setValidity</code> 註冊驗證函式、用 <code>validObject</code> 檢查：</p>
+<section id="setvalidity拒絕不合理的物件" class="slide level2">
+<h2>setValidity：拒絕不合理的物件</h2>
+<p>光有槽的型別，不能保證值是合理的：餘額不應該是負數，貨幣代碼應該是三個字母。<code>setValidity()</code> 登記一個檢查函式，它傳回 <code>TRUE</code>，或一段說明問題的訊息：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">setValidity</span>(<span class="st">"TimeSeries"</span>,</span>
-<span id="cb4-2"><a href=""></a>  <span class="cf">function</span>(object) {</span>
-<span id="cb4-3"><a href=""></a>    object<span class="sc">@</span>start <span class="sc">&lt;=</span> object<span class="sc">@</span>end <span class="sc">&amp;&amp;</span></span>
-<span id="cb4-4"><a href=""></a>    <span class="fu">length</span>(object<span class="sc">@</span>start) <span class="sc">==</span> <span class="dv">1</span> <span class="sc">&amp;&amp;</span></span>
-<span id="cb4-5"><a href=""></a>    <span class="fu">length</span>(object<span class="sc">@</span>end) <span class="sc">==</span> <span class="dv">1</span></span>
-<span id="cb4-6"><a href=""></a>  }</span>
-<span id="cb4-7"><a href=""></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">setValidity</span>(<span class="st">"Account"</span>, <span class="cf">function</span>(object) {</span>
+<span id="cb6-2"><a href=""></a>  <span class="cf">if</span> (<span class="fu">length</span>(object<span class="sc">@</span>balance) <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">||</span> object<span class="sc">@</span>balance <span class="sc">&lt;</span> <span class="dv">0</span>)</span>
+<span id="cb6-3"><a href=""></a>    <span class="fu">return</span>(<span class="st">"balance must be a single non-negative number"</span>)</span>
+<span id="cb6-4"><a href=""></a>  <span class="cf">if</span> (<span class="fu">nchar</span>(object<span class="sc">@</span>currency) <span class="sc">!=</span> <span class="dv">3</span>)</span>
+<span id="cb6-5"><a href=""></a>    <span class="fu">return</span>(<span class="st">"currency must be a 3-letter code such as TWD"</span>)</span>
+<span id="cb6-6"><a href=""></a>  <span class="cn">TRUE</span></span>
+<span id="cb6-7"><a href=""></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Class "TimeSeries" [in ".GlobalEnv"]
+<pre><code>Class "Account" [in ".GlobalEnv"]
 
 Slots:
-                              
-Name:     data   start     end
-Class: numeric POSIXct POSIXct</code></pre>
+                                    
+Name:      owner   balance  currency
+Class: character   numeric character</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">validObject</span>(my.TimeSeries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">validObject</span>(acct)     <span class="co"># acct 通過檢查，所以什麼都不印</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] TRUE</code></pre>
 </div>
 </div>
-<p>（也可以在 <code>setClass</code> 時就指定驗證函式——見其完整定義。）</p>
+<p>檢查函式也可以直接透過 <code>setClass()</code> 的 <code>validity</code> 引數提供。</p>
 </section>
-<section id="驗證的實際效果" class="slide level2">
-<h2>驗證的實際效果</h2>
-<p>從此 <code>new</code> 會檢查每個候選物件、拒絕不合格者：</p>
+<section id="有效性檢查的實際運作" class="slide level2">
+<h2>有效性檢查的實際運作</h2>
+<p>從現在起，<code>new()</code> 會檢查它建立的每一個物件：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>good.TimeSeries <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"TimeSeries"</span>,</span>
-<span id="cb8-2"><a href=""></a>  <span class="at">data=</span><span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">8</span>, <span class="dv">9</span>, <span class="dv">10</span>, <span class="dv">11</span>, <span class="dv">12</span>),</span>
-<span id="cb8-3"><a href=""></a>  <span class="at">start=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/2009 0:06:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb8-4"><a href=""></a>                   <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb8-5"><a href=""></a>  <span class="at">end=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/2009 0:11:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb8-6"><a href=""></a>                 <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>))</span>
-<span id="cb8-7"><a href=""></a>bad.TimeSeries <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"TimeSeries"</span>,</span>
-<span id="cb8-8"><a href=""></a>  <span class="at">data=</span><span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">8</span>, <span class="dv">9</span>, <span class="dv">10</span>, <span class="dv">11</span>, <span class="dv">12</span>),</span>
-<span id="cb8-9"><a href=""></a>  <span class="at">start=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/2009 0:06:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb8-10"><a href=""></a>                   <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb8-11"><a href=""></a>  <span class="at">end=</span><span class="fu">as.POSIXct</span>(<span class="st">"07/01/1999 0:11:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb8-12"><a href=""></a>                 <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>))   <span class="co"># 還沒開始就結束了！</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>ok_acct  <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"Account"</span>, <span class="at">owner =</span> <span class="st">"Ben"</span>, <span class="at">balance =</span> <span class="dv">50</span>, <span class="at">currency =</span> <span class="st">"USD"</span>)</span>
+<span id="cb10-2"><a href=""></a>bad_acct <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"Account"</span>, <span class="at">owner =</span> <span class="st">"Cai"</span>, <span class="at">balance =</span> <span class="sc">-</span><span class="dv">10</span>, <span class="at">currency =</span> <span class="st">"TWD"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `validObject()`:
-! 類別為 "TimeSeries" 的物件無效: FALSE</code></pre>
+<pre><code>Error in validObject(.Object): invalid class "Account" object: balance must be a single non-negative number</code></pre>
 </div>
 </div>
+<p>第二個帳戶被拒絕，並顯示我們寫的訊息，所以餘額為負的帳戶永遠不會存在。</p>
 </section>
-<section id="第一個方法period" class="slide level2">
-<h2>第一個方法：period</h2>
-<p>從槽位計算週期的普通函式：</p>
+<section id="第一個方法deposit" class="slide level2">
+<h2>第一個方法：deposit</h2>
+<p>一個普通的函式，把錢存進帳戶，並傳回更新後的帳戶：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>period.TimeSeries <span class="ot">&lt;-</span> <span class="cf">function</span>(object) {</span>
-<span id="cb10-2"><a href=""></a>  <span class="cf">if</span> (<span class="fu">length</span>(object<span class="sc">@</span>data) <span class="sc">&gt;</span> <span class="dv">1</span>) {</span>
-<span id="cb10-3"><a href=""></a>    (object<span class="sc">@</span>end <span class="sc">-</span> object<span class="sc">@</span>start) <span class="sc">/</span> (<span class="fu">length</span>(object<span class="sc">@</span>data) <span class="sc">-</span> <span class="dv">1</span>)</span>
-<span id="cb10-4"><a href=""></a>  } <span class="cf">else</span> {</span>
-<span id="cb10-5"><a href=""></a>    <span class="cn">Inf</span></span>
-<span id="cb10-6"><a href=""></a>  }</span>
-<span id="cb10-7"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>deposit_account <span class="ot">&lt;-</span> <span class="cf">function</span>(object, amount) {</span>
+<span id="cb12-2"><a href=""></a>  object<span class="sc">@</span>balance <span class="ot">&lt;-</span> object<span class="sc">@</span>balance <span class="sc">+</span> amount</span>
+<span id="cb12-3"><a href=""></a>  <span class="fu">validObject</span>(object)</span>
+<span id="cb12-4"><a href=""></a>  object</span>
+<span id="cb12-5"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>@</code> 運算子直探槽位——那是實作者的視角。使用者該得到更友善的動詞；泛型函式登場。</p>
+<p><code>@</code> 運算子直接取用槽，這對撰寫類別的人來說沒問題；但使用者應該拿到簡單的動詞，這正是<strong>泛型函式</strong>的作用。</p>
 </section>
-<section id="setgenericseries" class="slide level2">
-<h2>setGeneric：series</h2>
-<p>想從<em>任何</em>合適的物件抽出資料序列——多型——先定義函式、再升格為<strong>泛型</strong>；舊的函式主體成為預設方法：</p>
+<section id="setgenericbalance" class="slide level2">
+<h2>setGeneric：balance</h2>
+<p>泛型函式可以為不同類別提供不同的方法。先寫一個普通函式，再用 <code>setGeneric()</code> 把它變成泛型函式，原本的函式就成為預設方法：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>series <span class="ot">&lt;-</span> <span class="cf">function</span>(object) { object<span class="sc">@</span>data }</span>
-<span id="cb11-2"><a href=""></a><span class="fu">setGeneric</span>(<span class="st">"series"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>balance <span class="ot">&lt;-</span> <span class="cf">function</span>(object) object<span class="sc">@</span>balance</span>
+<span id="cb13-2"><a href=""></a><span class="fu">setGeneric</span>(<span class="st">"balance"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "series"</code></pre>
+<pre><code>[1] "balance"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">series</span>(my.TimeSeries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">balance</span>(acct)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3 4 5 6</code></pre>
+<pre><code>[1] 1200</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">showMethods</span>(<span class="st">"series"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">showMethods</span>(<span class="st">"balance"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Function: series (package .GlobalEnv)
+<pre><code>Function: balance (package .GlobalEnv)
 object="ANY"
-object="TimeSeries"
+object="Account"
     (inherited from: object="ANY")</code></pre>
 </div>
 </div>
-<p>（OOP 術語稱此為函式的<em>多載（overloading）</em>。）</p>
+<p>現在使用者只要呼叫 <code>balance(acct)</code>，完全不必知道槽的名稱。</p>
 </section>
-<section id="setmethod替-timeseries-註冊-period" class="slide level2">
-<h2>setMethod：替 TimeSeries 註冊 period</h2>
-<p>建立泛型 <code>period</code>，再把 <code>period.TimeSeries</code> 註冊為 <code>TimeSeries</code> 簽名的方法：</p>
+<section id="setmethodaccount-的-deposit" class="slide level2">
+<h2>setMethod：Account 的 deposit</h2>
+<p>也可以先宣告泛型函式，之後再補上方法。<code>standardGeneric()</code> 標示的是 R 選擇方法的地方：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>period <span class="ot">&lt;-</span> <span class="cf">function</span>(object) { object<span class="sc">@</span>period }</span>
-<span id="cb17-2"><a href=""></a><span class="fu">setGeneric</span>(<span class="st">"period"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">setGeneric</span>(<span class="st">"deposit"</span>, <span class="cf">function</span>(object, amount) <span class="fu">standardGeneric</span>(<span class="st">"deposit"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "period"</code></pre>
+<pre><code>[1] "deposit"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">setMethod</span>(period, <span class="at">signature=</span><span class="fu">c</span>(<span class="st">"TimeSeries"</span>), <span class="at">definition=</span>period.TimeSeries)</span>
-<span id="cb19-2"><a href=""></a><span class="fu">period</span>(my.TimeSeries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"deposit"</span>, <span class="at">signature =</span> <span class="st">"Account"</span>, <span class="at">definition =</span> deposit_account)</span>
+<span id="cb21-2"><a href=""></a>acct <span class="ot">&lt;-</span> <span class="fu">deposit</span>(acct, <span class="dv">300</span>)</span>
+<span id="cb21-3"><a href=""></a><span class="fu">balance</span>(acct)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Time difference of 1 mins</code></pre>
+<pre><code>[1] 1500</code></pre>
 </div>
 </div>
-<p>呼叫泛型，R 依類別分派到正確的定義。</p>
+<p>呼叫 <code>deposit()</code> 時，R 會查看引數的類別，執行對應的方法，這個步驟稱為<strong>分派</strong>（dispatch）。</p>
 </section>
-<section id="為既有泛型寫方法連運算子也行" class="slide level2">
-<h2>為既有泛型寫方法——連運算子也行</h2>
-<p>你可以替既存的泛型（如 <code>summary</code>）掛上方法——甚至<strong>運算子</strong>：</p>
+<section id="為既有的泛型函式加方法連運算子也可以" class="slide level2">
+<h2>為既有的泛型函式加方法：連運算子也可以</h2>
+<p>你可以為已經存在的泛型函式加上方法，包括負責自動列印的 <code>show()</code>，以及 <code>+</code> 這類運算子：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"summary"</span>, <span class="at">signature=</span><span class="st">"TimeSeries"</span>,</span>
-<span id="cb21-2"><a href=""></a>  <span class="at">definition=</span><span class="cf">function</span>(object, ...) {</span>
-<span id="cb21-3"><a href=""></a>    <span class="fu">print</span>(<span class="fu">paste</span>(object<span class="sc">@</span>start, <span class="st">" to "</span>, object<span class="sc">@</span>end, <span class="at">sep=</span><span class="st">""</span>, <span class="at">collapse=</span><span class="st">""</span>))</span>
-<span id="cb21-4"><a href=""></a>    <span class="fu">print</span>(<span class="fu">paste</span>(object<span class="sc">@</span>data, <span class="at">sep=</span><span class="st">""</span>, <span class="at">collapse=</span><span class="st">","</span>))</span>
-<span id="cb21-5"><a href=""></a>  }</span>
-<span id="cb21-6"><a href=""></a>)</span>
-<span id="cb21-7"><a href=""></a><span class="fu">summary</span>(my.TimeSeries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"show"</span>, <span class="at">signature =</span> <span class="st">"Account"</span>, <span class="at">definition =</span> <span class="cf">function</span>(object) {</span>
+<span id="cb23-2"><a href=""></a>  <span class="fu">cat</span>(<span class="st">"Account of"</span>, object<span class="sc">@</span>owner, <span class="st">":"</span>, object<span class="sc">@</span>balance, object<span class="sc">@</span>currency, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb23-3"><a href=""></a>})</span>
+<span id="cb23-4"><a href=""></a>acct                                   <span class="co"># 列印時改用我們的 show 方法</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "2009-07-01 to 2009-07-01 00:05:00"
-[1] "1,2,3,4,5,6"</code></pre>
+<pre><code>Account of Mia : 1500 TWD </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"["</span>, <span class="at">signature=</span><span class="fu">c</span>(<span class="st">"TimeSeries"</span>),</span>
-<span id="cb23-2"><a href=""></a>  <span class="at">definition=</span><span class="cf">function</span>(x, i, j, ..., drop) { x<span class="sc">@</span>data[i] }</span>
-<span id="cb23-3"><a href=""></a>)</span>
-<span id="cb23-4"><a href=""></a>my.TimeSeries[<span class="dv">3</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"+"</span>, <span class="at">signature =</span> <span class="fu">c</span>(<span class="st">"Account"</span>, <span class="st">"numeric"</span>),</span>
+<span id="cb25-2"><a href=""></a>  <span class="at">definition =</span> <span class="cf">function</span>(e1, e2) <span class="fu">deposit</span>(e1, e2))</span>
+<span id="cb25-3"><a href=""></a>acct <span class="sc">+</span> <span class="dv">500</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 3</code></pre>
+<pre><code>Account of Mia : 2000 TWD </code></pre>
 </div>
 </div>
 <div class="callout callout-note callout-titled callout-style-default">
@@ -417,172 +399,188 @@ object="TimeSeries"
 <p><strong>Note</strong></p>
 </div>
 <div class="callout-content">
-<p>一個陷阱：S4 物件的<em>自動列印</em>走的是 <code>show()</code> 而非 <code>print</code>——想改主控台顯示，定義 <code>show</code> 方法。<code>?S4groupGeneric</code> 記載的是<em>群組</em>泛型（<code>Arith</code>、<code>Compare</code>、<code>Ops</code>……）；後面的 S3 一節有更多說明。</p>
+<p>S4 物件是透過 <code>show()</code> 而不是 <code>print()</code> 列印的，所以要改變它在主控台上的樣子，就定義 <code>show</code> 方法。算術和比較運算子屬於<strong>群組泛型函式</strong>（<code>Arith</code>、<code>Compare</code>、<code>Ops</code>），說明見 <code>?S4groupGeneric</code>。</p>
 </div>
 </div>
 </div>
 </section>
-<section id="繼承weighthistory" class="slide level2">
-<h2>繼承：WeightHistory</h2>
-<p>體重紀錄＝時間序列＋姓名與身高。<code>contains</code> 宣告父類別；新類別只加自己的額外槽位：</p>
+<section id="繼承savingsaccount" class="slide level2">
+<h2>繼承：SavingsAccount</h2>
+<p>儲蓄帳戶是有利率的帳戶。<code>contains</code> 指定父類別，新類別只需要宣告多出來的槽：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"WeightHistory"</span>,</span>
-<span id="cb25-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">height =</span> <span class="st">"numeric"</span>, <span class="at">name =</span> <span class="st">"character"</span>),</span>
-<span id="cb25-3"><a href=""></a>  <span class="at">contains =</span> <span class="st">"TimeSeries"</span>)</span>
-<span id="cb25-4"><a href=""></a>john.doe <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"WeightHistory"</span>,</span>
-<span id="cb25-5"><a href=""></a>  <span class="at">data=</span><span class="fu">c</span>(<span class="dv">170</span>, <span class="dv">169</span>, <span class="dv">171</span>, <span class="dv">168</span>, <span class="dv">170</span>, <span class="dv">169</span>),</span>
-<span id="cb25-6"><a href=""></a>  <span class="at">start=</span><span class="fu">as.POSIXct</span>(<span class="st">"02/14/2009 0:00:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb25-7"><a href=""></a>                   <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb25-8"><a href=""></a>  <span class="at">end=</span><span class="fu">as.POSIXct</span>(<span class="st">"03/28/2009 0:00:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb25-9"><a href=""></a>                 <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb25-10"><a href=""></a>  <span class="at">height=</span><span class="dv">72</span>, <span class="at">name=</span><span class="st">"John Doe"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"SavingsAccount"</span>,</span>
+<span id="cb27-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">rate =</span> <span class="st">"numeric"</span>),</span>
+<span id="cb27-3"><a href=""></a>  <span class="at">contains =</span> <span class="st">"Account"</span>)</span>
+<span id="cb27-4"><a href=""></a>sav <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"SavingsAccount"</span>, <span class="at">owner =</span> <span class="st">"Ann"</span>, <span class="at">balance =</span> <span class="dv">5000</span>,</span>
+<span id="cb27-5"><a href=""></a>           <span class="at">currency =</span> <span class="st">"TWD"</span>, <span class="at">rate =</span> <span class="fl">0.015</span>)</span>
+<span id="cb27-6"><a href=""></a>sav                    <span class="co"># 使用從 Account 繼承來的 show 方法</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Account of Ann : 5000 TWD </code></pre>
 </div>
-<p>R 會自動驗證內嵌的 TimeSeries（你可以自己試試塞個壞的）。</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">balance</span>(sav)           <span class="co"># 以及 balance 方法</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 5000</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a><span class="fu">is</span>(sav, <span class="st">"Account"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p><code>Account</code> 的有效性檢查同樣適用於儲蓄帳戶，所以負的餘額仍然會被拒絕。</p>
 </section>
-<section id="多重繼承person-timeseries" class="slide level2">
-<h2>多重繼承：Person ＋ TimeSeries</h2>
-<p>更乾淨的組合：先定義 <code>Person</code> 類別，再<strong>同時</strong>繼承兩者：</p>
+<section id="多重繼承person-account" class="slide level2">
+<h2>多重繼承：Person + Account</h2>
+<p>帳戶持有人的資訊也可以放在獨立的類別裡。個人帳戶就同時繼承<strong>兩個</strong>類別：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Person"</span>,</span>
-<span id="cb26-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">height =</span> <span class="st">"numeric"</span>, <span class="at">name =</span> <span class="st">"character"</span>))</span>
-<span id="cb26-3"><a href=""></a><span class="fu">setClass</span>(<span class="st">"AltWeightHistory"</span>,</span>
-<span id="cb26-4"><a href=""></a>  <span class="at">contains =</span> <span class="fu">c</span>(<span class="st">"TimeSeries"</span>, <span class="st">"Person"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Person"</span>,</span>
+<span id="cb33-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">name =</span> <span class="st">"character"</span>, <span class="at">birth_year =</span> <span class="st">"numeric"</span>))</span>
+<span id="cb33-3"><a href=""></a><span class="fu">setClass</span>(<span class="st">"PersonalAccount"</span>,</span>
+<span id="cb33-4"><a href=""></a>  <span class="at">contains =</span> <span class="fu">c</span>(<span class="st">"Account"</span>, <span class="st">"Person"</span>))</span>
+<span id="cb33-5"><a href=""></a>pa <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"PersonalAccount"</span>, <span class="at">owner =</span> <span class="st">"Dan"</span>, <span class="at">balance =</span> <span class="dv">800</span>,</span>
+<span id="cb33-6"><a href=""></a>          <span class="at">currency =</span> <span class="st">"TWD"</span>, <span class="at">name =</span> <span class="st">"Dan Lin"</span>, <span class="at">birth_year =</span> <span class="dv">2005</span>)</span>
+<span id="cb33-7"><a href=""></a><span class="fu">is</span>(pa, <span class="st">"Person"</span>); <span class="fu">is</span>(pa, <span class="st">"Account"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
 </div>
-<p>行為一模一樣、設計略勝一籌——而且 <code>AltWeightHistory</code> 同時繼承兩個父類別的方法。</p>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p><code>PersonalAccount</code> 擁有兩個父類別的槽，也繼承兩者的方法。</p>
 </section>
 <section id="虛擬類別setclassunion" class="slide level2">
 <h2>虛擬類別：setClassUnion</h2>
-<p>加一個 <code>Cat</code> 類別——貓也有名字。想寫一個同時涵蓋人<em>與</em>貓的 <code>is.fluffy</code> 方法，就用 <code>setClassUnion</code> 在兩者之上建立<strong>虛擬類別</strong>：</p>
+<p>公司也可以開帳戶。要寫一個同時適用於個人<strong>和</strong>公司的方法，可以用 <code>setClassUnion()</code> 在兩者之上建立一個<strong>虛擬類別</strong>（virtual class）：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Cat"</span>,</span>
-<span id="cb27-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">breed =</span> <span class="st">"character"</span>, <span class="at">name =</span> <span class="st">"character"</span>))</span>
-<span id="cb27-3"><a href=""></a><span class="fu">setClassUnion</span>(<span class="st">"NamedThing"</span>, <span class="fu">c</span>(<span class="st">"Person"</span>, <span class="st">"Cat"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>方法可以鎖定 <code>NamedThing</code>；但不能從它建立物件（表示法有歧義）。若在子類別（如 <code>Person</code>）另外定義 <code>is.fluffy</code>，會覆寫父類別的版本。附帶好處——類別成員資格可以檢驗：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>jane.doe <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"AltWeightHistory"</span>,</span>
-<span id="cb28-2"><a href=""></a>  <span class="at">data=</span><span class="fu">c</span>(<span class="dv">130</span>, <span class="dv">129</span>, <span class="dv">131</span>, <span class="dv">128</span>, <span class="dv">130</span>, <span class="dv">129</span>),</span>
-<span id="cb28-3"><a href=""></a>  <span class="at">start=</span><span class="fu">as.POSIXct</span>(<span class="st">"02/14/2009 0:00:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb28-4"><a href=""></a>                   <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb28-5"><a href=""></a>  <span class="at">end=</span><span class="fu">as.POSIXct</span>(<span class="st">"03/28/2009 0:00:00"</span>, <span class="at">tz=</span><span class="st">"GMT"</span>,</span>
-<span id="cb28-6"><a href=""></a>                 <span class="at">format=</span><span class="st">"%m/%d/%Y %H:%M:%S"</span>),</span>
-<span id="cb28-7"><a href=""></a>  <span class="at">height=</span><span class="dv">67</span>, <span class="at">name=</span><span class="st">"Jane Doe"</span>)</span>
-<span id="cb28-8"><a href=""></a><span class="fu">is</span>(jane.doe, <span class="st">"NamedThing"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Company"</span>,</span>
+<span id="cb36-2"><a href=""></a>  <span class="fu">representation</span>(<span class="at">name =</span> <span class="st">"character"</span>, <span class="at">tax_id =</span> <span class="st">"character"</span>))</span>
+<span id="cb36-3"><a href=""></a><span class="fu">setClassUnion</span>(<span class="st">"Holder"</span>, <span class="fu">c</span>(<span class="st">"Person"</span>, <span class="st">"Company"</span>))</span>
+<span id="cb36-4"><a href=""></a><span class="fu">setGeneric</span>(<span class="st">"greeting"</span>, <span class="cf">function</span>(who) <span class="fu">standardGeneric</span>(<span class="st">"greeting"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] TRUE</code></pre>
+<pre><code>[1] "greeting"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="fu">is</span>(john.doe, <span class="st">"TimeSeries"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">setMethod</span>(<span class="st">"greeting"</span>, <span class="st">"Holder"</span>, <span class="cf">function</span>(who) <span class="fu">paste</span>(<span class="st">"Dear"</span>, who<span class="sc">@</span>name))</span>
+<span id="cb38-2"><a href=""></a><span class="fu">greeting</span>(<span class="fu">new</span>(<span class="st">"Company"</span>, <span class="at">name =</span> <span class="st">"Lin Trading Co."</span>, <span class="at">tax_id =</span> <span class="st">"12345678"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] TRUE</code></pre>
+<pre><code>[1] "Dear Lin Trading Co."</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a><span class="fu">greeting</span>(pa)          <span class="co"># PersonalAccount 是 Person，所以也是 Holder</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Dear Dan Lin"</code></pre>
 </div>
 </div>
+<p>虛擬類別本身不能有物件，它只是把幾個類別歸成一組，讓方法能同時適用於它們。子類別仍然可以用更專門的方法覆寫這類方法。</p>
 </section></section>
 <section>
 <section id="深入-s4" class="title-slide slide level1 center">
 <h1>深入 S4</h1>
 
 </section>
-<section id="setclass-完整簽名" class="slide level2">
-<h2>setClass 完整簽名</h2>
+<section id="setclass完整的引數" class="slide level2 tight">
+<h2>setClass：完整的引數</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="fu">setClass</span>(Class, representation, prototype, <span class="at">contains=</span><span class="fu">character</span>(),</span>
-<span id="cb32-2"><a href=""></a>         validity, access, where, version, sealed, package,</span>
-<span id="cb32-3"><a href=""></a>         <span class="at">S3methods =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a><span class="fu">setClass</span>(Class, representation, prototype, <span class="at">contains=</span><span class="fu">character</span>(),</span>
+<span id="cb42-2"><a href=""></a>         validity, access, where, version, sealed, package,</span>
+<span id="cb42-3"><a href=""></a>         <span class="at">S3methods =</span> <span class="cn">FALSE</span>, slots)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>引數</th>
-<th>說明</th>
+<th>意義</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>Class</code></td>
-<td>新類別的名稱（唯一必填）</td>
+<td>新類別的名稱，唯一必要的引數</td>
 </tr>
 <tr class="even">
-<td><code>representation</code></td>
-<td>槽位及其類別的具名串列（<code>"ANY"</code> 表示什麼都能放）</td>
+<td><code>representation</code> 或 <code>slots</code></td>
+<td>各個槽，以及每個槽必須存放的類別（<code>"ANY"</code> 接受任何東西）</td>
 </tr>
 <tr class="odd">
 <td><code>prototype</code></td>
-<td>槽位預設值的物件</td>
+<td>各槽的預設值</td>
 </tr>
 <tr class="even">
 <td><code>contains</code></td>
-<td>此類別擴充的父類別名稱</td>
+<td>新類別所延伸的父類別</td>
 </tr>
 <tr class="odd">
 <td><code>validity</code></td>
-<td>驗證函式（預設不檢查；可用 <code>setValidity</code> 補設）</td>
+<td>有效性檢查函式（之後也可以用 <code>setValidity()</code> 設定）</td>
 </tr>
 <tr class="even">
 <td><code>where</code></td>
-<td>存放定義的環境（預設：呼叫 <code>setClass</code> 之處）</td>
+<td>儲存類別定義的環境</td>
 </tr>
 <tr class="odd">
 <td><code>sealed</code></td>
-<td>是否禁止再以同名 <code>setClass</code> 重定義</td>
+<td>設為 <code>TRUE</code> 時，之後不能重新定義這個類別</td>
 </tr>
 <tr class="even">
 <td><code>package</code></td>
-<td>類別所屬套件名</td>
+<td>類別所屬的套件</td>
 </tr>
 <tr class="odd">
 <td><code>S3methods</code></td>
-<td>是否允許為此類別寫 S3 方法（預設 <code>FALSE</code>）</td>
+<td>是否可以為這個類別寫 S3 方法</td>
 </tr>
 <tr class="even">
 <td><code>access</code>、<code>version</code></td>
-<td>不使用；S-PLUS 相容性保留</td>
+<td>為了相容 S-PLUS 而保留，沒有作用</td>
 </tr>
 </tbody>
 </table>
-<p><code>methods</code> 套件的 <code>representation()</code> 與 <code>prototype()</code> 輔助函式，在「擴充基本型別」「多個父類別」「兩者混合」時特別好用。</p>
+<p>較新的程式碼通常寫成 <code>slots = c(owner = "character", ...)</code>，而不是 <code>representation(...)</code>，兩者是等價的。</p>
 </section>
-<section id="槽位規則.data-與其他" class="slide level2">
-<h2>槽位規則、.Data 與其他</h2>
+<section id="槽的規則.data-及其他" class="slide level2">
+<h2>槽的規則、.Data 及其他</h2>
 <ul>
-<li><strong>禁用的槽位名</strong>——保留給屬性：<code>class</code>、<code>comment</code>、<code>dim</code>、<code>dimnames</code>、<code>names</code>、<code>row.names</code>、<code>tsp</code>。（物件可以同時擁有槽位<em>與</em>屬性。）</li>
-<li>擴充<strong>基本型別</strong>（本章稍後的表）會得到一個存放基本部分的 <code>.Data</code> 槽位——針對內建型別寫的程式碼照常運作，作用在 <code>.Data</code> 上。</li>
-<li><code>setIs(class1, class2, ...)</code> 明確宣告繼承關係——<code>contains</code> 之外的另一條路。</li>
-<li>建立物件時，R 會執行類別的 <strong><code>initialize</code></strong> 方法（若有定義）——通常用來計算衍生槽位。</li>
-<li><code>setClassUnion(name, members, where)</code> 建立前面看過的虛擬父類別。</li>
+<li>有些名稱<strong>保留給屬性</strong>，不能當作槽的名稱：<code>class</code>、<code>comment</code>、<code>dim</code>、<code>dimnames</code>、<code>names</code>、<code>row.names</code> 和 <code>tsp</code>。物件可以同時有槽和屬性。</li>
+<li><strong>延伸基本型別</strong>的類別（例如 <code>contains = "numeric"</code>）會得到一個特殊的槽 <code>.Data</code>，存放基本型別的部分；為基本型別寫的函式仍然能處理它。</li>
+<li><code>setIs(class1, class2)</code> 明確宣告繼承關係，是 <code>contains</code> 以外的另一種寫法。</li>
+<li>如果類別有 <strong><code>initialize</code></strong> 方法，<code>new()</code> 會執行它，常用來根據其他槽計算某些槽的值。</li>
+<li><code>setClassUnion(name, members)</code> 建立虛擬父類別，就像前面的 <code>Holder</code>。</li>
 </ul>
 </section>
-<section id="建立物件與槽位存取" class="slide level2">
-<h2>建立物件與槽位存取</h2>
+<section id="建立物件與存取槽" class="slide level2">
+<h2>建立物件與存取槽</h2>
 <ul>
-<li><code>new(c, ...)</code>——<strong>建構子</strong>：具名引數填槽位；之後執行 <code>initialize</code> 方法（若有）。</li>
-<li>讀槽位：<code>object@slotname</code>，或等價的 <code>slot(object, "slotname")</code>。</li>
-<li>寫槽位用普通指派，預設會驗證：</li>
+<li><code>new(Class, ...)</code> 是<strong>建構函式</strong>（constructor）：具名引數填入各個槽；如果定義了 <code>initialize</code> 方法，也會在這個過程中執行。</li>
+<li>用 <code>object@slot</code> 讀取槽；槽的名稱存在變數裡時，用 <code>slot(object, "slot")</code>。</li>
+<li>用一般的指派修改槽，新值必須符合槽的類別。修改後呼叫 <code>validObject()</code> 重新執行有效性檢查：</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a>birthdate<span class="sc">@</span>month <span class="ot">&lt;-</span> <span class="st">"June"</span></span>
-<span id="cb33-2"><a href=""></a><span class="fu">slot</span>(birthdate, <span class="st">"month"</span>) <span class="ot">&lt;-</span> <span class="st">"June"</span></span>
-<span id="cb33-3"><a href=""></a><span class="fu">slot</span>(birthdate, <span class="st">"month"</span>, <span class="at">check=</span><span class="cn">FALSE</span>) <span class="ot">&lt;-</span> <span class="st">"June"</span>   <span class="co"># 跳過驗證：通常不智</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href=""></a>acct<span class="sc">@</span>currency <span class="ot">&lt;-</span> <span class="st">"USD"</span></span>
+<span id="cb43-2"><a href=""></a><span class="fu">slot</span>(acct, <span class="st">"currency"</span>) <span class="ot">&lt;-</span> <span class="st">"USD"</span>               <span class="co"># 效果相同</span></span>
+<span id="cb43-3"><a href=""></a><span class="fu">slot</span>(acct, <span class="st">"currency"</span>, <span class="at">check =</span> <span class="cn">FALSE</span>) <span class="ot">&lt;-</span> <span class="dv">99</span>   <span class="co"># 略過型別檢查：請避免</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
-<section id="物件操作與轉型" class="slide level2">
-<h2>物件操作與轉型</h2>
-<p>物件檢視詞彙：</p>
+<section id="操作物件與型別轉換" class="slide level2">
+<h2>操作物件與型別轉換</h2>
+<p>查看物件和類別的函式：</p>
 <ul>
-<li><code>is(o, c)</code>——物件 <code>o</code> 屬於類別 <code>c</code> 嗎？<code>extends(c1, c2)</code>——類別 <code>c1</code> 擴充 <code>c2</code> 嗎？</li>
-<li><code>slotNames(o)</code>／<code>slotNames(c)</code>——物件／類別的槽位名；<code>getSlots(c)</code>——各槽位的<em>類別</em>（有點反直覺）。</li>
+<li><code>is(obj, "Class")</code>：物件是否屬於這個類別（或其子類別）？<code>extends("SavingsAccount", "Account")</code>：某個類別是否延伸另一個類別？</li>
+<li><code>slotNames(obj)</code> 或 <code>slotNames("Class")</code>：槽的名稱；<code>getSlots("Class")</code>：每個槽必須存放的類別。</li>
 </ul>
-<p>轉換：<code>as(o, c)</code> 把物件 <code>o</code> 轉成類別 <code>c</code>。自己的類別要用 <strong><code>setAs</code></strong> 註冊轉型方法：</p>
+<p><code>as(obj, "Class")</code> 把物件轉換成另一個類別。為自己的類別定義轉換方式，請用 <strong><code>setAs()</code></strong>：</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>引數</th>
-<th>說明</th>
+<th>意義</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>from</code>、<code>to</code></td>
-<td>輸入與輸出的類別名</td>
+<td>輸入與輸出的類別名稱</td>
 </tr>
 <tr class="even">
 <td><code>def</code></td>
@@ -590,78 +588,81 @@ object="TimeSeries"
 </tr>
 <tr class="odd">
 <td><code>replace</code></td>
-<td>替換形式用的函式（<code>as</code> 被指派時）</td>
+<td>指派 <code>as(obj, "Class") &lt;- value</code> 時使用的函式</td>
 </tr>
 <tr class="even">
 <td><code>where</code></td>
-<td>存放定義的環境</td>
+<td>儲存定義的環境</td>
 </tr>
 </tbody>
 </table>
 </section>
-<section id="setgeneric-與-setmethod-完整簽名" class="slide level2">
-<h2>setGeneric 與 setMethod 完整簽名</h2>
-<p><code>setGeneric(name, def=, group=list(), valueClass=character(), where=, package=, signature=, useAsDefault=, ...)</code>——重點引數：</p>
+<section id="setgeneric-與-setmethod完整的引數" class="slide level2">
+<h2>setGeneric 與 setMethod：完整的引數</h2>
+<p><code>setGeneric(name, def = , group = list(), valueClass = character(), where = , package = , signature = , useAsDefault = , ...)</code>：</p>
 <ul>
-<li><code>name</code>／<code>def</code>——名稱與（可選的）定義函式；<code>group</code>——群組泛型（見 <code>?S4groupGeneric</code>）；</li>
-<li><code>valueClass</code>——回傳值必須隸屬的類別；<code>signature</code>——形式引數名與類別（<code>"ANY"</code> 表示不限）；</li>
-<li><code>useAsDefault</code>——指定哪個函式當預設方法。</li>
+<li><code>name</code>、<code>def</code>：泛型函式的名稱，以及（選用的）定義其引數的函式；</li>
+<li><code>group</code>：它所屬的群組泛型函式（見 <code>?S4groupGeneric</code>）；</li>
+<li><code>valueClass</code>：每個方法的結果必須屬於的類別；</li>
+<li><code>signature</code>：用來選擇方法的引數；</li>
+<li><code>useAsDefault</code>：沒有方法符合時要使用的函式。</li>
 </ul>
-<p><code>setMethod(f, signature=character(), definition, where=, valueClass=NULL, sealed=FALSE)</code>：</p>
+<p><code>setMethod(f, signature = character(), definition, where = , valueClass = NULL, sealed = FALSE)</code>：</p>
 <ul>
-<li><code>f</code>——泛型（或其名稱）；<code>signature</code>——要比對的引數類別；<code>definition</code>——被呼叫的函式；<code>sealed</code>——禁止重定義。</li>
+<li><code>f</code>：泛型函式或其名稱；<code>signature</code>：這個方法處理的引數類別；</li>
+<li><code>definition</code>：要執行的函式；<code>sealed</code>：設為 <code>TRUE</code> 時，之後不能重新定義這個方法。</li>
 </ul>
 </section>
-<section id="管理泛型與方法" class="slide level2">
-<h2>管理泛型與方法</h2>
-<p><code>methods</code> 套件的記帳函式：</p>
+<section id="管理泛型函式與方法" class="slide level2">
+<h2>管理泛型函式與方法</h2>
+<p><code>methods</code> 套件裡的管理函式：</p>
 <table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>函式</th>
-<th>說明</th>
+<th>用途</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>isGeneric</code>／<code>isGroup</code></td>
-<td>是否存在此名稱的泛型／群組泛型</td>
+<td><code>isGeneric()</code>、<code>isGroup()</code></td>
+<td>是否存在這個名稱的泛型函式或群組泛型函式？</td>
 </tr>
 <tr class="even">
-<td><code>removeGeneric</code>／<code>removeMethods</code></td>
-<td>移除泛型連同方法／只移除方法</td>
+<td><code>removeGeneric()</code>、<code>removeMethods()</code></td>
+<td>刪除泛型函式和它所有的方法，或只刪除方法</td>
 </tr>
 <tr class="odd">
-<td><code>getMethod</code>、<code>selectMethod</code></td>
-<td>取得某函式＋簽名的方法</td>
+<td><code>getMethod()</code>、<code>selectMethod()</code></td>
+<td>取得某個簽章的方法（完全相符的，或 R 會選用的）</td>
 </tr>
 <tr class="even">
-<td><code>existsMethod</code>、<code>hasMethod</code></td>
-<td>該方法存在嗎？</td>
+<td><code>existsMethod()</code>、<code>hasMethod()</code></td>
+<td>某個簽章的方法是否存在（完全相符，或包括繼承來的）？</td>
 </tr>
 <tr class="odd">
-<td><code>findMethod</code></td>
-<td>哪些套件含有此方法？</td>
+<td><code>showMethods()</code></td>
+<td>列出某個泛型函式的所有方法</td>
 </tr>
 <tr class="even">
-<td><code>showMethods</code></td>
-<td>顯示 S4 泛型的所有方法</td>
+<td><code>findMethods()</code></td>
+<td>把某個泛型函式的方法收集成串列</td>
 </tr>
 <tr class="odd">
-<td><code>dumpMethod</code>／<code>dumpMethods</code></td>
-<td>傾印一個／全部方法為程式碼</td>
-</tr>
-<tr class="even">
-<td><code>findFunction</code></td>
-<td>函式定義在搜尋路徑的哪裡</td>
+<td><code>findFunction()</code></td>
+<td>某個函式定義在搜尋路徑的哪個位置</td>
 </tr>
 </tbody>
 </table>
-<p>更多協助：<code>library(help="methods")</code>。</p>
+<p>完整清單請見 <code>library(help = "methods")</code>。</p>
 </section>
 <section id="基本類別" class="slide level2">
 <h2>基本類別</h2>
-<p>內建型別的類別——一切類別都建立在這些之上，而且你可以為它們寫方法：</p>
+<p>每個內建型別都有對應的類別，你也可以為這些類別寫方法：</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 33%">
@@ -670,21 +671,21 @@ object="TimeSeries"
 </colgroup>
 <thead>
 <tr class="header">
-<th>分類</th>
-<th>物件型別</th>
-<th>類別</th>
+<th>組別</th>
+<th>型別（<code>typeof</code>）</th>
+<th>類別（<code>class</code>）</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>向量</td>
-<td><code>integer</code>／<code>double</code>／<code>complex</code>／<code>character</code>／<code>logical</code>／<code>raw</code></td>
-<td><code>integer</code>／<code>numeric</code>／<code>complex</code>／<code>character</code>／<code>logical</code>／<code>raw</code></td>
+<td><code>integer</code>、<code>double</code>、<code>complex</code>、<code>character</code>、<code>logical</code>、<code>raw</code></td>
+<td><code>integer</code>、<code>numeric</code>、<code>complex</code>、<code>character</code>、<code>logical</code>、<code>raw</code></td>
 </tr>
 <tr class="even">
-<td>複合</td>
-<td><code>list</code>／<code>pairlist</code>／<code>environment</code></td>
-<td><code>list</code>／<code>pairlist</code>／<code>environment</code></td>
+<td>複合物件</td>
+<td><code>list</code>、<code>pairlist</code>、<code>environment</code></td>
+<td><code>list</code>、<code>pairlist</code>、<code>environment</code></td>
 </tr>
 <tr class="odd">
 <td>特殊</td>
@@ -693,12 +694,12 @@ object="TimeSeries"
 </tr>
 <tr class="even">
 <td>語言</td>
-<td><code>symbol</code>／<code>language</code>／<code>expression</code></td>
-<td><code>name</code>／<code>call</code>／<code>expression</code></td>
+<td><code>symbol</code>、<code>language</code>、<code>expression</code></td>
+<td><code>name</code>、<code>call</code>、<code>expression</code></td>
 </tr>
 <tr class="odd">
 <td>函式</td>
-<td><code>closure</code>／<code>special</code>／<code>builtin</code></td>
+<td><code>closure</code>、<code>special</code>、<code>builtin</code></td>
 <td><code>function</code></td>
 </tr>
 <tr class="even">
@@ -708,115 +709,126 @@ object="TimeSeries"
 </tr>
 </tbody>
 </table>
-<p>六個向量類別都擴充虛擬類別 <code>vector</code>。</p>
+<p>六種向量類別都延伸自虛擬類別 <code>vector</code>。</p>
 </section></section>
 <section>
 <section id="老派-oops3" class="title-slide slide level1 center">
 <h1>老派 OOP：S3</h1>
 
 </section>
-<section id="s3-類別不過是屬性" class="slide level2 tight">
-<h2>S3 類別不過是屬性</h2>
-<p>S3 物件＝基本物件＋額外屬性，其中一個叫 <code>class</code>。沒有正式定義；屬性（包括 class）可以徒手改。（S3 很像 JavaScript 這類原型語言。）解剖內建的 <code>ts</code> 類別：</p>
+<section id="s3-類別只是屬性" class="slide level2 tight">
+<h2>S3 類別只是屬性</h2>
+<p>S3 物件就是帶有 <code>class</code> 屬性的普通物件，任何地方都沒有正式的類別定義。第七章的 <code>Date</code> 類別就是 S3 類別：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a>my.ts <span class="ot">&lt;-</span> <span class="fu">ts</span>(<span class="at">data=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>), <span class="at">start=</span><span class="fu">c</span>(<span class="dv">2009</span>, <span class="dv">2</span>), <span class="at">frequency=</span><span class="dv">12</span>)</span>
-<span id="cb34-2"><a href=""></a>my.ts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a>d <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="st">"2026-09-15"</span>)</span>
+<span id="cb44-2"><a href=""></a><span class="fu">attributes</span>(d)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>     Feb Mar Apr May Jun
-2009   1   2   3   4   5</code></pre>
+<pre><code>$class
+[1] "Date"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a><span class="fu">attributes</span>(my.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>$tsp
-[1] 2009.083 2009.417   12.000
-
-$class
-[1] "ts"</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">typeof</span>(my.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">typeof</span>(d)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "double"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a><span class="fu">unclass</span>(my.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href=""></a><span class="fu">unclass</span>(d)      <span class="co"># 自 1970-01-01 起算的天數</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3 4 5
-attr(,"tsp")
-[1] 2009.083 2009.417   12.000</code></pre>
+<pre><code>[1] 20711</code></pre>
 </div>
 </div>
-<p><code>ts</code> 就是一條 double 向量，外加 <code>class</code> 與 <code>tsp</code> 兩個屬性。S4 的工具在這裡不適用：</p>
+<p>日期就是一個 double（自 1970 年 1 月 1 日起算的天數）加上類別屬性。S4 的工具不適用：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a>my.ts<span class="sc">@</span>tsp</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href=""></a>d<span class="sc">@</span>class        <span class="co"># @ 只能用於 S4 的槽</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `my.ts@tsp`:
-! no applicable method for `@` applied to an object of class "ts"</code></pre>
+<pre><code>Error in d@class: no applicable method for `@` applied to an object of class "Date"</code></pre>
 </div>
 </div>
-<p>S3 的繼承是非正式的——class 屬性若有多個元素，第一個是物件的類別、其餘是「繼承」的類別，使繼承成了<em>物件</em>的性質、而非類別的。封裝不受語言強制；參數化多型也付之闕如。不過簡單多型行得通——靠 S3 泛型。</p>
+<p>如果類別屬性有好幾個元素，例如 <code>c("glm", "lm")</code>，第一個是物件的類別，其餘是它繼承的類別。所以在 S3 裡，繼承是每個物件各自的性質，而不是類別定義的一部分，也沒有任何機制阻止別人修改物件的內部。</p>
 </section>
-<section id="s3-方法命名慣例-usemethod" class="slide level2">
-<h2>S3 方法：命名慣例＋ UseMethod</h2>
-<p>S3 泛型靠<strong>命名慣例</strong>分派，不靠註冊：</p>
+<section id="s3-方法命名慣例加上-usemethod" class="slide level2">
+<h2>S3 方法：命名慣例加上 UseMethod</h2>
+<p>S3 方法是<strong>依名稱</strong>找到的：</p>
 <ol type="1">
-<li>取個泛型名，例如 <code>gname</code>；</li>
-<li>定義 <code>gname</code>，主體為 <code>UseMethod("gname")</code>；</li>
-<li>對每個目標類別，定義 <code>gname.classname</code>，第一個引數是該類別的物件。</li>
+<li>選一個泛型函式名稱，例如 <code>print</code>；</li>
+<li>泛型函式的主體是 <code>UseMethod("print")</code>；</li>
+<li>類別 <code>receipt</code> 的方法，就是名為 <code>print.receipt</code> 的函式。</li>
 </ol>
-<p>來看真品：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a>plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href=""></a>print</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>function (x, y, ...) 
-UseMethod("plot")
-&lt;bytecode: 0x700209930&gt;
+<pre><code>function (x, ...) 
+UseMethod("print")
+&lt;bytecode: 0x55af237d2d58&gt;
 &lt;environment: namespace:base&gt;</code></pre>
 </div>
 </div>
-<p><code>UseMethod</code> 沿著物件的 class 向量找 <code>plot.class</code>；全部落空就找 <code>plot.default</code>。（<code>NextMethod</code> 可在方法內呼叫，交棒給下一個可用的方法。）</p>
+<p><code>UseMethod()</code> 會查看物件的類別屬性，對第一個有方法的類別呼叫 <code>print.&lt;類別&gt;</code>；如果都沒有，就呼叫 <code>print.default</code>。在方法裡呼叫 <code>NextMethod()</code>，會把工作交給下一個類別的方法。</p>
 </section>
-<section id="替我們的-s4-類別加-s3-方法" class="slide level2">
-<h2>替我們的 S4 類別加 S3 方法</h2>
-<p>替 <code>TimeSeries</code> 加 plot 方法，<em>只需把函式取對名字</em>：</p>
+<section id="自己寫-s3-類別與方法" class="slide level2">
+<h2>自己寫 S3 類別與方法</h2>
+<p>建立 S3 物件只需要一個串列和一個類別屬性；方法就是名稱取對的函式：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a>plot.TimeSeries <span class="ot">&lt;-</span> <span class="cf">function</span>(x, ...) {</span>
-<span id="cb46-2"><a href=""></a>  <span class="fu">plot</span>(x<span class="sc">@</span>data, ...)</span>
-<span id="cb46-3"><a href=""></a>}</span>
-<span id="cb46-4"><a href=""></a><span class="fu">plot</span>(my.TimeSeries)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href=""></a>r <span class="ot">&lt;-</span> <span class="fu">structure</span>(<span class="fu">list</span>(<span class="at">items =</span> <span class="fu">c</span>(<span class="st">"tea"</span>, <span class="st">"cake"</span>), <span class="at">total =</span> <span class="dv">180</span>), <span class="at">class =</span> <span class="st">"receipt"</span>)</span>
+<span id="cb54-2"><a href=""></a>print.receipt <span class="ot">&lt;-</span> <span class="cf">function</span>(x, ...) {</span>
+<span id="cb54-3"><a href=""></a>  <span class="fu">cat</span>(<span class="st">"Receipt:"</span>, <span class="fu">paste</span>(x<span class="sc">$</span>items, <span class="at">collapse =</span> <span class="st">", "</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb54-4"><a href=""></a>  <span class="fu">cat</span>(<span class="st">"Total:"</span>, x<span class="sc">$</span>total, <span class="st">"NTD</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb54-5"><a href=""></a>  <span class="fu">invisible</span>(x)</span>
+<span id="cb54-6"><a href=""></a>}</span>
+<span id="cb54-7"><a href=""></a>r                 <span class="co"># 自動列印時會找到 print.receipt</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Receipt: tea, cake 
+Total: 180 NTD</code></pre>
 </div>
-<img data-src="ch10-zh_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>plot(my.TimeSeries)</code> 默默變成 <code>plot.TimeSeries(my.TimeSeries)</code>。</p>
+</div>
+<p>這正是 S3 受歡迎的原因：需要的程式碼非常少。代價是沒有任何機制檢查一個 <code>receipt</code> 是否真的有 <code>items</code> 和 <code>total</code>。</p>
 </section>
-<section id="s4-裡用-s3setoldclass" class="slide level2 wrap tight">
-<h2>S4 裡用 S3：setOldClass</h2>
-<p>S4 槽位不能直接放 S3 類別——得先用 <code>setOldClass(Classes, prototype, where, test=FALSE, S4Class)</code> 包裝：</p>
+<section id="在-s4-裡使用-s3setoldclass" class="slide level2">
+<h2>在 S4 裡使用 S3：setOldClass</h2>
+<p>S3 類別要先用 <code>setOldClass()</code> 登記，S4 的槽才能存放這種 S3 物件：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href=""></a><span class="fu">setOldClass</span>(<span class="st">"receipt"</span>)</span>
+<span id="cb56-2"><a href=""></a><span class="fu">setClass</span>(<span class="st">"Order"</span>, <span class="fu">representation</span>(<span class="at">id =</span> <span class="st">"character"</span>, <span class="at">receipt =</span> <span class="st">"receipt"</span>))</span>
+<span id="cb56-3"><a href=""></a>o <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"Order"</span>, <span class="at">id =</span> <span class="st">"A-001"</span>, <span class="at">receipt =</span> r)</span>
+<span id="cb56-4"><a href=""></a>o<span class="sc">@</span>receipt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Receipt: tea, cake 
+Total: 180 NTD</code></pre>
+</div>
+</div>
+<p><code>setOldClass(Classes, prototype, where, test = FALSE, S4Class)</code> 的主要引數：</p>
 <ul>
-<li><code>Classes</code>——舊式類別的名稱；</li>
-<li><code>prototype</code>——S4 類別的預設物件；</li>
-<li><code>test</code>——可能多重繼承時設 <code>TRUE</code>；</li>
-<li><code>S4Class</code>——作為基礎的 S4 類別定義。</li>
+<li><code>Classes</code>：S3 類別名稱，或包含所繼承類別的名稱向量；</li>
+<li><code>prototype</code>：這個類別的預設物件；</li>
+<li><code>test</code>：是否逐一檢查每個物件的繼承關係，適用於類別向量會變動的 S3 類別；</li>
+<li><code>S4Class</code>：作為基礎的 S4 類別定義。</li>
 </ul>
 </section>
-<section id="找出被藏起來的-s3-方法" class="slide level2">
-<h2>找出被藏起來的 S3 方法</h2>
-<p>套件作者可能<strong>隱藏</strong>個別方法，逼你使用泛型——用隱蔽實現封裝：</p>
+<section id="找出隱藏的-s3-方法" class="slide level2">
+<h2>找出隱藏的 S3 方法</h2>
+<p>套件常常不匯出（export）它們的 S3 方法：R 可以分派到這些方法，你卻無法直接用名稱呼叫。<code>methods()</code> 會列出某個類別可用的方法：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href=""></a><span class="fu">library</span>(lattice)</span>
-<span id="cb47-2"><a href=""></a><span class="fu">methods</span>(histogram)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">lm</span>(mpg <span class="sc">~</span> wt, <span class="at">data =</span> mtcars)</span>
+<span id="cb58-2"><a href=""></a><span class="fu">methods</span>(<span class="at">class =</span> <span class="st">"lm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] histogram.data.frame* histogram.factor*     histogram.formula*   
-[4] histogram.numeric*   
+<pre><code> [1] add1           alias          anova          case.names     coerce        
+ [6] confint        cooks.distance deviance       dfbeta         dfbetas       
+[11] drop1          dummy.coef     effects        extractAIC     family        
+[16] formula        hatvalues      influence      initialize     kappa         
+[21] labels         logLik         model.frame    model.matrix   nobs          
+[26] plot           predict        print          proj           qr            
+[31] residuals      rstandard      rstudent       show           simulate      
+[36] slotsFromS3    summary        variable.names vcov          
 see '?methods' for accessing help and source code</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href=""></a><span class="fu">histogram.factor</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">print.lm</span>(fit)        <span class="co"># 隱藏的方法：無法直接呼叫</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `histogram.factor()`:
-! 沒有這個函式 "histogram.factor"</code></pre>
+<pre><code>Error in print.lm(fit): could not find function "print.lm"</code></pre>
 </div>
 </div>
-<p>無論如何想讀隱藏的程式碼：</p>
+<p>仍然想看隱藏方法的程式碼時：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href=""></a><span class="fu">getS3method</span>(<span class="at">f=</span><span class="st">"histogram"</span>, <span class="at">class=</span><span class="st">"formula"</span>)</span>
-<span id="cb51-2"><a href=""></a><span class="fu">getAnywhere</span>(histogram.formula)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a><span class="fu">getS3method</span>(<span class="st">"print"</span>, <span class="st">"lm"</span>)</span>
+<span id="cb62-2"><a href=""></a>stats<span class="sc">:::</span>print.lm             <span class="co"># ::: 可以取用未匯出的物件</span></span>
+<span id="cb62-3"><a href=""></a><span class="fu">getAnywhere</span>(<span class="st">"print.lm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
@@ -827,7 +839,7 @@ see '?methods' for accessing help and source code</code></pre>
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>現代註腳。</strong> 今日的生態系又添了幾套系統——可變參照物件的 <code>R6</code>，以及計畫統一 S3/S4 的接班人 <code>S7</code>。你剛學的概念（類別、方法、分派、繼承）全部直接通用。</p>
+<p><strong>其他物件系統。</strong> 還有套件提供其他選擇：<strong>R6</strong> 的物件可以就地修改（類似 Python 或 Java）；<strong>S7</strong> 則是設計來結合 S3 與 S4 優點的後繼系統。本章的概念（類別、方法、分派、繼承）都能直接套用到它們身上。</p>
 </div>
 </div>
 </div>
@@ -835,9 +847,9 @@ see '?methods' for accessing help and source code</code></pre>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權。</strong> 本講義改編自 Joseph Adler 著、O’Reilly Media 出版之 <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）。原著作者與出版社保留一切權利。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於商業營利。</p></li>
-<li><p><strong>標示出處。</strong> 任何重製、散布或使用本教材，皆須妥善標註原始出處。</p></li>
+<li><strong>來源。</strong> 本章的主題安排參考 Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）第 10 章，O’Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。</li>
+<li><strong>軟體與資料。</strong> R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 <code>?mtcars</code>。</li>
+<li><strong>使用規範。</strong> 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。</li>
 </ul>
 
 </section></section>

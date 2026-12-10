@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-02">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-02</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="data-over-time" class="title-slide slide level1 center">
@@ -220,14 +220,13 @@ Yu-You Liou (NTU)
 </section>
 <section id="why-time-series-are-different" class="slide level2">
 <h2>Why Time Series Are Different</h2>
-<p>Time series carry <strong>long-term trends</strong> and <strong>periodic patterns</strong> that ordinary summary statistics miss. Analyzing them needs tools that respect <em>order</em> and <em>lag</em>. We revisit the turkey-price series from Chapter 7:</p>
+<p>In a <strong>time series</strong> the order of the observations carries information. This month’s value is related to last month’s, and many series repeat a seasonal pattern. Methods that treat observations as independent miss this, so time-series methods work with <strong>lags</strong>: the value <span class="math inline">\(k\)</span> periods earlier.</p>
+<p>Example: <code>nottem</code>, the built-in series of monthly average air temperatures (°F) at Nottingham Castle, England, 1920–1939. It has no trend but a strong annual cycle. <code>AirPassengers</code> from Chapter 7 adds an upward trend, and we return to it on the ARIMA slide.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/turkey.price.ts.rda"</span>,</span>
-<span id="cb1-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb1-4"><a href=""></a><span class="fu">load</span>(temp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">plot</span>(nottem, <span class="at">ylab =</span> <span class="st">"Temperature (deg F)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
 </div>
-</section></section>
+<img data-src="ch23_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section></section>
 <section>
 <section id="autocorrelation" class="title-slide slide level1 center">
 <h1>Autocorrelation</h1>
@@ -235,29 +234,21 @@ Yu-You Liou (NTU)
 </section>
 <section id="acf-and-pacf" class="slide level2">
 <h2>acf and pacf</h2>
-<p>The <strong>autocorrelation function</strong> measures how correlated a series is with its own past, by lag — the signature of seasonality and cycles:</p>
+<p>The <strong>autocorrelation function (ACF)</strong> gives the correlation between a series and itself <span class="math inline">\(k\)</span> periods earlier, for each lag <span class="math inline">\(k\)</span>. Seasonal cycles show up as regular waves:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">acf</span>(x, <span class="at">lag.max =</span> <span class="cn">NULL</span>, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">"correlation"</span>, <span class="st">"covariance"</span>, <span class="st">"partial"</span>),</span>
-<span id="cb2-2"><a href=""></a>    <span class="at">plot =</span> <span class="cn">TRUE</span>, na.action, <span class="at">demean =</span> <span class="cn">TRUE</span>, ...)</span>
-<span id="cb2-3"><a href=""></a><span class="fu">pacf</span>(x, lag.max, plot, na.action, ...)   <span class="co"># alias: type = "partial"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-2"><a href=""></a>    <span class="at">plot =</span> <span class="cn">TRUE</span>, <span class="at">na.action =</span> na.fail, <span class="at">demean =</span> <span class="cn">TRUE</span>, ...)</span>
+<span id="cb2-3"><a href=""></a><span class="fu">pacf</span>(x, lag.max, plot, na.action, ...)   <span class="co"># same as type = "partial"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">acf</span>(turkey.price.ts, <span class="at">plot=</span><span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>
-Autocorrelations of series 'turkey.price.ts', by lag
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">acf</span>(nottem, <span class="at">lag.max =</span> <span class="dv">36</span>)    <span class="co"># lags are in years: 0.5 = 6 months</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
-0.0000 0.0833 0.1667 0.2500 0.3333 0.4167 0.5000 0.5833 0.6667 0.7500 0.8333 
- 1.000  0.465 -0.019 -0.165 -0.145 -0.219 -0.215 -0.122 -0.136 -0.200 -0.016 
-0.9167 1.0000 1.0833 1.1667 1.2500 1.3333 1.4167 1.5000 1.5833 
- 0.368  0.723  0.403 -0.013 -0.187 -0.141 -0.180 -0.226 -0.130 </code></pre>
 </div>
-</div>
-<ul>
-<li><code>acf</code> plots by default; <code>plot=FALSE</code> returns the numbers.</li>
-<li><strong><code>pacf</code></strong> (partial autocorrelation) — correlation at a lag <em>after removing</em> the influence of shorter lags; it helps identify the order of an AR model.</li>
+<img data-src="ch23_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><ul>
+<li>Temperatures 6 months apart have a correlation of −0.88, and temperatures 12 months apart +0.88. This is the annual cycle.</li>
+<li>The <strong>partial</strong> autocorrelation (<code>pacf()</code>) is the correlation at lag <span class="math inline">\(k\)</span> after removing the effect of the shorter lags. It helps choose the order of an AR model.</li>
+<li><code>plot = FALSE</code> returns the numbers instead of a plot.</li>
 </ul>
-<p>The turkey series shows strong positive autocorrelation at 12-month lags, negative at 6 — clear annual seasonality.</p>
 </section></section>
 <section>
 <section id="time-series-models" class="title-slide slide level1 center">
@@ -266,70 +257,72 @@ Autocorrelations of series 'turkey.price.ts', by lag
 </section>
 <section id="autoregressive-models-ar" class="slide level2">
 <h2>Autoregressive Models: ar</h2>
-<p>Time-series models predict future values from past ones. The <strong>autoregressive (AR)</strong> model regresses each value on its predecessors — <code>ar</code> even picks the order automatically by AIC:</p>
+<p>An <strong>autoregressive (AR) model</strong> of order <span class="math inline">\(p\)</span> predicts each value from the <span class="math inline">\(p\)</span> values before it: <span class="math inline">\(x_t-\mu=a_1(x_{t-1}-\mu)+\cdots+a_p(x_{t-p}-\mu)+\varepsilon_t\)</span>. <code>ar()</code> estimates the coefficients and, by default, chooses <span class="math inline">\(p\)</span> by AIC:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">ar</span>(x, <span class="at">aic =</span> <span class="cn">TRUE</span>, <span class="at">order.max =</span> <span class="cn">NULL</span>, <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"yule-walker"</span>,<span class="st">"burg"</span>,</span>
-<span id="cb5-2"><a href=""></a>   <span class="st">"ols"</span>,<span class="st">"mle"</span>,<span class="st">"yw"</span>), ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">ar</span>(x, <span class="at">aic =</span> <span class="cn">TRUE</span>, <span class="at">order.max =</span> <span class="cn">NULL</span>,</span>
+<span id="cb4-2"><a href=""></a>   <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"yule-walker"</span>, <span class="st">"burg"</span>, <span class="st">"ols"</span>, <span class="st">"mle"</span>, <span class="st">"yw"</span>), ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>turkey.price.ts.ar <span class="ot">&lt;-</span> <span class="fu">ar</span>(turkey.price.ts)</span>
-<span id="cb6-2"><a href=""></a>turkey.price.ts.ar<span class="sc">$</span>order      <span class="co"># order chosen by AIC</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>temp_ar <span class="ot">&lt;-</span> <span class="fu">ar</span>(nottem)</span>
+<span id="cb5-2"><a href=""></a>temp_ar<span class="sc">$</span>order          <span class="co"># chosen by AIC</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 12</code></pre>
+<pre><code>[1] 13</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">round</span>(temp_ar<span class="sc">$</span>ar, <span class="dv">2</span>)   <span class="co"># the AR coefficients</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1]  0.48  0.07 -0.18 -0.20 -0.02 -0.04 -0.06 -0.11  0.00  0.01  0.17  0.04
+[13]  0.10</code></pre>
 </div>
 </div>
-<ul>
-<li><code>aic=TRUE</code> selects the order; <code>order.max</code> caps it; <code>method</code> chooses the estimation algorithm.</li>
-<li>The fitted object reports the chosen order and the AR coefficients.</li>
-</ul>
+<p>AIC chooses 13 lags, a little more than one year of months, which lets the model reproduce the annual cycle. <code>order.max</code> sets the largest order to try, and <code>method</code> the estimation method (Yule–Walker by default).</p>
 </section>
 <section id="forecasting-with-predict" class="slide level2">
 <h2>Forecasting with predict</h2>
-<p><code>predict</code> on an <code>ar</code> object projects future values, with standard errors:</p>
+<p><code>predict()</code> on a fitted <code>ar</code> model gives forecasts (<code>pred</code>) and their standard errors (<code>se</code>):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>turkey.forecast <span class="ot">&lt;-</span> <span class="fu">predict</span>(turkey.price.ts.ar, <span class="at">n.ahead=</span><span class="dv">12</span>)</span>
-<span id="cb8-2"><a href=""></a>turkey.forecast<span class="sc">$</span>pred</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>temp_forecast <span class="ot">&lt;-</span> <span class="fu">predict</span>(temp_ar, <span class="at">n.ahead =</span> <span class="dv">12</span>)</span>
+<span id="cb9-2"><a href=""></a><span class="fu">round</span>(temp_forecast<span class="sc">$</span>pred, <span class="dv">1</span>)   <span class="co"># forecasts for 1940</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>           Jan       Feb       Mar       Apr       May       Jun       Jul
-2008                                         1.8827277 1.7209182 1.7715016
-2009 1.5439290 1.6971933 1.5849406 1.7800358                              
-           Aug       Sep       Oct       Nov       Dec
-2008 1.9416776 1.7791961 1.4822070 0.9894343 1.1588863
-2009                                                  </code></pre>
+<pre><code>      Jan  Feb  Mar  Apr  May  Jun  Jul  Aug  Sep  Oct  Nov  Dec
+1940 37.8 39.2 42.6 47.9 53.2 58.0 60.2 59.9 55.7 50.8 44.1 40.1</code></pre>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">ts.plot</span>(turkey.price.ts, turkey.forecast<span class="sc">$</span>pred, <span class="at">col=</span><span class="fu">c</span>(<span class="st">"black"</span>,<span class="st">"blue"</span>), <span class="at">lty=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">ts.plot</span>(<span class="fu">window</span>(nottem, <span class="at">start =</span> <span class="dv">1935</span>), temp_forecast<span class="sc">$</span>pred,</span>
+<span id="cb11-2"><a href=""></a>        temp_forecast<span class="sc">$</span>pred <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> temp_forecast<span class="sc">$</span>se,</span>
+<span id="cb11-3"><a href=""></a>        temp_forecast<span class="sc">$</span>pred <span class="sc">-</span> <span class="dv">2</span> <span class="sc">*</span> temp_forecast<span class="sc">$</span>se,</span>
+<span id="cb11-4"><a href=""></a>        <span class="at">col =</span> <span class="fu">c</span>(<span class="st">"black"</span>, <span class="st">"blue"</span>, <span class="st">"grey"</span>, <span class="st">"grey"</span>), <span class="at">lty =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch23_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
+<img data-src="ch23_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>The forecast (blue) repeats the seasonal pattern. The dashed band (±2 standard errors) widens as the forecast reaches further ahead.</p>
+</section>
 <section id="arima-and-beyond" class="slide level2 tight">
 <h2>ARIMA and Beyond</h2>
-<p>For richer dynamics, <strong><code>arima</code></strong> fits autoregressive integrated moving-average models — the order <code>(p, d, q)</code> capturing AR terms, differencing, and MA terms; seasonal terms extend it to <strong>SARIMA</strong>:</p>
+<p>Many series have a trend, like the monthly airline passenger counts in <code>AirPassengers</code>. An <strong>ARIMA(p, d, q)</strong> model handles this by <strong>differencing</strong> the series <span class="math inline">\(d\)</span> times (working with changes from one period to the next) and then fitting <span class="math inline">\(p\)</span> autoregressive and <span class="math inline">\(q\)</span> moving-average terms. Seasonal terms extend it to <strong>SARIMA</strong> <span class="citation" data-cites="shumway2011time">(Shumway and Stoffer 2011)</span>. The classic “airline model” of Box and Jenkins, fitted to log passenger counts:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>turkey.arima <span class="ot">&lt;-</span> <span class="fu">arima</span>(turkey.price.ts, <span class="at">order=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>),</span>
-<span id="cb11-2"><a href=""></a>                      <span class="at">seasonal=</span><span class="fu">list</span>(<span class="at">order=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>), <span class="at">period=</span><span class="dv">12</span>))</span>
-<span id="cb11-3"><a href=""></a>turkey.arima</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>air_fit <span class="ot">&lt;-</span> <span class="fu">arima</span>(<span class="fu">log</span>(AirPassengers), <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb12-2"><a href=""></a>                 <span class="at">seasonal =</span> <span class="fu">list</span>(<span class="at">order =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>), <span class="at">period =</span> <span class="dv">12</span>))</span>
+<span id="cb12-3"><a href=""></a>air_fit</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
-arima(x = turkey.price.ts, order = c(1, 0, 0), seasonal = list(order = c(1, 
-    0, 0), period = 12))
+arima(x = log(AirPassengers), order = c(0, 1, 1), seasonal = list(order = c(0, 
+    1, 1), period = 12))
 
 Coefficients:
-         ar1    sar1  intercept
-      0.1744  0.8596     1.5741
-s.e.  0.1127  0.0475     0.0956
+          ma1     sma1
+      -0.4018  -0.5569
+s.e.   0.0896   0.0731
 
-sigma^2 estimated as 0.02875:  log likelihood = 23.22,  aic = -38.44</code></pre>
+sigma^2 estimated as 0.001348:  log likelihood = 244.7,  aic = -483.4</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">predict</span>(turkey.arima, <span class="at">n.ahead=</span><span class="dv">6</span>)<span class="sc">$</span>pred</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">round</span>(<span class="fu">exp</span>(<span class="fu">predict</span>(air_fit, <span class="at">n.ahead =</span> <span class="dv">6</span>)<span class="sc">$</span>pred))   <span class="co"># back to passenger counts</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>          May      Jun      Jul      Aug      Sep      Oct
-2008 1.846322 1.917925 1.916521 1.863201 1.845705 1.639351</code></pre>
+<pre><code>     Jan Feb Mar Apr May Jun
+1961 450 426 479 492 509 583</code></pre>
 </div>
 </div>
-<p>Supporting tools: <code>diff</code> (differencing to remove trend), <code>Box.test</code> (testing residual autocorrelation), <code>HoltWinters</code> (exponential smoothing), <code>StructTS</code> (structural models), and <code>decompose</code>/<code>stl</code> (splitting a series into trend, seasonal, and remainder).</p>
+<p>Related tools: <code>diff()</code> (differencing), <code>Box.test()</code> (are the residuals still autocorrelated?), <code>HoltWinters()</code> (exponential smoothing), <code>StructTS()</code> (structural models), and <code>decompose()</code> or <code>stl()</code> (split a series into trend, seasonal and remainder parts).</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -339,21 +332,27 @@ sigma^2 estimated as 0.02875:  log likelihood = 23.22,  aic = -38.44</code></pre
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>The Box-Jenkins rhythm.</strong> Plot the series; check <code>acf</code>/<code>pacf</code>; difference until stationary; fit an <code>arima</code>; check that the <em>residuals</em> look like white noise (<code>acf</code>, <code>Box.test</code>); then forecast. The modern <code>forecast</code> and <code>fable</code> packages automate much of this (<code>auto.arima</code>).</p>
+<p><strong>A standard workflow (Box–Jenkins).</strong> Plot the series. Difference it until the trend is gone. Use <code>acf()</code> and <code>pacf()</code> to choose the orders, then fit <code>arima()</code>. Check that the residuals look like white noise (<code>acf()</code>, <code>Box.test()</code>) before you forecast. The <code>forecast</code> and <code>fable</code> packages automate much of this, for example with <code>auto.arima()</code>.</p>
 </div>
 </div>
 </div>
 </section>
-<section id="additional-topics" class="slide level2">
-<h2>Additional Topics</h2>
-<p>The book closes by pointing onward: time series feed into broader analyses — regression with lagged predictors, volatility models (GARCH, package <code>tseries</code>), and multivariate series (VAR). The <code>ts</code> class (Chapter 7) is the common substrate; specialized classes like <code>zoo</code> and <code>xts</code> handle irregular spacing and richer date indexing.</p>
+<section id="where-to-go-next" class="slide level2">
+<h2>Where to Go Next</h2>
+<p>Time-series methods connect to several other topics:</p>
+<ul>
+<li>regression with lagged predictors, where past values of one series help predict another;</li>
+<li>volatility models such as GARCH for financial returns (packages <code>tseries</code> and <code>rugarch</code>);</li>
+<li>vector autoregressions (VAR, package <code>vars</code>) for several series that affect each other.</li>
+</ul>
+<p>The <code>ts</code> class from Chapter 7 assumes equally spaced observations. The <code>zoo</code> and <code>xts</code> packages handle irregular dates and daily or intraday data.</p>
 </section>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 23 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

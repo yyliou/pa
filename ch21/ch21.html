@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-07-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-07-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="predicting-categories" class="title-slide slide level1 center">
@@ -220,8 +220,9 @@ Yu-You Liou (NTU)
 </section>
 <section id="regressions-categorical-cousin" class="slide level2">
 <h2>Regression’s Categorical Cousin</h2>
-<p>A <strong>classification model</strong> predicts a <em>categorical</em> response — spam or not, disease or healthy, which of several classes. The toolkit parallels Chapter 20, but the response is a factor. The chapter’s running example is <strong>Spambase</strong>: 4,601 emails with 57 numeric features, each labeled spam or not.</p>
-<p>We move from linear methods (logistic regression, discriminant analysis) to trees and ensembles (bagging, boosting, random forests) to neural networks and SVMs.</p>
+<p>A <strong>classification model</strong> predicts a <strong>categorical</strong> response: whether a customer will churn, whether a loan will default, which product a shopper will choose. The workflow is the same as in Chapter 20, but the response is a factor.</p>
+<p>Running example: the <code>Pima.tr</code> and <code>Pima.te</code> data from the MASS package. They describe women of Pima heritage in Arizona, with seven health measurements (<code>npreg</code> pregnancies, <code>glu</code> glucose, <code>bp</code> blood pressure, <code>skin</code> skinfold, <code>bmi</code>, <code>ped</code> diabetes pedigree, <code>age</code>) and whether they have diabetes (<code>type</code>: Yes or No). We fit models on the 200 women in <code>Pima.tr</code> and test them on the 332 in <code>Pima.te</code>.</p>
+<p>The chapter moves from linear methods (logistic regression, discriminant analysis) to trees and ensembles, and then to neural networks, support vector machines and nearest neighbors.</p>
 </section></section>
 <section>
 <section id="linear-classification-models" class="title-slide slide level1 center">
@@ -230,41 +231,59 @@ Yu-You Liou (NTU)
 </section>
 <section id="logistic-regression" class="slide level2">
 <h2>Logistic Regression</h2>
-<p>The workhorse for a <strong>binary</strong> response: a <code>glm</code> with <code>family=binomial</code>, modeling the log-odds of the outcome:</p>
+<p>For a <strong>binary</strong> response, the standard model is a <code>glm()</code> with <code>family = binomial</code>. It models the log-odds of “Yes” as a linear function of the predictors:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>spam.model <span class="ot">&lt;-</span> <span class="fu">glm</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase, <span class="at">family=</span><span class="fu">binomial</span>(<span class="at">link=</span><span class="st">"logit"</span>))</span>
-<span id="cb1-2"><a href=""></a><span class="fu">summary</span>(spam.model)</span>
-<span id="cb1-3"><a href=""></a><span class="fu">predict</span>(spam.model, newdata, <span class="at">type=</span><span class="st">"response"</span>)   <span class="co"># predicted probabilities</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
+<span id="cb1-2"><a href=""></a>fit_glm <span class="ot">&lt;-</span> <span class="fu">glm</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr, <span class="at">family =</span> binomial)</span>
+<span id="cb1-3"><a href=""></a><span class="fu">round</span>(<span class="fu">coef</span>(<span class="fu">summary</span>(fit_glm)), <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>            Estimate Std. Error z value Pr(&gt;|z|)
+(Intercept)   -9.773      1.770  -5.520    0.000
+npreg          0.103      0.065   1.595    0.111
+glu            0.032      0.007   4.732    0.000
+bp            -0.005      0.019  -0.257    0.797
+skin          -0.002      0.022  -0.085    0.932
+bmi            0.084      0.043   1.953    0.051
+ped            1.820      0.666   2.735    0.006
+age            0.041      0.022   1.864    0.062</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>prob <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_glm, <span class="at">newdata =</span> Pima.te, <span class="at">type =</span> <span class="st">"response"</span>)  <span class="co"># probabilities</span></span>
+<span id="cb3-2"><a href=""></a>pred <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(prob <span class="sc">&gt;</span> <span class="fl">0.5</span>, <span class="st">"Yes"</span>, <span class="st">"No"</span>)                          <span class="co"># class labels</span></span>
+<span id="cb3-3"><a href=""></a><span class="fu">table</span>(<span class="at">predicted =</span> pred, <span class="at">actual =</span> Pima.te<span class="sc">$</span>type)                   <span class="co"># confusion matrix</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         actual
+predicted  No Yes
+      No  200  43
+      Yes  23  66</code></pre>
+</div>
 </div>
 <ul>
-<li><code>summary</code> reports coefficients, z-values, p-values, plus <strong>null and residual deviance</strong> and <strong>AIC</strong> (not R²).</li>
-<li><code>type="response"</code> returns probabilities; threshold them (e.g., at 0.5) to get class labels.</li>
-<li>“Number of Fisher Scoring iterations” reports how quickly the IRLS fit converged.</li>
-<li>Multi-class extension: <code>nnet::multinom</code> (multinomial log-linear model), or ordered outcomes via <code>MASS::polr</code>.</li>
+<li>Glucose (<code>glu</code>) and the pedigree score (<code>ped</code>) are the strongest predictors.</li>
+<li><code>type = "response"</code> returns probabilities, and a cut-off (here 0.5) turns them into classes. On the test data, 80% of the women are classified correctly (266 of 332).</li>
+<li><code>summary()</code> reports the null and residual <strong>deviance</strong> and the <strong>AIC</strong> instead of R².</li>
+<li>More than two classes: <code>nnet::multinom()</code>. Ordered classes: <code>MASS::polr()</code>.</li>
 </ul>
 </section>
 <section id="linear-and-flexible-discriminant-analysis" class="slide level2">
 <h2>Linear and Flexible Discriminant Analysis</h2>
-<p>Discriminant analysis finds the (linear) combinations of predictors that best <em>separate</em> the classes — <code>MASS::lda</code> (and <code>qda</code> for quadratic boundaries):</p>
+<p><strong>Linear discriminant analysis (LDA)</strong> looks for weighted sums of the predictors along which the classes lie as far apart as possible. <code>MASS::lda()</code> fits it, and <code>qda()</code> allows curved (quadratic) boundaries:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
-<span id="cb2-2"><a href=""></a>iris.lda <span class="ot">&lt;-</span> <span class="fu">lda</span>(Species <span class="sc">~</span> ., <span class="at">data=</span>iris)</span>
-<span id="cb2-3"><a href=""></a><span class="fu">predict</span>(iris.lda, iris)<span class="sc">$</span>class          <span class="co"># predicted classes</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>fit_lda <span class="ot">&lt;-</span> <span class="fu">lda</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr)</span>
+<span id="cb5-2"><a href=""></a>pred_lda <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_lda, Pima.te)<span class="sc">$</span>class</span>
+<span id="cb5-3"><a href=""></a><span class="fu">mean</span>(pred_lda <span class="sc">==</span> Pima.te<span class="sc">$</span>type)          <span class="co"># share classified correctly</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.7981928</code></pre>
 </div>
-<p>Richer variants in package <code>mda</code>:</p>
-<ul>
-<li><strong><code>fda</code></strong> — <em>flexible</em> discriminant analysis (nonlinear boundaries via regression);</li>
-<li><strong><code>mda</code></strong> — <em>mixture</em> discriminant analysis (each class a mixture of Gaussians).</li>
-</ul>
-<p>LDA assumes equal class covariances and roughly normal predictors; QDA relaxes the equal-covariance assumption.</p>
+</div>
+<p>LDA assumes roughly normal predictors with the same covariance in every class. QDA drops the equal-covariance assumption. The <code>mda</code> package adds flexible (<code>fda()</code>) and mixture (<code>mda()</code>) discriminant analysis for more complex boundaries.</p>
 </section>
 <section id="log-linear-models" class="slide level2">
 <h2>Log-Linear Models</h2>
 <p>For counts in a contingency table, <strong>log-linear models</strong> test associations among categorical variables — <code>stats::loglin(table, margin, ...)</code> (and the friendlier formula interface <code>MASS::loglm</code>):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
-<span id="cb3-2"><a href=""></a><span class="fu">loglm</span>(<span class="sc">~</span> Sex <span class="sc">+</span> Class <span class="sc">+</span> Survived, <span class="at">data=</span>Titanic)   <span class="co"># mutual independence</span></span>
-<span id="cb3-3"><a href=""></a><span class="fu">loglm</span>(<span class="sc">~</span> Sex<span class="sc">*</span>Class <span class="sc">+</span> Survived, <span class="at">data=</span>Titanic)     <span class="co"># Sex,Class associated</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
+<span id="cb7-2"><a href=""></a><span class="fu">loglm</span>(<span class="sc">~</span> Sex <span class="sc">+</span> Class <span class="sc">+</span> Survived, <span class="at">data=</span>Titanic)   <span class="co"># mutual independence</span></span>
+<span id="cb7-3"><a href=""></a><span class="fu">loglm</span>(<span class="sc">~</span> Sex<span class="sc">*</span>Class <span class="sc">+</span> Survived, <span class="at">data=</span>Titanic)     <span class="co"># Sex,Class associated</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Arguments to <code>loglin</code>: the table, a list of margin vectors to fit, an optional starting estimate, and <code>maxit</code> (iteration cap for the IPF algorithm).</p>
 </section></section>
@@ -275,43 +294,46 @@ Yu-You Liou (NTU)
 </section>
 <section id="classification-trees-rpart" class="slide level2">
 <h2>Classification Trees: rpart</h2>
-<p><code>rpart</code> builds a tree by <strong>recursive partitioning</strong> — repeatedly splitting on the feature that best separates classes:</p>
+<p><code>rpart()</code> grows a <strong>tree</strong> by <strong>recursive partitioning</strong>. It splits the data again and again on the variable and cut point that best separate the classes:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">library</span>(rpart)</span>
-<span id="cb4-2"><a href=""></a>spam.tree <span class="ot">&lt;-</span> <span class="fu">rpart</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase)</span>
-<span id="cb4-3"><a href=""></a>spam.tree                                  <span class="co"># text description of the splits</span></span>
-<span id="cb4-4"><a href=""></a><span class="fu">printcp</span>(spam.tree)                         <span class="co"># CP table: complexity vs. error</span></span>
-<span id="cb4-5"><a href=""></a><span class="fu">plot</span>(spam.tree); <span class="fu">text</span>(spam.tree)           <span class="co"># draw it</span></span>
-<span id="cb4-6"><a href=""></a>spam.tree.pruned <span class="ot">&lt;-</span> <span class="fu">prune</span>(spam.tree, <span class="at">cp=</span><span class="fl">0.01</span>)   <span class="co"># prune to avoid overfitting</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">library</span>(rpart)</span>
+<span id="cb8-2"><a href=""></a>fit_tree <span class="ot">&lt;-</span> <span class="fu">rpart</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr)</span>
+<span id="cb8-3"><a href=""></a><span class="fu">plot</span>(fit_tree, <span class="at">margin =</span> <span class="fl">0.1</span>); <span class="fu">text</span>(fit_tree, <span class="at">cex =</span> <span class="fl">0.7</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">mean</span>(<span class="fu">predict</span>(fit_tree, Pima.te, <span class="at">type =</span> <span class="st">"class"</span>) <span class="sc">==</span> Pima.te<span class="sc">$</span>type)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.7319277</code></pre>
 </div>
-<p>The <code>printcp</code>/<code>plotcp</code> output (CP, nsplit, rel error, xerror) guides <strong>pruning</strong>: pick the complexity parameter that minimizes cross-validated error.</p>
+</div>
+<img data-src="ch21_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>A tree is easy to read: follow the splits from the top to a leaf. Large trees <strong>overfit</strong> the training data. <code>printcp(fit_tree)</code> lists the cross-validated error (<code>xerror</code>) for each tree size, and <code>prune(fit_tree, cp = ...)</code> cuts the tree back to the size with the lowest error.</p>
 </section>
 <section id="bagging-and-boosting" class="slide level2">
 <h2>Bagging and Boosting</h2>
-<p>Single trees are unstable; <strong>ensembles</strong> of trees are far more accurate:</p>
+<p>A single tree changes a lot when the data change slightly. <strong>Ensembles</strong> of many trees are more stable and usually more accurate:</p>
 <ul>
-<li><strong>Bagging</strong> (bootstrap aggregating) — <code>ipred::bagging</code> or <code>adabag::bagging</code>: fit many trees to bootstrap samples, average/vote. Reduces variance.</li>
-<li><strong>Boosting</strong> — <code>ada::ada</code> or <code>adabag::boosting</code> (AdaBoost), <code>gbm::gbm</code> (gradient boosting): fit trees <em>sequentially</em>, each focusing on the previous one’s errors. Reduces bias and variance.</li>
+<li><strong>Bagging</strong> (bootstrap aggregating), <code>ipred::bagging()</code> or <code>adabag::bagging()</code>: fit many trees on bootstrap samples and let them vote. This mainly reduces variance.</li>
+<li><strong>Boosting</strong>, <code>adabag::boosting()</code> and <code>ada::ada()</code> (AdaBoost) or <code>gbm::gbm()</code> (gradient boosting): fit trees <strong>one after another</strong>, each concentrating on the cases the previous ones got wrong.</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">library</span>(adabag)</span>
-<span id="cb5-2"><a href=""></a>spam.bag  <span class="ot">&lt;-</span> <span class="fu">bagging</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase)</span>
-<span id="cb5-3"><a href=""></a>spam.boost <span class="ot">&lt;-</span> <span class="fu">boosting</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase)</span>
-<span id="cb5-4"><a href=""></a><span class="fu">predict</span>(spam.boost, newdata)<span class="sc">$</span>class</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">library</span>(adabag)</span>
+<span id="cb11-2"><a href=""></a>fit_bag   <span class="ot">&lt;-</span> <span class="fu">bagging</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr)</span>
+<span id="cb11-3"><a href=""></a>fit_boost <span class="ot">&lt;-</span> <span class="fu">boosting</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr)</span>
+<span id="cb11-4"><a href=""></a><span class="fu">predict</span>(fit_boost, <span class="at">newdata =</span> Pima.te)<span class="sc">$</span>class</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>These are embarrassingly parallel — each tree fits independently (Chapter 26).</p>
+<p>The trees of a bagged ensemble are independent of each other, so they can be fitted in parallel (Chapter 26).</p>
 </section>
 <section id="random-forests" class="slide level2">
 <h2>Random Forests</h2>
-<p><code>randomForest</code> bags trees <em>and</em> randomizes the features considered at each split, decorrelating them — usually the strongest off-the-shelf classifier:</p>
+<p><code>randomForest()</code> combines bagging with a second source of randomness. At each split, only a random subset of the predictors may be used, which makes the trees less similar to each other:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">library</span>(randomForest)</span>
-<span id="cb6-2"><a href=""></a>spam.rf <span class="ot">&lt;-</span> <span class="fu">randomForest</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase, <span class="at">ntree=</span><span class="dv">500</span>)</span>
-<span id="cb6-3"><a href=""></a>spam.rf                                <span class="co"># OOB error estimate + confusion matrix</span></span>
-<span id="cb6-4"><a href=""></a><span class="fu">importance</span>(spam.rf)                    <span class="co"># variable importance</span></span>
-<span id="cb6-5"><a href=""></a><span class="fu">predict</span>(spam.rf, newdata)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">library</span>(randomForest)</span>
+<span id="cb12-2"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb12-3"><a href=""></a>fit_rf <span class="ot">&lt;-</span> <span class="fu">randomForest</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr, <span class="at">ntree =</span> <span class="dv">500</span>)</span>
+<span id="cb12-4"><a href=""></a>fit_rf                       <span class="co"># out-of-bag (OOB) error and confusion matrix</span></span>
+<span id="cb12-5"><a href=""></a><span class="fu">importance</span>(fit_rf)           <span class="co"># how much each predictor contributes</span></span>
+<span id="cb12-6"><a href=""></a><span class="fu">predict</span>(fit_rf, <span class="at">newdata =</span> Pima.te)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Key knobs: <code>ntree</code> (number of trees), <code>mtry</code> (features tried per split). The <strong>out-of-bag (OOB)</strong> error is a free, honest accuracy estimate — no separate test set needed.</p>
+<p>The main settings are <code>ntree</code> (number of trees) and <code>mtry</code> (number of predictors tried at each split). Each tree leaves out about a third of the data, and predicting those left-out cases gives the <strong>out-of-bag (OOB)</strong> error, an honest accuracy estimate that needs no separate test set.</p>
 </section></section>
 <section>
 <section id="neural-networks-and-svms" class="title-slide slide level1 center">
@@ -320,29 +342,38 @@ Yu-You Liou (NTU)
 </section>
 <section id="neural-networks" class="slide level2">
 <h2>Neural Networks</h2>
-<p><code>nnet::nnet</code> fits a single-hidden-layer feed-forward network:</p>
+<p><code>nnet::nnet()</code> fits a feed-forward neural network with one hidden layer:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">library</span>(nnet)</span>
-<span id="cb7-2"><a href=""></a>spam.nn <span class="ot">&lt;-</span> <span class="fu">nnet</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase, <span class="at">size=</span><span class="dv">10</span>, <span class="at">decay=</span><span class="fl">0.01</span>, <span class="at">maxit=</span><span class="dv">200</span>)</span>
-<span id="cb7-3"><a href=""></a><span class="fu">predict</span>(spam.nn, newdata, <span class="at">type=</span><span class="st">"class"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">library</span>(nnet)</span>
+<span id="cb13-2"><a href=""></a>fit_nn <span class="ot">&lt;-</span> <span class="fu">nnet</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr, <span class="at">size =</span> <span class="dv">5</span>, <span class="at">decay =</span> <span class="fl">0.01</span>, <span class="at">maxit =</span> <span class="dv">500</span>)</span>
+<span id="cb13-3"><a href=""></a><span class="fu">predict</span>(fit_nn, <span class="at">newdata =</span> Pima.te, <span class="at">type =</span> <span class="st">"class"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>size</code> sets the hidden units, <code>decay</code> is weight regularization (curbing overfitting), <code>maxit</code> caps iterations. (Modern deep learning lives in <code>keras</code>/<code>torch</code>, but the idea is the same, scaled up.)</p>
+<p><code>size</code> is the number of hidden units, <code>decay</code> penalizes large weights to reduce overfitting, and <code>maxit</code> limits the number of iterations. Scale the predictors first (for example with <code>scale()</code>), because the network trains poorly when predictors have very different ranges. Deep learning with many layers uses packages such as <code>torch</code> and <code>keras</code>.</p>
 </section>
 <section id="support-vector-machines" class="slide level2">
 <h2>Support Vector Machines</h2>
-<p><code>e1071::svm</code> finds the maximum-margin boundary, kernelized for nonlinearity:</p>
+<p><code>e1071::svm()</code> looks for the boundary with the widest margin between the classes. <strong>Kernels</strong> allow curved boundaries:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">library</span>(e1071)</span>
-<span id="cb8-2"><a href=""></a>spam.svm <span class="ot">&lt;-</span> <span class="fu">svm</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase,</span>
-<span id="cb8-3"><a href=""></a>                <span class="at">type=</span><span class="st">"C-classification"</span>, <span class="at">kernel=</span><span class="st">"radial"</span>)</span>
-<span id="cb8-4"><a href=""></a><span class="fu">predict</span>(spam.svm, newdata)</span>
-<span id="cb8-5"><a href=""></a><span class="fu">naiveBayes</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase)   <span class="co"># also in e1071: naive Bayes</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">library</span>(e1071)</span>
+<span id="cb14-2"><a href=""></a>fit_svm <span class="ot">&lt;-</span> <span class="fu">svm</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr, <span class="at">kernel =</span> <span class="st">"radial"</span>)</span>
+<span id="cb14-3"><a href=""></a><span class="fu">predict</span>(fit_svm, <span class="at">newdata =</span> Pima.te)</span>
+<span id="cb14-4"><a href=""></a><span class="fu">naiveBayes</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr)     <span class="co"># also in e1071: naive Bayes</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>type="C-classification"</code> is the standard classifier; <code>kernel</code> may be <code>"linear"</code>, <code>"polynomial"</code>, <code>"radial"</code> (RBF), or <code>"sigmoid"</code>. Tune cost and kernel parameters with <code>tune</code>. The same package’s <code>naiveBayes</code> gives a fast probabilistic baseline.</p>
+<p>With a factor response, <code>svm()</code> performs classification. <code>kernel</code> can be <code>"linear"</code>, <code>"polynomial"</code>, <code>"radial"</code> or <code>"sigmoid"</code>, and <code>tune()</code> searches for good values of <code>cost</code> and <code>gamma</code>. <code>naiveBayes()</code> from the same package is a fast probabilistic baseline.</p>
 </section>
 <section id="k-nearest-neighbors-and-choosing-a-model" class="slide level2">
 <h2>k-Nearest Neighbors, and Choosing a Model</h2>
-<p>The simplest classifier of all — <code>class::knn(train, test, cl, k)</code> — labels each point by majority vote of its <code>k</code> nearest neighbors; no model is “fit” at all.</p>
+<p>The simplest classifier, <code>class::knn(train, test, cl, k)</code>, labels each new case by a majority vote of its <code>k</code> nearest training cases. Nothing is fitted in advance. Scale the predictors so that distances are comparable:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">library</span>(class)</span>
+<span id="cb15-2"><a href=""></a>train_x <span class="ot">&lt;-</span> <span class="fu">scale</span>(Pima.tr[, <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>])</span>
+<span id="cb15-3"><a href=""></a>test_x  <span class="ot">&lt;-</span> <span class="fu">scale</span>(Pima.te[, <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>], <span class="at">center =</span> <span class="fu">attr</span>(train_x, <span class="st">"scaled:center"</span>),</span>
+<span id="cb15-4"><a href=""></a>                 <span class="at">scale =</span> <span class="fu">attr</span>(train_x, <span class="st">"scaled:scale"</span>))</span>
+<span id="cb15-5"><a href=""></a><span class="fu">mean</span>(<span class="fu">knn</span>(train_x, test_x, <span class="at">cl =</span> Pima.tr<span class="sc">$</span>type, <span class="at">k =</span> <span class="dv">15</span>) <span class="sc">==</span> Pima.te<span class="sc">$</span>type)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.7710843</code></pre>
+</div>
+</div>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -352,7 +383,7 @@ Yu-You Liou (NTU)
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>No universal best.</strong> Logistic regression is interpretable; LDA needs few assumptions checked; trees are readable; <strong>random forests and boosting usually win on raw accuracy</strong>; SVMs shine in high dimensions; kNN is a quick baseline. Compare honestly with a held-out test set or cross-validation, and judge with a <strong>confusion matrix</strong>, not just overall accuracy.</p>
+<p><strong>No method always wins.</strong> On these 200 training cases, logistic regression and LDA (80% correct) beat the tree (73%) and kNN (77%). Ensembles such as random forests often win on larger data sets. Always compare models on data they were <strong>not</strong> trained on (a test set or cross-validation), and look at the confusion matrix, not only overall accuracy. Here, missing a diabetic patient is worse than a false alarm.</p>
 </div>
 </div>
 </div>
@@ -360,9 +391,9 @@ Yu-You Liou (NTU)
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 21 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-07-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-07-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="r-for-bioinformatics" class="title-slide slide level1 center">
@@ -220,7 +220,7 @@ Yu-You Liou (NTU)
 </section>
 <section id="what-bioconductor-is" class="slide level2">
 <h2>What Bioconductor Is</h2>
-<p>Most of this book is field-agnostic; this chapter is the exception, focused on <strong>bioinformatics</strong>. <strong>Bioconductor</strong> is an open-source project of R packages for analyzing high-throughput genomic data — microarrays, next-generation sequencing, and more. It has its own release cycle, its own repository (separate from CRAN), and shared data structures that let its hundreds of packages interoperate.</p>
+<p>This chapter turns to one application field, <strong>bioinformatics</strong>. <strong>Bioconductor</strong> (bioconductor.org) is an open-source collection of R packages for analyzing genomic data, such as gene-expression microarrays and DNA or RNA sequencing. It has its own package repository, separate from CRAN, and releases twice a year, each release matched to one R version. Its packages share common data classes, so the output of one package can be passed directly to another.</p>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -230,10 +230,10 @@ Yu-You Liou (NTU)
 <p><strong>Note</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Installation differs from CRAN.</strong> Bioconductor packages install through its own installer — historically <code>biocLite</code>, today <code>BiocManager</code>:</p>
+<p><strong>Installation differs from CRAN.</strong> Bioconductor packages are installed with the <code>BiocManager</code> package, which picks the versions that match your R:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">install.packages</span>(<span class="st">"BiocManager"</span>)</span>
-<span id="cb1-2"><a href=""></a>BiocManager<span class="sc">::</span><span class="fu">install</span>(<span class="fu">c</span>(<span class="st">"affy"</span>, <span class="st">"GEOquery"</span>, <span class="st">"limma"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-2"><a href=""></a>BiocManager<span class="sc">::</span><span class="fu">install</span>(<span class="fu">c</span>(<span class="st">"affy"</span>, <span class="st">"affydata"</span>, <span class="st">"GEOquery"</span>, <span class="st">"limma"</span>, <span class="st">"ALL"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -246,39 +246,37 @@ Yu-You Liou (NTU)
 </section>
 <section id="loading-raw-expression-data" class="slide level2">
 <h2>Loading Raw Expression Data</h2>
-<p>The example analyzes a breast-cancer microarray study (GEO accession GSE2034, Affymetrix HG-U133A platform). Raw Affymetrix data lives in <strong><code>.CEL</code></strong> files, read in a batch with <code>ReadAffy</code> from the <code>affy</code> package:</p>
+<p>An Affymetrix microarray measures the activity of thousands of genes in one sample. The raw measurements of each array are stored in a <strong><code>.CEL</code> file</strong>, and <code>ReadAffy()</code> from the <code>affy</code> package reads all CEL files in a folder at once. To practice without downloading, the <code>affydata</code> package includes <code>Dilution</code>, raw data from four arrays:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">library</span>(affy)</span>
-<span id="cb2-2"><a href=""></a>GSE2034 <span class="ot">&lt;-</span> <span class="fu">ReadAffy</span>()                          <span class="co"># reads all .CEL in the working dir</span></span>
-<span id="cb2-3"><a href=""></a><span class="co"># or name them explicitly:</span></span>
-<span id="cb2-4"><a href=""></a>GSE2034.smpl <span class="ot">&lt;-</span> <span class="fu">ReadAffy</span>(<span class="at">filenames=</span><span class="fu">paste0</span>(<span class="st">"GSM"</span>, <span class="dv">36777</span><span class="sc">:</span><span class="dv">36800</span>, <span class="st">".CEL"</span>))</span>
-<span id="cb2-5"><a href=""></a>GSE2034                                         <span class="co"># an AffyBatch object</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-2"><a href=""></a><span class="fu">library</span>(affydata)</span>
+<span id="cb2-3"><a href=""></a><span class="fu">data</span>(Dilution)                              <span class="co"># 4 arrays, already read in</span></span>
+<span id="cb2-4"><a href=""></a>Dilution                                    <span class="co"># an AffyBatch object</span></span>
+<span id="cb2-5"><a href=""></a>raw <span class="ot">&lt;-</span> <span class="fu">ReadAffy</span>(<span class="at">celfile.path =</span> <span class="st">"cel_files"</span>) <span class="co"># your own CEL files</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>ReadAffy</code> returns an <strong><code>AffyBatch</code></strong> — unprocessed probe-level intensities plus the chip-definition (<code>cdf</code>) that maps probes to the 22,283 probe sets on HG-U133A.</p>
+<p>The result is an <strong><code>AffyBatch</code></strong>: raw intensities for every probe on every array. A chip description file (CDF) records which probes belong to which <strong>probe set</strong>. A probe set measures one transcript.</p>
 </section>
 <section id="from-raw-data-to-expression" class="slide level2">
 <h2>From Raw Data to Expression</h2>
-<p>Raw intensities must be <strong>quality-checked, background-corrected, normalized, summarized by probe set, and log-transformed</strong> before analysis:</p>
+<p>Raw intensities are not yet comparable across arrays. They must be <strong>checked for quality, background-corrected, normalized, summarized for each probe set, and log-transformed</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">library</span>(simpleaffy)</span>
-<span id="cb3-2"><a href=""></a><span class="fu">qc</span>(GSE2034)                          <span class="co"># quality-control report</span></span>
-<span id="cb3-3"><a href=""></a></span>
-<span id="cb3-4"><a href=""></a><span class="co"># normalize + summarize in one step (several methods available):</span></span>
-<span id="cb3-5"><a href=""></a>eset <span class="ot">&lt;-</span> <span class="fu">rma</span>(GSE2034)                 <span class="co"># robust multi-array average -&gt; ExpressionSet</span></span>
-<span id="cb3-6"><a href=""></a><span class="co"># or: vsnrma(GSE2034), expresso(GSE2034, ...)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">boxplot</span>(Dilution)      <span class="co"># intensity distributions should look similar</span></span>
+<span id="cb3-2"><a href=""></a><span class="fu">hist</span>(Dilution)         <span class="co"># density curves, one per array</span></span>
+<span id="cb3-3"><a href=""></a>eset <span class="ot">&lt;-</span> <span class="fu">rma</span>(Dilution)  <span class="co"># background, normalization, summary, log2: one call</span></span>
+<span id="cb3-4"><a href=""></a>eset                   <span class="co"># an ExpressionSet</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>rma</code> (and relatives <code>vsnrma</code>, <code>expresso</code>) collapse the AffyBatch into an <strong><code>ExpressionSet</code></strong> — the central Bioconductor container.</p>
+<p><code>rma()</code> (robust multi-array average) is the most widely used one-step method. <code>expresso()</code> lets you choose each step separately, and the <code>arrayQualityMetrics</code> package writes a full quality report. The result is an <strong><code>ExpressionSet</code></strong>, the standard container described in the next section.</p>
 </section>
 <section id="loading-preprocessed-data-from-geo" class="slide level2">
 <h2>Loading Preprocessed Data from GEO</h2>
-<p>Often the processed expression set is already public — <code>GEOquery::getGEO</code> downloads it directly:</p>
+<p>Many studies deposit their processed data in NCBI’s <strong>Gene Expression Omnibus (GEO)</strong>. <code>getGEO()</code> from <code>GEOquery</code> downloads a data series by its accession number. Example: GSE19804 (Lu et al., 2010), lung tumors and paired normal tissue from 60 non-smoking women in Taiwan, measured on the HG-U133 Plus 2.0 array (platform GPL570):</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">library</span>(GEOquery)</span>
-<span id="cb4-2"><a href=""></a>GSE2034.geo <span class="ot">&lt;-</span> <span class="fu">getGEO</span>(<span class="st">"GSE2034"</span>)     <span class="co"># a list of ExpressionSet objects</span></span>
-<span id="cb4-3"><a href=""></a><span class="fu">class</span>(GSE2034.geo[[<span class="dv">1</span>]])</span>
-<span id="cb4-4"><a href=""></a><span class="do">## [1] "ExpressionSet"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a href=""></a>lung_list <span class="ot">&lt;-</span> <span class="fu">getGEO</span>(<span class="st">"GSE19804"</span>)   <span class="co"># a list, one ExpressionSet per platform</span></span>
+<span id="cb4-3"><a href=""></a>lung <span class="ot">&lt;-</span> lung_list[[<span class="dv">1</span>]]</span>
+<span id="cb4-4"><a href=""></a><span class="fu">dim</span>(<span class="fu">exprs</span>(lung))                   <span class="co"># probe sets x samples (120)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>No <code>.CEL</code> files needed — the analysis can start from a single download.</p>
+<p>No CEL files are needed: the analysis can start from the processed values. <code>getGEOSuppFiles()</code> downloads the raw CEL files if you want to preprocess them yourself.</p>
 </section></section>
 <section>
 <section id="the-expressionset" class="title-slide slide level1 center">
@@ -287,7 +285,7 @@ Yu-You Liou (NTU)
 </section>
 <section id="anatomy-of-the-central-data-structure" class="slide level2">
 <h2>Anatomy of the Central Data Structure</h2>
-<p>An <strong><code>ExpressionSet</code></strong> bundles everything one experiment needs, with accessor functions:</p>
+<p>An <strong><code>ExpressionSet</code></strong> keeps all parts of one experiment together, each with its own accessor function:</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 33%">
@@ -305,57 +303,62 @@ Yu-You Liou (NTU)
 <tr class="odd">
 <td>Expression matrix</td>
 <td><code>exprs()</code></td>
-<td>genes (rows) × samples (columns)</td>
+<td>probe sets (rows) × samples (columns)</td>
 </tr>
 <tr class="even">
 <td>Phenotype data</td>
 <td><code>pData()</code> / <code>phenoData()</code></td>
-<td>per-<em>sample</em> metadata (treatment, outcome…)</td>
+<td>one row per <em>sample</em>: treatment, outcome, …</td>
 </tr>
 <tr class="odd">
 <td>Feature data</td>
 <td><code>fData()</code> / <code>featureData()</code></td>
-<td>per-<em>gene</em> annotation</td>
+<td>one row per <em>probe set</em>: gene annotation</td>
 </tr>
 <tr class="even">
 <td>Experiment info</td>
 <td><code>experimentData()</code></td>
-<td>study-level description</td>
+<td>description of the study</td>
 </tr>
 <tr class="odd">
 <td>Annotation</td>
 <td><code>annotation()</code></td>
-<td>the platform, e.g.&nbsp;<code>"GPL96"</code></td>
+<td>the array type, e.g.&nbsp;<code>"hgu95av2"</code></td>
 </tr>
 </tbody>
 </table>
+<p>Example: the <code>ALL</code> data package, a leukemia study with 128 patients:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">dim</span>(<span class="fu">exprs</span>(eset))            <span class="co"># genes x samples</span></span>
-<span id="cb5-2"><a href=""></a><span class="fu">head</span>(<span class="fu">pData</span>(eset))           <span class="co"># sample metadata</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">library</span>(ALL); <span class="fu">data</span>(ALL)</span>
+<span id="cb5-2"><a href=""></a><span class="fu">dim</span>(<span class="fu">exprs</span>(ALL))                                  <span class="co"># 12,625 probe sets x 128 patients</span></span>
+<span id="cb5-3"><a href=""></a><span class="fu">head</span>(<span class="fu">pData</span>(ALL)[, <span class="fu">c</span>(<span class="st">"sex"</span>, <span class="st">"age"</span>, <span class="st">"BT"</span>, <span class="st">"mol.biol"</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="matching-phenotype-data" class="slide level2">
 <h2>Matching Phenotype Data</h2>
-<p>Real studies need clinical/phenotype data joined to the expression matrix. Replace or merge the <code>pData</code>:</p>
+<p>Clinical information often comes in a separate file. Before you attach it to an <code>ExpressionSet</code>, put its rows in the <strong>same order as the samples</strong> in the expression matrix. Match by sample ID, never by position:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="co"># build phenotype data and attach it</span></span>
-<span id="cb6-2"><a href=""></a><span class="fu">pData</span>(eset) <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"AnnotatedDataFrame"</span>, <span class="at">data=</span>clinical.df)</span>
-<span id="cb6-3"><a href=""></a><span class="co"># or merge GEO phenotype with your own:</span></span>
-<span id="cb6-4"><a href=""></a>merged <span class="ot">&lt;-</span> <span class="fu">merge</span>(<span class="fu">pData</span>(GSE2034.geo[[<span class="dv">1</span>]]), my.clinical, <span class="at">by=</span><span class="st">"sample"</span>)</span>
-<span id="cb6-5"><a href=""></a><span class="fu">pData</span>(GSE2034.geo[[<span class="dv">1</span>]]) <span class="ot">&lt;-</span> merged</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>clinical <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"clinical.csv"</span>)         <span class="co"># one row per sample, column sample_id</span></span>
+<span id="cb6-2"><a href=""></a>clinical <span class="ot">&lt;-</span> clinical[<span class="fu">match</span>(<span class="fu">sampleNames</span>(eset), clinical<span class="sc">$</span>sample_id), ]</span>
+<span id="cb6-3"><a href=""></a><span class="fu">stopifnot</span>(<span class="fu">identical</span>(clinical<span class="sc">$</span>sample_id, <span class="fu">sampleNames</span>(eset)))   <span class="co"># check the order</span></span>
+<span id="cb6-4"><a href=""></a><span class="fu">rownames</span>(clinical) <span class="ot">&lt;-</span> clinical<span class="sc">$</span>sample_id</span>
+<span id="cb6-5"><a href=""></a><span class="fu">pData</span>(eset) <span class="ot">&lt;-</span> clinical</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Aligning samples between the two sources is the fiddly part — the book spends real effort getting the row order to match.</p>
+<p><code>match()</code> reorders the clinical table to follow <code>sampleNames(eset)</code>. <code>stopifnot()</code> stops with an error if any sample is missing or out of order. A silent mismatch here would attach the wrong outcome to every array.</p>
 </section>
 <section id="downstream-differential-expression" class="slide level2">
 <h2>Downstream: Differential Expression</h2>
-<p>Once you have an <code>ExpressionSet</code> with matched phenotypes, the standard next step is finding <strong>differentially expressed genes</strong> — package <code>limma</code> (linear models for microarrays):</p>
+<p>With expression values and phenotype data in one object, a common next step is to find <strong>differentially expressed genes</strong>, genes whose expression differs between groups. The <code>limma</code> package fits one linear model per probe set:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">library</span>(limma)</span>
-<span id="cb7-2"><a href=""></a>design <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> <span class="fu">pData</span>(eset)<span class="sc">$</span>outcome)</span>
-<span id="cb7-3"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">lmFit</span>(eset, design)           <span class="co"># fit a linear model per gene</span></span>
-<span id="cb7-4"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">eBayes</span>(fit)                   <span class="co"># empirical-Bayes moderation</span></span>
-<span id="cb7-5"><a href=""></a><span class="fu">topTable</span>(fit, <span class="at">number=</span><span class="dv">20</span>)             <span class="co"># top differentially expressed genes</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-2"><a href=""></a>bcell <span class="ot">&lt;-</span> ALL[, ALL<span class="sc">$</span>BT <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"B"</span>, <span class="st">"B1"</span>, <span class="st">"B2"</span>, <span class="st">"B3"</span>, <span class="st">"B4"</span>) <span class="sc">&amp;</span></span>
+<span id="cb7-3"><a href=""></a>               ALL<span class="sc">$</span>mol.biol <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"BCR/ABL"</span>, <span class="st">"NEG"</span>)]</span>
+<span id="cb7-4"><a href=""></a>group <span class="ot">&lt;-</span> <span class="fu">factor</span>(bcell<span class="sc">$</span>mol.biol, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"NEG"</span>, <span class="st">"BCR/ABL"</span>))</span>
+<span id="cb7-5"><a href=""></a>design <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> group)</span>
+<span id="cb7-6"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">eBayes</span>(<span class="fu">lmFit</span>(bcell, design))   <span class="co"># moderated t-tests, one per probe set</span></span>
+<span id="cb7-7"><a href=""></a><span class="fu">topTable</span>(fit, <span class="at">coef =</span> <span class="dv">2</span>, <span class="at">number =</span> <span class="dv">10</span>)  <span class="co"># 10 genes most different in BCR/ABL patients</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p><code>eBayes()</code> borrows information across thousands of genes to stabilize each gene’s variance, and <code>topTable()</code> reports the adjusted p-values that account for testing so many genes.</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -365,7 +368,7 @@ Yu-You Liou (NTU)
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Why a separate ecosystem?</strong> Genomic data is huge, structured (genes × samples × annotation), and method-rich. Bioconductor’s shared <code>ExpressionSet</code> (and successors like <code>SummarizedExperiment</code>) let dozens of packages — normalization, testing, annotation, visualization — plug together. The R you learned transfers directly; only the data structures and the installer are special.</p>
+<p><strong>Why a separate ecosystem?</strong> Genomic data are large and structured: features × samples plus annotation. Shared containers such as <code>ExpressionSet</code>, and <code>SummarizedExperiment</code> for sequencing counts (used by <code>DESeq2</code> and <code>edgeR</code>), let packages for normalization, testing, annotation and plotting work together. Everything else is the R you already know.</p>
 </div>
 </div>
 </div>
@@ -373,9 +376,9 @@ Yu-You Liou (NTU)
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 25 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

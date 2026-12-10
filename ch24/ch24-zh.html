@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>程式設計與應用</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,16 +211,16 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="讓-r-更快" class="title-slide slide level1 center">
 <h1><strong>讓 R 更快</strong></h1>
 
 </section>
-<section id="先量測再優化" class="slide level2">
-<h2>先量測、再優化</h2>
-<p>黃金法則：<strong>絕不盲目優化</strong>。先找出時間與記憶體實際花在哪，再修<em>那裡</em>。R 兩者都有工具。</p>
+<section id="先測量再最佳化" class="slide level2">
+<h2>先測量，再最佳化</h2>
+<p>大多數程式的執行時間，絕大部分花在一小段程式碼上，而用猜的通常猜錯。所以<strong>先測量</strong>：找出時間和記憶體實際花在哪裡，修正那個部分，程式夠快就停下來。本章介紹 R 的測量工具，以及讓 R 程式變快的主要方法。</p>
 </section></section>
 <section>
 <section id="量測效能" class="title-slide slide level1 center">
@@ -229,46 +229,55 @@
 </section>
 <section id="計時system.time" class="slide level2">
 <h2>計時：system.time</h2>
-<p>最簡單的量測——包住任何運算式：</p>
+<p>把任何運算式包在 <code>system.time()</code> 裡，就能知道它花了多少時間：</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">system.time</span>(<span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fl">1e6</span>) <span class="fu">sqrt</span>(i))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>使用者   系統   流逝 
- 0.008  0.000  0.008 </code></pre>
-</div>
-</div>
-<p>三個數字：<strong>user time</strong>（R 本身做的工）、<strong>system time</strong>（OS 替 R 做的工）、<strong>elapsed time</strong>（牆上時鐘）。<code>gcFirst=TRUE</code>（預設）先做垃圾回收，讀數更乾淨。（嚴謹的微基準請用現代的 <code>microbenchmark</code> 與 <code>bench</code>，會重複並比較。）</p>
-</section>
-<section id="剖析rprof-與-summaryrprof" class="slide level2">
-<h2>剖析：Rprof 與 summaryRprof</h2>
-<p>要看整支程式<em>時間花在哪</em>，就<strong>剖析（profile）</strong>它：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">Rprof</span>(<span class="st">"Rprof.out"</span>, <span class="at">interval =</span> <span class="fl">0.02</span>, <span class="at">memory.profiling =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-2"><a href=""></a><span class="fu">do.stuff</span>()                       <span class="co"># ……你的程式……</span></span>
-<span id="cb3-3"><a href=""></a><span class="fu">Rprof</span>(<span class="cn">NULL</span>)                      <span class="co"># 停止剖析</span></span>
-<span id="cb3-4"><a href=""></a><span class="fu">summaryRprof</span>(<span class="st">"Rprof.out"</span>)        <span class="co"># 哪些函式吃掉時間</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p><code>Rprof</code> 每 <code>interval</code> 秒採樣一次呼叫堆疊、寫進檔案；<code>Rprof(NULL)</code> 停止。<code>summaryRprof</code> 依自身與總時間排名（加 <code>memory=</code> 還能依配置量）。這就是你找出<em>那一行</em>佔掉大半執行時間的方法——往往出人意料。</p>
-</section>
-<section id="監測記憶體" class="slide level2">
-<h2>監測記憶體</h2>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">gc</span>()                             <span class="co"># 垃圾回收「並」回報用量</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>          used (Mb) gc trigger (Mb) limit (Mb) max used (Mb)
-Ncells  622036 33.3    1408715 75.3         NA  1408715 75.3
-Vcells 1152853  8.8    8388608 64.0      24576  2012806 15.4</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">object.size</span>(<span class="st">"Hello world!"</span>)      <span class="co"># 單一物件的約略大小</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>120 bytes</code></pre>
+<pre><code>   user  system elapsed 
+  0.015   0.000   0.015 </code></pre>
 </div>
 </div>
 <ul>
-<li><strong><code>gc()</code></strong> 強制垃圾回收<em>並</em>回報目前記憶體用量。</li>
-<li><strong><code>object.size(x)</code></strong> 估計物件佔用——當一個「小」資料框其實龐大時，價值連城。</li>
-<li><strong><code>memory.profile()</code></strong> 依物件型別拆解用量。（Windows 專用的舊函式 <code>memory.size()</code>／<code>memory.limit()</code> 已於 R 4.2 退役。）</li>
-<li><strong><code>Rprofmem(filename, threshold=)</code></strong> 記錄大配置（R 須以記憶體剖析編譯）。</li>
+<li><strong>elapsed</strong>：實際經過的（時鐘）時間，通常就是你關心的數字；</li>
+<li><strong>user</strong>：執行 R 本身所花的 CPU 時間；</li>
+<li><strong>system</strong>：作業系統替 R 做事所花的 CPU 時間，例如讀檔或配置記憶體。</li>
+</ul>
+<p>R 在等待磁碟或網路時，elapsed 可能大於 user + system；工作分散在多個核心上時，elapsed 則可能比較小。<code>gcFirst = TRUE</code>（預設）會在計時前先釋放沒有用到的記憶體，避免先前的工作干擾結果。很短的計時誤差很大：請重複測量，或使用 <code>bench</code>、<code>microbenchmark</code> 套件，它們會把每個運算式執行許多次。</p>
+</section>
+<section id="剖析rprof-與-summaryrprof" class="slide level2">
+<h2>剖析：Rprof 與 summaryRprof</h2>
+<p>想知道較長的程式把時間花在<strong>哪裡</strong>，就要做<strong>剖析</strong>（profiling）：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">Rprof</span>(<span class="st">"profile.out"</span>, <span class="at">interval =</span> <span class="fl">0.02</span>)   <span class="co"># 開始：每 0.02 秒記錄一次</span></span>
+<span id="cb3-2"><a href=""></a><span class="fu">my_analysis</span>()                           <span class="co"># 想研究的程式碼</span></span>
+<span id="cb3-3"><a href=""></a><span class="fu">Rprof</span>(<span class="cn">NULL</span>)                             <span class="co"># 停止記錄</span></span>
+<span id="cb3-4"><a href=""></a><span class="fu">summaryRprof</span>(<span class="st">"profile.out"</span>)<span class="sc">$</span>by.self     <span class="co"># 每個函式花掉的時間</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>Rprof()</code> 每隔 <code>interval</code> 秒記下當時正在執行哪個函式，並寫入檔案。<code>summaryRprof()</code> 把這些樣本加總：<code>by.self</code> 只算函式本身程式碼的時間，<code>by.total</code> 還包括它所呼叫的函式。從清單最上面的函式開始最佳化。<code>profvis</code> 套件則用互動式圖表呈現同樣的資訊。</p>
+</section>
+<section id="監控記憶體" class="slide level2">
+<h2>監控記憶體</h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">gc</span>()                                             <span class="co"># 釋放沒用到的記憶體並回報用量</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>          used (Mb) gc trigger (Mb) max used (Mb)
+Ncells  583467 31.2    1325138 70.8  1325138 70.8
+Vcells 1082201  8.3    8388608 64.0  1814418 13.9</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">print</span>(<span class="fu">object.size</span>(mtcars), <span class="at">units =</span> <span class="st">"Kb"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>7 Kb</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">print</span>(<span class="fu">object.size</span>(<span class="fu">numeric</span>(<span class="fl">1e6</span>)), <span class="at">units =</span> <span class="st">"Mb"</span>)   <span class="co"># 一百萬個數字</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>7.6 Mb</code></pre>
+</div>
+</div>
+<ul>
+<li><strong><code>gc()</code></strong> 執行垃圾回收（釋放已經沒有任何東西使用的記憶體），並回報使用中的記憶體。R 會自動做這件事，所以很少需要自己呼叫。</li>
+<li><strong><code>object.size(x)</code></strong> 估計一個物件占用的記憶體。每個數字占 8 個位元組，所以一百萬個大約是 7.6 Mb。</li>
+<li><strong><code>memory.profile()</code></strong> 依型別計算物件個數。只能在 Windows 使用的 <code>memory.size()</code> 和 <code>memory.limit()</code> 從 R 4.2 起已經失效。</li>
+<li><strong><code>Rprofmem(filename, threshold)</code></strong> 記錄每一次大於 <code>threshold</code> 位元組的記憶體配置，只在啟用記憶體剖析功能的 R 版本中可用。</li>
 </ul>
 </section></section>
 <section>
@@ -276,73 +285,88 @@ Vcells 1152853  8.8    8388608 64.0      24576  2012806 15.4</code></pre>
 <h1>優化你的程式碼</h1>
 
 </section>
-<section id="善用向量運算" class="slide level2">
-<h2>善用向量運算</h2>
-<p>R 最大的提速槓桿：把<strong>逐元素的迭代程式碼換成整個向量的運算</strong>。第八章的例子加強版——在迴圈中擴張向量 vs.&nbsp;一次處理：</p>
+<section id="使用向量運算" class="slide level2">
+<h2>使用向量運算</h2>
+<p>在 R 中，最大的加速通常來自把逐一處理元素的迴圈，換成<strong>對整個向量的一次運算</strong>。計算 <span class="math inline">\(1^2, 2^2, \dots, n^2\)</span> 的三種寫法：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>slow <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { v <span class="ot">&lt;-</span> <span class="cn">NA</span>; <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) v[i] <span class="ot">&lt;-</span> i<span class="sc">^</span><span class="dv">2</span>; v }</span>
-<span id="cb8-2"><a href=""></a>fast <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { (<span class="dv">1</span><span class="sc">:</span>n)<span class="sc">^</span><span class="dv">2</span> }</span>
-<span id="cb8-3"><a href=""></a><span class="fu">system.time</span>(<span class="fu">slow</span>(<span class="dv">50000</span>))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>grow_c     <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { v <span class="ot">&lt;-</span> <span class="fu">c</span>();        <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) v <span class="ot">&lt;-</span> <span class="fu">c</span>(v, i<span class="sc">^</span><span class="dv">2</span>); v }</span>
+<span id="cb10-2"><a href=""></a>prealloc   <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { v <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n); <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) v[i] <span class="ot">&lt;-</span> i<span class="sc">^</span><span class="dv">2</span>;    v }</span>
+<span id="cb10-3"><a href=""></a>vectorized <span class="ot">&lt;-</span> <span class="cf">function</span>(n) (<span class="dv">1</span><span class="sc">:</span>n)<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb10-4"><a href=""></a>n <span class="ot">&lt;-</span> <span class="dv">20000</span></span>
+<span id="cb10-5"><a href=""></a><span class="fu">system.time</span>(<span class="fu">grow_c</span>(n))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>elapsed 
+  0.404 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">system.time</span>(<span class="fu">prealloc</span>(n))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>elapsed 
   0.004 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">system.time</span>(<span class="fu">fast</span>(<span class="dv">50000</span>))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">system.time</span>(<span class="fu">vectorized</span>(n))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>elapsed 
       0 </code></pre>
 </div>
 </div>
-<p>向量版又快又清楚。兩個原因：迴圈主體要重複分派 R 函式上萬次，而<strong>擴張向量每一步都重新配置記憶體</strong>。預先配置（<code>v &lt;- numeric(n)</code>）有幫助；向量化幫助更大。</p>
+<p><code>c(v, i^2)</code> 每加入一個元素，就要把整個向量複製一次，所以工作量隨 <code>n</code> 的平方增加。先用 <code>numeric(n)</code> 建好完整長度的向量，就能避免複製。向量化的寫法連 R 層級的迴圈都省掉了：一次呼叫就在編譯過的 C 程式碼裡完成所有工作，既最快，也最好讀。</p>
 </section>
-<section id="把問題改寫成內建函式" class="slide level2">
-<h2>把問題改寫成內建函式</h2>
-<p>許多迴圈能改寫成以 C 實作的函式呼叫：</p>
+<section id="改寫問題以使用內建函式" class="slide level2">
+<h2>改寫問題以使用內建函式</h2>
+<p>許多迴圈都可以改寫成呼叫以 C 撰寫的函式：</p>
 <ul>
-<li><strong>apply 家族</strong>——<code>sapply</code>、<code>lapply</code>、<code>vapply</code>、<code>mapply</code>、<code>tapply</code>（第九、十二章）；</li>
-<li><strong>矩陣代數</strong>——<code>%*%</code>、<code>crossprod</code>、<code>rowSums</code>、<code>colMeans</code> 取代巢狀迴圈；</li>
-<li><strong><code>outer</code></strong>、<code>cumsum</code>、<code>diff</code>、<code>tabulate</code>、<code>findInterval</code> 處理常見模式。</li>
+<li><strong>apply 家族</strong>：<code>sapply()</code>、<code>lapply()</code>、<code>vapply()</code>、<code>mapply()</code>、<code>tapply()</code>（第九、十二章）讓程式更簡短，不過它們仍然會對每個元素呼叫一次 R 函式；</li>
+<li><strong>矩陣代數</strong>：用 <code>%*%</code>、<code>crossprod()</code>、<code>rowSums()</code>、<code>colMeans()</code> 取代巢狀迴圈；</li>
+<li><strong>向量化的輔助函式</strong>：<code>outer()</code>、<code>cumsum()</code>、<code>diff()</code>、<code>tabulate()</code>、<code>findInterval()</code>。</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="fl">1e6</span>, <span class="at">ncol=</span><span class="dv">1000</span>)</span>
-<span id="cb12-2"><a href=""></a><span class="fu">system.time</span>(<span class="fu">apply</span>(m, <span class="dv">2</span>, sum))[<span class="st">"elapsed"</span>]      <span class="co"># 易讀</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">runif</span>(<span class="fl">1e6</span>), <span class="at">ncol =</span> <span class="dv">1000</span>)</span>
+<span id="cb16-2"><a href=""></a><span class="fu">system.time</span>(<span class="fu">apply</span>(m, <span class="dv">2</span>, sum))[<span class="st">"elapsed"</span>]   <span class="co"># 每一欄呼叫一次 sum()</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>elapsed 
-  0.004 </code></pre>
+  0.008 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">system.time</span>(<span class="fu">colSums</span>(m))[<span class="st">"elapsed"</span>]            <span class="co"># 內建，快得多</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>elapsed 
-      0 </code></pre>
-</div>
-</div>
-<p>教訓：在 <em>C 裡跑迴圈</em>的內建函式，勝過任何 R 層級的迴圈。</p>
-</section>
-<section id="查值效能用環境當雜湊表" class="slide level2">
-<h2>查值效能：用環境當雜湊表</h2>
-<p>反覆以名稱查值？<strong>具名向量或串列</strong>做的是線性掃描；<strong>環境</strong>是雜湊表，查找近乎常數時間。要做上千次按鍵查找，就把資料放進環境：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>e <span class="ot">&lt;-</span> <span class="fu">new.env</span>()</span>
-<span id="cb16-2"><a href=""></a><span class="fu">assign</span>(<span class="st">"BG"</span>, <span class="dv">42</span>, <span class="at">envir=</span>e)        <span class="co"># 或 e[["BG"]] &lt;- 42</span></span>
-<span id="cb16-3"><a href=""></a><span class="fu">get</span>(<span class="st">"BG"</span>, <span class="at">envir=</span>e)               <span class="co"># O(1) 查找</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 42</code></pre>
-</div>
-</div>
-<p>書中把它與具名向量查找對比，發現表越大、環境越是大幅勝出——許多高效能 R 套件背後的訣竅。</p>
-</section>
-<section id="位元組碼編譯器以及更遠" class="slide level2">
-<h2>位元組碼編譯器，以及更遠</h2>
-<p>R 內附<strong>位元組碼編譯器</strong>（<code>compiler</code> 套件），能加速純 R 函式——而且自 R 2.14 起，base 與 recommended 套件已預先編譯；自 R 3.4 起，函式在使用時即時（JIT）編譯：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">library</span>(compiler)</span>
-<span id="cb18-2"><a href=""></a>slow.c <span class="ot">&lt;-</span> <span class="fu">cmpfun</span>(slow)           <span class="co"># 編譯成位元組碼</span></span>
-<span id="cb18-3"><a href=""></a><span class="fu">system.time</span>(<span class="fu">slow.c</span>(<span class="dv">50000</span>))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">system.time</span>(<span class="fu">colSums</span>(m))[<span class="st">"elapsed"</span>]         <span class="co"># 呼叫一次，全部在 C 中完成</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>elapsed 
   0.003 </code></pre>
 </div>
 </div>
+<p>兩者得到相同的 1,000 個欄總和，但 <code>colSums()</code> 比較快，因為它省掉了 1,000 次分別呼叫 <code>sum()</code>。實際的時間每次執行都略有不同。</p>
+</section>
+<section id="查找效能把環境當成雜湊表" class="slide level2">
+<h2>查找效能：把環境當成雜湊表</h2>
+<p>在<strong>具名向量或串列</strong>中查找一個名稱，會從頭開始逐一比對名稱，所以表格愈大，每次查找就愈慢。<strong>環境</strong>則是雜湊表：不論多大，查找所需的時間都差不多。</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb20-2"><a href=""></a>keys <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"id"</span>, <span class="dv">1</span><span class="sc">:</span><span class="fl">1e5</span>)</span>
+<span id="cb20-3"><a href=""></a>prices_vec <span class="ot">&lt;-</span> <span class="fu">setNames</span>(<span class="fu">runif</span>(<span class="fl">1e5</span>), keys)                    <span class="co"># 具名向量</span></span>
+<span id="cb20-4"><a href=""></a>prices_env <span class="ot">&lt;-</span> <span class="fu">list2env</span>(<span class="fu">as.list</span>(prices_vec), <span class="at">hash =</span> <span class="cn">TRUE</span>)   <span class="co"># 環境</span></span>
+<span id="cb20-5"><a href=""></a>wanted <span class="ot">&lt;-</span> <span class="fu">sample</span>(keys, <span class="dv">1000</span>)</span>
+<span id="cb20-6"><a href=""></a><span class="fu">system.time</span>(<span class="cf">for</span> (k <span class="cf">in</span> wanted) prices_vec[[k]])[<span class="st">"elapsed"</span>]   <span class="co"># 逐一比對名稱</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>elapsed 
+  0.545 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">system.time</span>(<span class="cf">for</span> (k <span class="cf">in</span> wanted) prices_env[[k]])[<span class="st">"elapsed"</span>]   <span class="co"># 雜湊查找</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>elapsed 
+  0.002 </code></pre>
+</div>
+</div>
+<p>如果事先就知道所有要查的鍵，向量化的 <code>prices_vec[wanted]</code> 也很快，因為 R 會一次比對完所有名稱。</p>
+</section>
+<section id="位元組碼編譯器以及更進一步" class="slide level2">
+<h2>位元組碼編譯器，以及更進一步</h2>
+<p>R 會把函式編譯成<strong>位元組碼</strong>（byte code），執行起來比逐行直譯原始碼更快。從 R 3.4 起，即時（just-in-time，JIT）編譯器會在函式或迴圈第一次執行時自動完成編譯，套件也會在安裝時編譯：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">library</span>(compiler)</span>
+<span id="cb24-2"><a href=""></a><span class="fu">enableJIT</span>(<span class="sc">-</span><span class="dv">1</span>)       <span class="co"># 目前的 JIT 等級（3 = 函式和迴圈都會編譯）</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 3</code></pre>
+</div>
+</div>
+<p>因此，現在自己用 <code>cmpfun(f)</code> 編譯函式，很少能再加快多少。</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -352,7 +376,7 @@ Vcells 1152853  8.8    8388608 64.0      24576  2012806 15.4</code></pre>
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>優化的階梯。</strong> (1) 向量化。(2) 用內建／C 函式與矩陣代數。(3) 預先配置；查找用環境。(4) 編譯熱點函式。(5) 之後才平行化（第二十六章）或用 C++（<code>Rcpp</code>）重寫瓶頸。每一步後都重新剖析——並在「夠快」時停手。</p>
+<p><strong>加速程式的順序。</strong> (1) 向量化。(2) 使用內建函式和矩陣代數。(3) 先建好完整長度的向量再填值，頻繁查找時使用環境。(4) 最後才考慮平行運算（第二十六章），或用 <code>Rcpp</code> 以 C++ 改寫最慢的函式。每一步之後都重新測量，程式夠快就停下來。</p>
 </div>
 </div>
 </div>
@@ -360,9 +384,9 @@ Vcells 1152853  8.8    8388608 64.0      24576  2012806 15.4</code></pre>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權。</strong> 本講義改編自 Joseph Adler 著、O’Reilly Media 出版之 <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）。原著作者與出版社保留一切權利。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於商業營利。</p></li>
-<li><p><strong>標示出處。</strong> 任何重製、散布或使用本教材，皆須妥善標註原始出處。</p></li>
+<li><strong>來源。</strong> 本章的主題安排參考 Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）第 24 章，O’Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。</li>
+<li><strong>軟體與資料。</strong> R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 <code>?mtcars</code>。</li>
+<li><strong>使用規範。</strong> 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。</li>
 </ul>
 
 </section></section>

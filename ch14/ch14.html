@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-02">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-02</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="trellis-graphics" class="title-slide slide level1 center">
@@ -220,17 +220,17 @@ Yu-You Liou (NTU)
 </section>
 <section id="history-and-strengths" class="slide level2">
 <h2>History and Strengths</h2>
-<p>In the early 1990s, Richard Becker and William Cleveland at Bell Labs built <strong>Trellis graphics</strong>, grounded in Cleveland’s research on how people actually perceive information. The <strong>lattice</strong> package is R’s implementation (some function names still say “trellis”).</p>
-<p>Lattice’s real strength: <strong>splitting a chart into panels</strong> (a grid) or <strong>groups</strong> (colors/symbols) using conditioning or grouping variables — plus clean, readable output by default. Familiar charts (scatter, bar, histogram) and new friends (dot plots, strip plots, Q-Q plots) all included.</p>
+<p><strong>Trellis graphics</strong> were developed at Bell Labs in the early 1990s by William Cleveland, Richard Becker and colleagues. The design builds on Cleveland’s studies of which charts people read accurately <span class="citation" data-cites="cleveland1993visualizing">(Cleveland 1993)</span>. The <strong>lattice</strong> package by Deepayan Sarkar implements Trellis graphics in R <span class="citation" data-cites="sarkar2008lattice">(Sarkar 2008)</span>, and some of its function names still contain the word “trellis”.</p>
+<p>Lattice’s main strength is <strong>conditioning</strong>. One command splits the data by a variable and draws one <strong>panel</strong> per group, all on common axes, or distinguishes <strong>groups</strong> by color and symbol inside one panel. The defaults are clean and readable. Lattice covers the familiar chart types and adds dot plots, strip plots and Q-Q plots.</p>
 </section>
 <section id="how-lattice-works" class="slide level2">
 <h2>How Lattice Works</h2>
-<p>The vocabulary: rectangular drawing areas are <strong>panels</strong>; the data sent to a panel is a <strong>packet</strong>; <strong>panel functions</strong> actually draw packets. The lifecycle:</p>
+<p>Some vocabulary: each rectangular plotting area is a <strong>panel</strong>, the subset of data shown in one panel is a <strong>packet</strong>, and a <strong>panel function</strong> draws one packet. A lattice chart is made in four steps:</p>
 <ol type="1">
-<li>you call a high-level lattice function;</li>
-<li>it assembles and <em>returns</em> a lattice object (class <code>"trellis"</code> — hence <code>print.trellis</code>, <code>plot.trellis</code>);</li>
-<li>printing the object (automatic at the console) is what draws it;</li>
-<li><code>plot.trellis</code> lays out the panel matrix, assigns packets, and calls the <strong>panel function</strong> for each.</li>
+<li>a chart function such as <code>xyplot()</code> is called;</li>
+<li>it builds and <strong>returns</strong> an object of class <code>"trellis"</code>, without drawing anything;</li>
+<li><strong>printing</strong> that object draws the chart. At the console, printing happens automatically;</li>
+<li>the print method arranges the panels, splits the data into packets and calls the panel function for each one.</li>
 </ol>
 <div class="callout callout-warning callout-titled callout-style-default">
 <div class="callout-body">
@@ -241,17 +241,19 @@ Yu-You Liou (NTU)
 <p><strong>Warning</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Inside functions and scripts, lattice plots nothing unless you <code>print</code> the object</strong> — the classic lattice gotcha (first met in Chapter 3).</p>
+<p><strong>Inside a function, a loop or a script run with <code>source()</code>, a lattice chart appears only if you <code>print()</code> it.</strong> This is the most common lattice surprise (see Chapter 3).</p>
 </div>
 </div>
 </div>
 </section>
 <section id="a-simple-example-formula-and-conditioning" class="slide level2 tight">
 <h2>A Simple Example: Formula and Conditioning</h2>
-<p>Lattice arguments are consistent: a <strong>formula</strong> first (positional — its name has changed before!), then <code>data</code>. The same toy data, plain and then conditioned:</p>
+<p>Every high-level lattice function takes a <strong>formula</strong> as its first argument and a <strong>data frame</strong> as <code>data</code>. A small made-up data set: study hours and exam scores of students in two classes:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x=</span><span class="fu">c</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">9</span>), <span class="at">y=</span><span class="fu">c</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>), <span class="at">z=</span><span class="fu">c</span>(<span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>), <span class="at">times=</span><span class="dv">5</span>)))</span>
-<span id="cb1-2"><a href=""></a><span class="fu">xyplot</span>(y<span class="sc">~</span>x, <span class="at">data=</span>d)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">hours =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>,</span>
+<span id="cb1-2"><a href=""></a>                <span class="at">score =</span> <span class="fu">c</span>(<span class="dv">52</span>, <span class="dv">55</span>, <span class="dv">61</span>, <span class="dv">60</span>, <span class="dv">68</span>, <span class="dv">70</span>, <span class="dv">74</span>, <span class="dv">79</span>, <span class="dv">80</span>, <span class="dv">86</span>),</span>
+<span id="cb1-3"><a href=""></a>                <span class="at">class =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"A"</span>, <span class="st">"B"</span>), <span class="at">times =</span> <span class="dv">5</span>))</span>
+<span id="cb1-4"><a href=""></a><span class="fu">xyplot</span>(score <span class="sc">~</span> hours, <span class="at">data =</span> d)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -259,7 +261,7 @@ Yu-You Liou (NTU)
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">xyplot</span>(y<span class="sc">~</span>x<span class="sc">|</span>z, <span class="at">data=</span>d)            <span class="co"># conditioning: panels split by z</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">xyplot</span>(score <span class="sc">~</span> hours <span class="sc">|</span> class, <span class="at">data =</span> d)   <span class="co"># conditioning: one panel per class</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -268,128 +270,147 @@ Yu-You Liou (NTU)
 </div>
 </div>
 </div>
-<p><code>y~x|z</code> reads “y against x, conditioned on z.”</p>
+<p><code>score ~ hours | class</code> reads “score against hours, conditioned on class”. Pass the formula as the first argument without a name, because the argument’s name has changed between lattice versions.</p>
 </section>
 <section id="a-simple-example-groups" class="slide level2 tight">
 <h2>A Simple Example: Groups</h2>
-<p><strong>Grouping</strong> keeps a single panel but distinguishes the groups by color/symbol — the third way to show the same data:</p>
+<p><strong>Grouping</strong> keeps a single panel and distinguishes the groups by color and symbol. This is a third way to show the same data:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">xyplot</span>(y<span class="sc">~</span>x, <span class="at">groups=</span>z, <span class="at">data=</span>d)    <span class="co"># grouping: colors/symbols by z</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">xyplot</span>(score <span class="sc">~</span> hours, <span class="at">groups =</span> class, <span class="at">data =</span> d, <span class="at">auto.key =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch14_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
+<img data-src="ch14_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>auto.key = TRUE</code> adds a legend (a <strong>key</strong>). Choose panels when the groups would overlap too much, and groups when direct comparison within one panel matters more.</p>
+</section>
 <section id="graphics-to-lattice-dictionary" class="slide level2">
 <h2>Graphics-to-Lattice Dictionary</h2>
 <table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
 <thead>
 <tr class="header">
-<th>graphics function</th>
-<th>lattice function</th>
+<th>Base graphics</th>
+<th>lattice</th>
 <th>Chart</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>barplot</code></td>
-<td><code>barchart</code></td>
-<td>bar/column charts</td>
+<td><code>barplot()</code></td>
+<td><code>barchart()</code></td>
+<td>bar chart</td>
 </tr>
 <tr class="even">
-<td><code>dotchart</code></td>
-<td><code>dotplot</code></td>
-<td>Cleveland dot plots</td>
+<td><code>dotchart()</code></td>
+<td><code>dotplot()</code></td>
+<td>Cleveland dot plot</td>
 </tr>
 <tr class="odd">
-<td><code>hist</code></td>
-<td><code>histogram</code></td>
-<td>histograms</td>
+<td><code>hist()</code></td>
+<td><code>histogram()</code></td>
+<td>histogram</td>
 </tr>
 <tr class="even">
-<td><code>density</code>+<code>plot</code></td>
-<td><code>densityplot</code></td>
-<td>kernel density plots</td>
+<td><code>plot(density())</code></td>
+<td><code>densityplot()</code></td>
+<td>kernel density plot</td>
 </tr>
 <tr class="odd">
-<td><code>stripchart</code></td>
-<td><code>stripplot</code></td>
-<td>strip charts</td>
+<td><code>stripchart()</code></td>
+<td><code>stripplot()</code></td>
+<td>strip chart (one-dimensional scatter)</td>
 </tr>
 <tr class="even">
-<td><code>qqnorm</code> (stats)</td>
-<td><code>qqmath</code></td>
-<td>theoretical Q-Q plots</td>
+<td><code>qqnorm()</code></td>
+<td><code>qqmath()</code></td>
+<td>Q-Q plot against a theoretical distribution</td>
 </tr>
 <tr class="odd">
-<td><code>plot</code></td>
-<td><code>xyplot</code></td>
-<td>scatter plots</td>
+<td><code>qqplot()</code></td>
+<td><code>qq()</code></td>
+<td>Q-Q plot of two samples</td>
 </tr>
 <tr class="even">
-<td><code>qqplot</code> (stats)</td>
-<td><code>qq</code></td>
-<td>two-sample Q-Q plots</td>
+<td><code>plot()</code></td>
+<td><code>xyplot()</code></td>
+<td>scatter plot</td>
 </tr>
 <tr class="odd">
-<td><code>pairs</code></td>
-<td><code>splom</code></td>
-<td>scatter plot matrices</td>
+<td><code>pairs()</code></td>
+<td><code>splom()</code></td>
+<td>scatter plot matrix</td>
 </tr>
 <tr class="even">
-<td><code>image</code></td>
-<td><code>levelplot</code></td>
-<td>image plots</td>
+<td><code>boxplot()</code></td>
+<td><code>bwplot()</code></td>
+<td>box plot</td>
 </tr>
 <tr class="odd">
-<td><code>contour</code></td>
-<td><code>contourplot</code></td>
-<td>contour plots</td>
+<td><code>image()</code></td>
+<td><code>levelplot()</code></td>
+<td>colored grid</td>
 </tr>
 <tr class="even">
-<td><code>persp</code></td>
-<td><code>cloud</code>, <code>wireframe</code></td>
-<td>3-D perspective</td>
+<td><code>contour()</code></td>
+<td><code>contourplot()</code></td>
+<td>contour plot</td>
+</tr>
+<tr class="odd">
+<td><code>persp()</code></td>
+<td><code>wireframe()</code>, <code>cloud()</code></td>
+<td>3-D surface, 3-D point cloud</td>
 </tr>
 </tbody>
 </table>
-<p>Most functions accept a formula + data frame; many also take arrays, matrices, tables, or vectors directly (e.g., <code>barchart</code> happily eats a <code>table</code>).</p>
+<p>Most functions take a formula and a data frame. Many also accept a table, matrix or vector directly. For example, <code>barchart()</code> can draw a <code>table</code>.</p>
 </section>
 <section id="custom-panel-functions" class="slide level2">
 <h2>Custom Panel Functions</h2>
-<p>To superimpose extra elements, replace the <strong>panel function</strong> — typically a wrapper that adds something, then delegates:</p>
+<p>To add elements to every panel, supply your own <strong>panel function</strong>. It usually draws the extra element and then calls the standard panel function to draw the data:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">xyplot</span>(y<span class="sc">~</span>x<span class="sc">|</span>z, <span class="at">data=</span>d,</span>
-<span id="cb4-2"><a href=""></a>  <span class="at">panel=</span><span class="cf">function</span>(...){</span>
-<span id="cb4-3"><a href=""></a>    <span class="fu">panel.abline</span>(<span class="at">a=</span><span class="dv">1</span>, <span class="at">b=</span><span class="dv">1</span>)</span>
-<span id="cb4-4"><a href=""></a>    <span class="fu">panel.xyplot</span>(...)</span>
-<span id="cb4-5"><a href=""></a>  })</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">xyplot</span>(score <span class="sc">~</span> hours <span class="sc">|</span> class, <span class="at">data =</span> d,</span>
+<span id="cb4-2"><a href=""></a>  <span class="at">panel =</span> <span class="cf">function</span>(x, y, ...) {</span>
+<span id="cb4-3"><a href=""></a>    <span class="fu">panel.grid</span>(<span class="at">h =</span> <span class="sc">-</span><span class="dv">1</span>, <span class="at">v =</span> <span class="sc">-</span><span class="dv">1</span>)          <span class="co"># background grid</span></span>
+<span id="cb4-4"><a href=""></a>    <span class="fu">panel.xyplot</span>(x, y, ...)             <span class="co"># the usual points</span></span>
+<span id="cb4-5"><a href=""></a>    <span class="fu">panel.lmline</span>(x, y, <span class="at">col =</span> <span class="st">"red"</span>)     <span class="co"># regression line for this panel</span></span>
+<span id="cb4-6"><a href=""></a>  })</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch14_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section></section>
+<img data-src="ch14_files/figure-revealjs/unnamed-chunk-3-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Each panel receives only its own packet, so each class gets its own fitted line.</p>
+</section></section>
 <section>
 <section id="univariate-trellis-plots" class="title-slide slide level1 center">
 <h1>Univariate Trellis Plots</h1>
 
 </section>
-<section id="the-births-data" class="slide level2">
-<h2>The Births Data</h2>
-<p>Running example: every US birth of 2006 (CDC natality file — 3.1 GB raw; the book preprocessed it with a Perl <code>unpack</code> script, recoded factors in R, and sampled 10% into <code>births2006.smpl</code>). Variables include <code>DOB_MM</code>/<code>DOB_WK</code> (month/weekday of birth), <code>MAGER</code> (mother’s age), <code>WTGAIN</code>, <code>SEX</code>, <code>APGAR5</code>, <code>DMEDUC</code>, <code>UPREVIS</code>, <code>ESTGEST</code>, <code>DMETH_REC</code> (delivery method), <code>DPLURAL</code> (single/twin/…), <code>DBWT</code> (birth weight, grams):</p>
+<section id="the-titanic-data" class="slide level2">
+<h2>The Titanic Data</h2>
+<p>The first examples use the built-in table <code>Titanic</code>: the number of people aboard by class, sex, age group and survival. As a data frame, it has one row per combination plus a count <code>Freq</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb5-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/births2006.smpl.rda"</span>,</span>
-<span id="cb5-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb5-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb5-5"><a href=""></a><span class="fu">dim</span>(births2006.smpl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>surv <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(Titanic)</span>
+<span id="cb5-2"><a href=""></a><span class="fu">head</span>(surv, <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 427323     13</code></pre>
+<pre><code>  Class  Sex   Age Survived Freq
+1   1st Male Child       No    0
+2   2nd Male Child       No    0
+3   3rd Male Child       No   35
+4  Crew Male Child       No    0</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">sum</span>(surv<span class="sc">$</span>Freq)          <span class="co"># everyone aboard</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2201</code></pre>
 </div>
 </div>
+<p><code>xtabs()</code> (Chapter 12) turns the data frame back into tables of counts, which <code>barchart()</code> and <code>dotplot()</code> can draw directly.</p>
 </section>
 <section id="barchart" class="slide level2 tight fit-b">
 <h2>barchart</h2>
-<p>Births by day of week (1 = Sunday):</p>
+<p>People aboard by class:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>births.dow <span class="ot">&lt;-</span> <span class="fu">table</span>(births2006.smpl<span class="sc">$</span>DOB_WK)</span>
-<span id="cb7-2"><a href=""></a><span class="fu">barchart</span>(births.dow)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>by_class <span class="ot">&lt;-</span> <span class="fu">xtabs</span>(Freq <span class="sc">~</span> Class, <span class="at">data =</span> surv)</span>
+<span id="cb9-2"><a href=""></a><span class="fu">barchart</span>(by_class)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -398,13 +419,10 @@ Yu-You Liou (NTU)
 </div>
 </div>
 </div>
-<p>Far more babies arrive on weekdays — surprising! Is it the <em>delivery method</em>? Tabulate by weekday × method (dropping unknowns):</p>
+<p>The crew was the largest group. How did survival differ by class? Cross-tabulate class and survival and draw again:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>births2006.dm <span class="ot">&lt;-</span> <span class="fu">transform</span>(</span>
-<span id="cb8-2"><a href=""></a>  births2006.smpl[births2006.smpl<span class="sc">$</span>DMETH_REC <span class="sc">!=</span> <span class="st">"Unknown"</span>,],</span>
-<span id="cb8-3"><a href=""></a>  <span class="at">DMETH_REC=</span><span class="fu">as.factor</span>(<span class="fu">as.character</span>(DMETH_REC)))</span>
-<span id="cb8-4"><a href=""></a>dob.dm.tbl <span class="ot">&lt;-</span> <span class="fu">table</span>(<span class="at">WK=</span>births2006.dm<span class="sc">$</span>DOB_WK, <span class="at">MM=</span>births2006.dm<span class="sc">$</span>DMETH_REC)</span>
-<span id="cb8-5"><a href=""></a><span class="fu">barchart</span>(dob.dm.tbl)            <span class="co"># default: stacked groups, no key</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>class_surv <span class="ot">&lt;-</span> <span class="fu">xtabs</span>(Freq <span class="sc">~</span> Class <span class="sc">+</span> Survived, <span class="at">data =</span> surv)</span>
+<span id="cb10-2"><a href=""></a><span class="fu">barchart</span>(class_surv)           <span class="co"># default: stacked bars, no legend</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -416,9 +434,9 @@ Yu-You Liou (NTU)
 </section>
 <section id="iterating-to-the-right-display" class="slide level2 tight fit-a">
 <h2>Iterating to the Right Display</h2>
-<p>Unstack and add a key; still hard to compare — so drop the color groups and switch to columns in <strong>two panels</strong>:</p>
+<p>Unstack the bars and add a key. Then try two separate panels with vertical bars:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">barchart</span>(dob.dm.tbl, <span class="at">stack=</span><span class="cn">FALSE</span>, <span class="at">auto.key=</span><span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">barchart</span>(class_surv, <span class="at">stack =</span> <span class="cn">FALSE</span>, <span class="at">auto.key =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -426,7 +444,7 @@ Yu-You Liou (NTU)
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">barchart</span>(dob.dm.tbl, <span class="at">horizontal=</span><span class="cn">FALSE</span>, <span class="at">groups=</span><span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">barchart</span>(class_surv, <span class="at">horizontal =</span> <span class="cn">FALSE</span>, <span class="at">groups =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -435,39 +453,41 @@ Yu-You Liou (NTU)
 </div>
 </div>
 </div>
-<p>Now it’s plain: vaginal births dip ~25–30% on weekends, <strong>C-sections drop 50–60%</strong>. Lattice’s quick iteration — stack/unstack, group/panel, flip — is exactly how you zero in on the story.</p>
+<p>The second chart shows the story clearly. Most of the deaths were among the crew and third-class passengers, while first class had more survivors than deaths. Trying different versions quickly (stacked or side by side, groups or panels, horizontal or vertical) is how you find the clearest chart.</p>
 </section>
 <section id="dotplot" class="slide level2">
 <h2>dotplot</h2>
-<p>Cleveland <strong>dot plots</strong> show one point per category — calmer than bars for bigger tables. Is the weekday pattern seasonal? Count by week × month × method and plot:</p>
+<p>A <strong>dot plot</strong> shows one point per category. It is calmer than bars when there are many categories. The lattice data set <code>barley</code> gives the barley yield of each of 10 varieties at each of 6 Minnesota farms, for 1931 and 1932:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>dob.dm.tbl.alt <span class="ot">&lt;-</span> <span class="fu">table</span>(<span class="at">WEEK=</span>births2006.dm<span class="sc">$</span>DOB_WK,</span>
-<span id="cb11-2"><a href=""></a>                        <span class="at">MONTH=</span>births2006.dm<span class="sc">$</span>DOB_MM,</span>
-<span id="cb11-3"><a href=""></a>                        <span class="at">METHOD=</span>births2006.dm<span class="sc">$</span>DMETH_REC)</span>
-<span id="cb11-4"><a href=""></a><span class="fu">dotplot</span>(dob.dm.tbl.alt, <span class="at">stack=</span><span class="cn">FALSE</span>, <span class="at">auto.key=</span><span class="cn">TRUE</span>, <span class="at">groups=</span><span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">dotplot</span>(variety <span class="sc">~</span> yield <span class="sc">|</span> site, <span class="at">data =</span> barley, <span class="at">groups =</span> year,</span>
+<span id="cb13-2"><a href=""></a>        <span class="at">auto.key =</span> <span class="fu">list</span>(<span class="at">columns =</span> <span class="dv">2</span>), <span class="at">layout =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch14_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Slight seasonal wiggles; the weekly pattern persists year-round.</p>
+<img data-src="ch14_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>At almost every site, yields were higher in 1931 than in 1932. Morris is the exception, with the years reversed. Cleveland used this chart to argue that the Morris years may have been recorded the wrong way round <span class="citation" data-cites="cleveland1993visualizing">(Cleveland 1993)</span>.</p>
 </section>
-<section id="dotplot-the-tire-failure-data" class="slide level2">
-<h2>dotplot: the Tire Failure Data</h2>
-<p>NHTSA’s 2003 “Stepped-Up Speed to Failure” tests (post-Firestone recall, run in hot Phoenix): tires run at increasing speeds until failure. Six tire types (B–L, various sizes/brands). Variables: <code>Time_To_Failure</code>, <code>Speed_At_Failure_km_h</code> (a stepped value — treat as a factor!), <code>Tire_Type</code>:</p>
+<section id="dotplot-a-table-of-rates" class="slide level2">
+<h2>dotplot: a Table of Rates</h2>
+<p><code>dotplot()</code> also draws a matrix directly. The built-in <code>VADeaths</code> gives death rates per 1,000 people in Virginia in 1940, by age group (rows) and population group (columns):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb12-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/tires.sus.rda"</span>,</span>
-<span id="cb12-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb12-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb12-5"><a href=""></a><span class="fu">dotplot</span>(<span class="fu">as.factor</span>(Speed_At_Failure_km_h)<span class="sc">~</span>Time_To_Failure<span class="sc">|</span>Tire_Type,</span>
-<span id="cb12-6"><a href=""></a>        <span class="at">data=</span>tires.sus)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>VADeaths</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      Rural Male Rural Female Urban Male Urban Female
+50-54       11.7          8.7       15.4          8.4
+55-59       18.1         11.7       24.3         13.6
+60-64       26.9         20.3       37.0         19.3
+65-69       41.0         30.9       54.6         35.1
+70-74       66.0         54.3       71.1         50.0</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">dotplot</span>(VADeaths, <span class="at">auto.key =</span> <span class="fu">list</span>(<span class="at">columns =</span> <span class="dv">2</span>), <span class="at">xlab =</span> <span class="st">"Deaths per 1,000"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch14_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>All type D tires died fast at 180 km/h; some type H tires endured. (Revisited in Chapter 18.)</p>
+<img data-src="ch14_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Death rates rise steeply with age in every group, and urban men have the highest rates in the oldest groups.</p>
 </section>
 <section id="histogram" class="slide level2 tight fit-b">
 <h2>histogram</h2>
-<p>Birth weight by plurality — note alphabetical panel order (hence the numbered level names) and the space-filling square panels:</p>
+<p>The lattice data set <code>singer</code> holds the heights (in inches) of 235 members of a New York choir, by voice part. One panel per voice part:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">histogram</span>(<span class="sc">~</span>DBWT<span class="sc">|</span>DPLURAL, <span class="at">data=</span>births2006.smpl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">histogram</span>(<span class="sc">~</span> height <span class="sc">|</span> voice.part, <span class="at">data =</span> singer)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -476,9 +496,9 @@ Yu-You Liou (NTU)
 </div>
 </div>
 </div>
-<p>Stack the panels with <code>layout</code> for comparability:</p>
+<p>The panels are arranged to fill the page. Placing them in a fixed grid with <code>layout</code> makes them easier to compare:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">histogram</span>(<span class="sc">~</span>DBWT<span class="sc">|</span>DPLURAL, <span class="at">data=</span>births2006.smpl, <span class="at">layout=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">histogram</span>(<span class="sc">~</span> height <span class="sc">|</span> voice.part, <span class="at">data =</span> singer, <span class="at">layout =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -487,14 +507,14 @@ Yu-You Liou (NTU)
 </div>
 </div>
 </div>
-<p>Roughly normal within groups; mean weight falls as plurality rises. (Other arguments: <code>type</code> = <code>"percent"</code>/<code>"count"</code>/<code>"density"</code>, <code>nint</code>/<code>breaks</code>/<code>endpoints</code>/<code>equal.widths</code> for binning.)</p>
+<p>Lower voices (basses, tenors) are taller on average than higher voices (altos, sopranos). Other arguments: <code>type</code> (<code>"percent"</code>, <code>"count"</code> or <code>"density"</code>) and <code>nint</code> or <code>breaks</code> for the bins.</p>
 </section>
 <section id="densityplot" class="slide level2 tight fit-a">
 <h2>densityplot</h2>
-<p>One smooth line instead of bins — and stackable. With 427k observations we suppress the per-point strip (<code>plot.points=FALSE</code>):</p>
+<p>A density plot draws a smooth curve instead of bins. By default it also marks each observation along the bottom, which <code>plot.points = FALSE</code> turns off:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">densityplot</span>(<span class="sc">~</span>DBWT<span class="sc">|</span>DPLURAL, <span class="at">data=</span>births2006.smpl,</span>
-<span id="cb15-2"><a href=""></a>            <span class="at">layout=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">5</span>), <span class="at">plot.points=</span><span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">densityplot</span>(<span class="sc">~</span> height <span class="sc">|</span> voice.part, <span class="at">data =</span> singer, <span class="at">layout =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">4</span>),</span>
+<span id="cb19-2"><a href=""></a>            <span class="at">plot.points =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -503,10 +523,10 @@ Yu-You Liou (NTU)
 </div>
 </div>
 </div>
-<p>Density plots <em>superimpose</em> gracefully — turn the conditioning variable into a grouping one:</p>
+<p>Density curves can also be drawn on top of each other. Use the variable for <strong>grouping</strong> instead of conditioning:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">densityplot</span>(<span class="sc">~</span>DBWT, <span class="at">groups=</span>DPLURAL, <span class="at">data=</span>births2006.smpl,</span>
-<span id="cb16-2"><a href=""></a>            <span class="at">plot.points=</span><span class="cn">FALSE</span>, <span class="at">auto.key=</span><span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">densityplot</span>(<span class="sc">~</span> Sepal.Length, <span class="at">groups =</span> Species, <span class="at">data =</span> iris,</span>
+<span id="cb20-2"><a href=""></a>            <span class="at">plot.points =</span> <span class="cn">FALSE</span>, <span class="at">auto.key =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -518,20 +538,18 @@ Yu-You Liou (NTU)
 </section>
 <section id="stripplot" class="slide level2">
 <h2>stripplot</h2>
-<p><strong>Strip plots</strong> are one-dimensional scatter plots — many values per category (vs.&nbsp;dot plots’ one), ideal for <em>small</em> data. Weights of quadruplets-and-up (44 observations), jittered:</p>
+<p>A <strong>strip plot</strong> is a one-dimensional scatter plot, with every value shown and many values per category. It suits small data sets. Jittering moves overlapping points slightly apart:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">stripplot</span>(<span class="sc">~</span>DBWT, <span class="at">data=</span>births2006.smpl,</span>
-<span id="cb17-2"><a href=""></a>          <span class="at">subset=</span>(DPLURAL<span class="sc">==</span><span class="st">"5 Quintuplet or higher"</span> <span class="sc">|</span></span>
-<span id="cb17-3"><a href=""></a>                  DPLURAL<span class="sc">==</span><span class="st">"4 Quadruplet"</span>),</span>
-<span id="cb17-4"><a href=""></a>          <span class="at">jitter.data=</span><span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">stripplot</span>(voice.part <span class="sc">~</span> height, <span class="at">data =</span> singer, <span class="at">jitter.data =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch14_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
+<img data-src="ch14_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Heights are whole inches, so without jittering many points would lie exactly on top of each other.</p>
+</section>
 <section id="qqmath" class="slide level2 tight fit-b">
 <h2>qqmath</h2>
-<p><code>qqmath</code> compares sample quantiles to a theoretical distribution (default: normal via <code>qnorm</code>; also <code>f.value</code>, <code>distribution</code>, <code>qtype</code>). Sanity check with actual normals, then the births:</p>
+<p><code>qqmath()</code> compares the quantiles of the data with those of a theoretical distribution (by default the normal, through <code>distribution = qnorm</code>). First a check with simulated normal data, then the singers:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">qqmath</span>(<span class="fu">rnorm</span>(<span class="dv">100000</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">qqmath</span>(<span class="fu">rnorm</span>(<span class="dv">1000</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -539,10 +557,7 @@ Yu-You Liou (NTU)
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">qqmath</span>(<span class="sc">~</span>DBWT<span class="sc">|</span>DPLURAL,</span>
-<span id="cb19-2"><a href=""></a>       <span class="at">data=</span>births2006.smpl[<span class="fu">sample</span>(<span class="dv">1</span><span class="sc">:</span><span class="fu">nrow</span>(births2006.smpl), <span class="dv">50000</span>), ],</span>
-<span id="cb19-3"><a href=""></a>       <span class="at">pch=</span><span class="dv">19</span>, <span class="at">cex=</span><span class="fl">0.25</span>,</span>
-<span id="cb19-4"><a href=""></a>       <span class="at">subset=</span>(DPLURAL <span class="sc">!=</span> <span class="st">"5 Quintuplet or higher"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">qqmath</span>(<span class="sc">~</span> height <span class="sc">|</span> voice.part, <span class="at">data =</span> singer, <span class="at">layout =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -551,23 +566,30 @@ Yu-You Liou (NTU)
 </div>
 </div>
 </div>
-<p>Birth weights: not quite normal.</p>
+<p>The simulated points form a straight line. The heights do too, roughly, apart from steps caused by rounding to whole inches.</p>
 </section>
-<section id="the-san-francisco-home-sales-data" class="slide level2">
-<h2>The San Francisco Home Sales Data</h2>
-<p>Second running example: 3,281 San Francisco home sales, 2008-02-13 to 2009-07-14, compiled by the author from newspaper listings, geocoded, and joined to Zillow neighborhood shapefiles (with <code>sp</code>/<code>maptools</code> and <code>point.in.polygon</code>). Variables (as packaged — the book’s text names a few differently): <code>line</code>, <code>county</code>, <code>street</code>, <code>city</code>, <code>zip</code>, <code>date</code> (sale date), <code>price</code>, <code>bedrooms</code>, <code>squarefeet</code>, <code>lotsize</code>, <code>year</code> (built), <code>latitude</code>/<code>longitude</code>, <code>month</code>, <code>neighborhood</code>. Real data — imperfect, partially missing:</p>
+<section id="the-diamonds-data" class="slide level2">
+<h2>The Diamonds Data</h2>
+<p>The next examples use <code>diamonds</code> from the ggplot2 package: prices and characteristics of about 54,000 diamonds. The variables include <code>price</code> (US dollars), <code>carat</code> (weight), <code>cut</code> (quality of the cut, from Fair to Ideal), <code>color</code> and <code>clarity</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb20-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/sanfrancisco.home.sales.rda"</span>,</span>
-<span id="cb20-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb20-4"><a href=""></a><span class="fu">load</span>(temp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">data</span>(diamonds, <span class="at">package =</span> <span class="st">"ggplot2"</span>)</span>
+<span id="cb24-2"><a href=""></a><span class="fu">dim</span>(diamonds)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 53940    10</code></pre>
 </div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="fu">summary</span>(diamonds<span class="sc">$</span>price)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+    326     950    2401    3933    5324   18823 </code></pre>
+</div>
+</div>
+<p>Prices range from a few hundred to almost 19,000 dollars, and most diamonds are at the cheap end.</p>
 </section>
 <section id="qqmath-on-prices-finding-the-log-normal" class="slide level2 tight">
 <h2>qqmath on Prices: Finding the Log-Normal</h2>
-<p>Prices range $100,000–$9,500,000 — intuitively not normal:</p>
+<p>A variable with a long right tail cannot be normal. What about its logarithm?</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">qqmath</span>(<span class="sc">~</span>price, <span class="at">data=</span>sanfrancisco.home.sales)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="fu">qqmath</span>(<span class="sc">~</span> price, <span class="at">data =</span> diamonds, <span class="at">pch =</span> <span class="st">"."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -575,7 +597,7 @@ Yu-You Liou (NTU)
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">qqmath</span>(<span class="sc">~</span><span class="fu">log</span>(price), <span class="at">data=</span>sanfrancisco.home.sales)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">qqmath</span>(<span class="sc">~</span> <span class="fu">log</span>(price), <span class="at">data =</span> diamonds, <span class="at">pch =</span> <span class="st">"."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -584,19 +606,19 @@ Yu-You Liou (NTU)
 </div>
 </div>
 </div>
-<p>The log transform straightens the line nicely.</p>
+<p>The log transform pulls in the long tail, and the points move much closer to a straight line, though not perfectly onto it. Prices, incomes and company sizes often look like this. Analysis on the log scale is then usually easier.</p>
 </section>
-<section id="qqmath-on-prices-split-by-bedrooms" class="slide level2 tight">
-<h2>qqmath on Prices: Split by Bedrooms</h2>
-<p>Now split by bedrooms — groups, smooth lines instead of points (<code>type="smooth"</code>, an argument that flows to the panel function), explicit subset to keep the key clean:</p>
+<section id="qqmath-on-prices-split-by-size" class="slide level2 tight">
+<h2>qqmath on Prices: Split by Size</h2>
+<p>Grouping by weight class draws one quantile curve per group. <code>type = "l"</code> connects the points into lines:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">qqmath</span>(<span class="sc">~</span><span class="fu">log</span>(price), <span class="at">groups=</span>bedrooms,</span>
-<span id="cb23-2"><a href=""></a>       <span class="at">data=</span><span class="fu">subset</span>(sanfrancisco.home.sales,</span>
-<span id="cb23-3"><a href=""></a>                   <span class="sc">!</span><span class="fu">is.na</span>(bedrooms) <span class="sc">&amp;</span> bedrooms <span class="sc">&gt;</span> <span class="dv">0</span> <span class="sc">&amp;</span> bedrooms <span class="sc">&lt;</span> <span class="dv">7</span>),</span>
-<span id="cb23-4"><a href=""></a>       <span class="at">auto.key=</span><span class="cn">TRUE</span>, <span class="at">drop.unused.levels=</span><span class="cn">TRUE</span>, <span class="at">type=</span><span class="st">"smooth"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a>diamonds<span class="sc">$</span>size <span class="ot">&lt;-</span> <span class="fu">cut</span>(diamonds<span class="sc">$</span>carat, <span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.5</span>, <span class="dv">1</span>, <span class="fl">1.5</span>, <span class="dv">5</span>),</span>
+<span id="cb30-2"><a href=""></a>                     <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"&lt; 0.5 ct"</span>, <span class="st">"0.5-1 ct"</span>, <span class="st">"1-1.5 ct"</span>, <span class="st">"&gt; 1.5 ct"</span>))</span>
+<span id="cb30-3"><a href=""></a><span class="fu">qqmath</span>(<span class="sc">~</span> <span class="fu">log</span>(price), <span class="at">groups =</span> size, <span class="at">data =</span> diamonds,</span>
+<span id="cb30-4"><a href=""></a>       <span class="at">auto.key =</span> <span class="fu">list</span>(<span class="at">columns =</span> <span class="dv">2</span>), <span class="at">type =</span> <span class="st">"l"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch14_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Separated lines, higher for more bedrooms — the same trick works for square-footage sextiles (<code>Hmisc::cut2(squarefeet, g=6)</code> as <code>groups</code>) and neighborhoods.</p>
+<img data-src="ch14_files/figure-revealjs/unnamed-chunk-18-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>The curves are clearly separated. Larger diamonds are more expensive across the whole distribution, not just on average.</p>
 </section></section>
 <section>
 <section id="bivariate-trellis-plots" class="title-slide slide level1 center">
@@ -605,9 +627,9 @@ Yu-You Liou (NTU)
 </section>
 <section id="xyplot" class="slide level2 tight fit-c">
 <h2>xyplot</h2>
-<p>Price vs.&nbsp;size — first naively, then trimmed (price &lt; $4M, &lt; 6,000 sq ft) and conditioned by zip code with custom strips:</p>
+<p>Price against weight. With 54,000 points, use a tiny symbol (<code>pch = "."</code>). Log scales on both axes make the relationship nearly linear, and conditioning on <code>cut</code> shows whether it differs by cut quality:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">xyplot</span>(price<span class="sc">~</span>squarefeet, <span class="at">data=</span>sanfrancisco.home.sales)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a><span class="fu">xyplot</span>(<span class="fu">log</span>(price) <span class="sc">~</span> <span class="fu">log</span>(carat), <span class="at">data =</span> diamonds, <span class="at">pch =</span> <span class="st">"."</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -615,13 +637,9 @@ Yu-You Liou (NTU)
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">trellis.par.set</span>(<span class="at">fontsize=</span><span class="fu">list</span>(<span class="at">text=</span><span class="dv">7</span>))</span>
-<span id="cb25-2"><a href=""></a><span class="fu">xyplot</span>(price<span class="sc">~</span>squarefeet<span class="sc">|</span>zip, <span class="at">data=</span>sanfrancisco.home.sales,</span>
-<span id="cb25-3"><a href=""></a>       <span class="at">subset=</span>(zip<span class="sc">!=</span><span class="dv">94100</span> <span class="sc">&amp;</span> zip<span class="sc">!=</span><span class="dv">94104</span> <span class="sc">&amp;</span> zip<span class="sc">!=</span><span class="dv">94108</span> <span class="sc">&amp;</span></span>
-<span id="cb25-4"><a href=""></a>               zip<span class="sc">!=</span><span class="dv">94111</span> <span class="sc">&amp;</span> zip<span class="sc">!=</span><span class="dv">94133</span> <span class="sc">&amp;</span> zip<span class="sc">!=</span><span class="dv">94158</span> <span class="sc">&amp;</span></span>
-<span id="cb25-5"><a href=""></a>               price <span class="sc">&lt;</span> <span class="dv">4000000</span> <span class="sc">&amp;</span></span>
-<span id="cb25-6"><a href=""></a>               <span class="fu">ifelse</span>(<span class="fu">is.na</span>(squarefeet), <span class="cn">FALSE</span>, squarefeet <span class="sc">&lt;</span> <span class="dv">6000</span>)),</span>
-<span id="cb25-7"><a href=""></a>       <span class="at">strip=</span><span class="fu">strip.custom</span>(<span class="at">strip.levels=</span><span class="cn">TRUE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="fu">xyplot</span>(<span class="fu">log</span>(price) <span class="sc">~</span> <span class="fu">log</span>(carat) <span class="sc">|</span> cut, <span class="at">data =</span> diamonds, <span class="at">pch =</span> <span class="st">"."</span>,</span>
+<span id="cb32-2"><a href=""></a>       <span class="at">layout =</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">1</span>), <span class="at">strip =</span> <span class="fu">strip.custom</span>(<span class="at">strip.names =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb32-3"><a href=""></a>       <span class="at">scales =</span> <span class="fu">list</span>(<span class="at">cex =</span> <span class="fl">0.6</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -629,26 +647,24 @@ Yu-You Liou (NTU)
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="fu">trellis.par.set</span>(<span class="at">fontsize=</span><span class="fu">list</span>(<span class="at">text=</span><span class="dv">12</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The linear relationship sharpens within each zip — neighborhood conditioning (<code>price~squarefeet|neighborhood</code>, with <code>pch=19, cex=.2</code>) tells the same story with better labels.</p>
+<p>The same straight-line pattern appears in every panel. Weight drives price far more than cut does.</p>
 </section>
 <section id="bwplot-box-plots-by-month" class="slide level2">
 <h2>bwplot: Box Plots by Month</h2>
-<p>Distribution of prices over time — round dates to months with <code>cut</code>. The raw attempt drowns in outliers; log-transform and rotate the labels:</p>
+<p><code>bwplot()</code> draws box plots, one per group. Daily ozone levels in New York by month (<code>airquality</code>):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">bwplot</span>(<span class="fu">log</span>(price)<span class="sc">~</span><span class="fu">cut</span>(date, <span class="st">"month"</span>),</span>
-<span id="cb27-2"><a href=""></a>       <span class="at">data=</span>sanfrancisco.home.sales,</span>
-<span id="cb27-3"><a href=""></a>       <span class="at">scales=</span><span class="fu">list</span>(<span class="at">x=</span><span class="fu">list</span>(<span class="at">rot=</span><span class="dv">90</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a><span class="fu">bwplot</span>(Ozone <span class="sc">~</span> <span class="fu">factor</span>(Month, <span class="at">labels =</span> month.abb[<span class="dv">5</span><span class="sc">:</span><span class="dv">9</span>]), <span class="at">data =</span> airquality,</span>
+<span id="cb33-2"><a href=""></a>       <span class="at">ylab =</span> <span class="st">"Ozone (ppb)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch14_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Medians wandered; the interquartile range moved less; the high end visibly thinned — yet the basic shape stayed stable month to month. (Volume note: the data starts mid-February and ends mid-July — don’t over-read those months.)</p>
+<img data-src="ch14_files/figure-revealjs/unnamed-chunk-20-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Ozone is highest in July and August, the hottest months. The variation is also largest then. Long upper whiskers and outlying points show a few days with very high ozone.</p>
 </section>
 <section id="splom-and-qq" class="slide level2">
 <h2>splom and qq</h2>
 <ul>
-<li><strong><code>splom(x, data, ...)</code></strong> — scatter plot matrices (lattice’s <code>pairs</code>); panels drawn by <code>panel.splom</code>, the matrix orchestrated by <code>superpanel=panel.pairs</code>, axis detail via <code>pscales</code>, names via <code>varnames</code>.</li>
-<li><strong><code>qq(x, data, ...)</code></strong> — <em>two-sample</em> quantile-quantile plots, comparing two observed distributions (formula syntax <code>factor ~ value</code>).</li>
+<li><strong><code>splom(x, data, ...)</code></strong> draws a scatter plot matrix, lattice’s version of <code>pairs()</code>. <code>panel.splom</code> draws each small panel, <code>pscales</code> controls the axis labels and <code>varnames</code> the variable names. Try <code>splom(~ iris[1:4], groups = Species, data = iris)</code>.</li>
+<li><strong><code>qq(x, data, ...)</code></strong> draws a quantile-quantile plot of <strong>two samples</strong>, comparing two observed distributions. The formula has the form <code>group ~ value</code>, and <code>group</code> must have exactly two levels. For example, <code>qq(supp ~ len, data = ToothGrowth)</code> compares tooth growth under the two vitamin C supplements.</li>
 </ul>
 </section></section>
 <section>
@@ -658,11 +674,9 @@ Yu-You Liou (NTU)
 </section>
 <section id="levelplot" class="slide level2 tight fit-b">
 <h2>levelplot</h2>
-<p>Flat grids colored by a third value (drawn by <code>panel.levelplot</code>; key arguments <code>at</code>, <code>cuts=15</code>, <code>region</code>, <code>colorkey</code>, <code>col.regions</code>, <code>contour</code>). Coordinates are too precise to plot raw — bin first with <code>cut</code> + <code>table</code>:</p>
+<p><code>levelplot()</code> colors a grid by a third value (main arguments: <code>at</code> or <code>cuts</code>, <code>col.regions</code>, <code>colorkey</code>, <code>contour</code>). A matrix works directly, here the volcano elevations from Chapter 13:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="fu">attach</span>(sanfrancisco.home.sales)</span>
-<span id="cb28-2"><a href=""></a><span class="fu">levelplot</span>(<span class="fu">table</span>(<span class="fu">cut</span>(longitude, <span class="at">breaks=</span><span class="dv">40</span>), <span class="fu">cut</span>(latitude, <span class="at">breaks=</span><span class="dv">40</span>)),</span>
-<span id="cb28-3"><a href=""></a>          <span class="at">scales=</span><span class="fu">list</span>(<span class="at">y=</span><span class="fu">list</span>(<span class="at">cex=</span>.<span class="dv">5</span>), <span class="at">x=</span><span class="fu">list</span>(<span class="at">rot=</span><span class="dv">90</span>, <span class="at">cex=</span>.<span class="dv">5</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a><span class="fu">levelplot</span>(volcano, <span class="at">col.regions =</span> <span class="fu">terrain.colors</span>(<span class="dv">100</span>), <span class="at">aspect =</span> <span class="st">"iso"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -671,13 +685,10 @@ Yu-You Liou (NTU)
 </div>
 </div>
 </div>
-<p>Mean <em>price</em> by area? Swap <code>table</code> for <code>tapply</code>:</p>
+<p>A summary table works too. Mean diamond price by cut and color, computed with <code>tapply()</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">levelplot</span>(<span class="fu">tapply</span>(price,</span>
-<span id="cb29-2"><a href=""></a>                 <span class="at">INDEX=</span><span class="fu">list</span>(<span class="fu">cut</span>(longitude, <span class="at">breaks=</span><span class="dv">40</span>),</span>
-<span id="cb29-3"><a href=""></a>                            <span class="fu">cut</span>(latitude, <span class="at">breaks=</span><span class="dv">40</span>)),</span>
-<span id="cb29-4"><a href=""></a>                 <span class="at">FUN=</span>mean),</span>
-<span id="cb29-5"><a href=""></a>          <span class="at">scales=</span><span class="fu">list</span>(<span class="at">draw=</span><span class="cn">FALSE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a><span class="fu">levelplot</span>(<span class="fu">tapply</span>(diamonds<span class="sc">$</span>price, <span class="fu">list</span>(diamonds<span class="sc">$</span>cut, diamonds<span class="sc">$</span>color), mean),</span>
+<span id="cb35-2"><a href=""></a>          <span class="at">xlab =</span> <span class="st">"Cut"</span>, <span class="at">ylab =</span> <span class="st">"Color"</span>, <span class="at">scales =</span> <span class="fu">list</span>(<span class="at">x =</span> <span class="fu">list</span>(<span class="at">rot =</span> <span class="dv">45</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -689,24 +700,27 @@ Yu-You Liou (NTU)
 </section>
 <section id="levelplot-with-conditioning-contourplot" class="slide level2">
 <h2>levelplot with Conditioning; contourplot</h2>
-<p>A third factor makes panels — sales location by (capped) bedroom count:</p>
+<p>With a formula, <code>levelplot(z ~ x * y | g)</code> draws one colored grid per level of <code>g</code>, just like other lattice charts.</p>
+<p><strong><code>contourplot()</code></strong> draws contour lines instead of (or on top of) colored regions. Main arguments: <code>cuts</code> (number of levels), <code>labels</code>, <code>region</code> (fill the regions with color?) and <code>contour</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a>bedrooms.capped <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(bedrooms <span class="sc">&lt;</span> <span class="dv">5</span>, bedrooms, <span class="dv">5</span>)</span>
-<span id="cb30-2"><a href=""></a><span class="fu">levelplot</span>(<span class="fu">table</span>(<span class="fu">cut</span>(longitude, <span class="at">breaks=</span><span class="dv">25</span>),</span>
-<span id="cb30-3"><a href=""></a>                <span class="fu">cut</span>(latitude, <span class="at">breaks=</span><span class="dv">25</span>),</span>
-<span id="cb30-4"><a href=""></a>                bedrooms.capped),</span>
-<span id="cb30-5"><a href=""></a>          <span class="at">scales=</span><span class="fu">list</span>(<span class="at">draw=</span><span class="cn">FALSE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a><span class="fu">contourplot</span>(volcano, <span class="at">cuts =</span> <span class="dv">10</span>, <span class="at">region =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb36-2"><a href=""></a>            <span class="at">col.regions =</span> <span class="fu">terrain.colors</span>(<span class="dv">100</span>), <span class="at">aspect =</span> <span class="st">"iso"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a><span class="fu">detach</span>(sanfrancisco.home.sales)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<img data-src="ch14_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><strong><code>contourplot</code></strong> is the topographic-map sibling (<code>cuts=7</code>, <code>labels</code>, <code>contour=TRUE</code>, <code>region=FALSE</code>).</p>
-</section>
+<img data-src="ch14_files/figure-revealjs/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
 <section id="cloud-and-wireframe" class="slide level2">
 <h2>cloud and wireframe</h2>
 <ul>
-<li><strong><code>cloud</code></strong> — 3-D point clouds (projections of 3-D points onto 2-D); arguments include <code>aspect=c(1,1)</code>, <code>panel.aspect</code>, drawing handled by <code>panel.cloud</code> → <code>panel.3dscatter</code>.</li>
-<li><strong><code>wireframe</code></strong> — 3-D surfaces, lattice’s <code>persp</code> (<code>panel.3dwire</code> underneath).</li>
-<li>Other lattice plots worth knowing: <strong><code>rfs</code></strong> (residual and fit spread plots for a model, optionally with <code>distribution=qnorm</code>) and <strong><code>parallel</code></strong> (parallel-coordinate plots).</li>
+<li><strong><code>cloud()</code></strong> draws a 3-D point cloud. Here are the iris flowers in three measurements, colored by species:</li>
+</ul>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a><span class="fu">cloud</span>(Sepal.Length <span class="sc">~</span> Petal.Length <span class="sc">*</span> Petal.Width, <span class="at">data =</span> iris,</span>
+<span id="cb37-2"><a href=""></a>      <span class="at">groups =</span> Species, <span class="at">auto.key =</span> <span class="fu">list</span>(<span class="at">columns =</span> <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+</div>
+<img data-src="ch14_files/figure-revealjs/unnamed-chunk-24-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><ul>
+<li><strong><code>wireframe()</code></strong> draws a 3-D surface, lattice’s version of <code>persp()</code>. Try <code>wireframe(volcano, shade = TRUE, aspect = c(61/87, 0.4))</code>.</li>
+<li>Two more: <strong><code>parallel()</code></strong> draws parallel-coordinate plots, and <strong><code>rfs()</code></strong> shows the spread of fitted values and residuals of a model.</li>
 </ul>
 </section></section>
 <section>
@@ -716,7 +730,7 @@ Yu-You Liou (NTU)
 </section>
 <section id="common-arguments-to-lattice-functions" class="slide level2">
 <h2>Common Arguments to Lattice Functions</h2>
-<p>Shared by the high-level functions:</p>
+<p>Arguments shared by the high-level functions:</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -725,75 +739,75 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>x</code> (formula), <code>data</code></td>
-<td>what to plot, where the variables live</td>
+<td><code>x</code> (the formula), <code>data</code></td>
+<td>what to plot, and where to find the variables</td>
 </tr>
 <tr class="even">
-<td><code>allow.multiple</code>, <code>outer</code></td>
-<td>handling of <code>y1+y2~x</code> formulas: superpose or separate panels</td>
+<td><code>groups</code>, <code>subset</code></td>
+<td>a grouping variable, and a condition selecting rows</td>
 </tr>
 <tr class="odd">
-<td><code>groups</code> / <code>subset</code> / <code>subscripts</code></td>
-<td>grouping variable; row filter; expose indices to panels</td>
+<td><code>panel</code></td>
+<td>the panel function, the main hook for customizing</td>
 </tr>
 <tr class="even">
-<td><code>panel</code></td>
-<td>the panel function — <em>the</em> customization hook</td>
+<td><code>layout</code>, <code>between</code>, <code>skip</code></td>
+<td>arrangement of panels (columns, rows), gaps between them, empty positions</td>
 </tr>
 <tr class="odd">
 <td><code>aspect</code></td>
-<td>panel aspect ratio (<code>"fill"</code>, <code>"xy"</code> banking to 45°, numeric)</td>
+<td>panel shape: <code>"fill"</code>, <code>"iso"</code>, <code>"xy"</code> (based on the slopes in the data) or a number</td>
 </tr>
 <tr class="even">
 <td><code>auto.key</code></td>
-<td>quick legend (logical or list)</td>
+<td>add a simple legend (<code>TRUE</code> or a list of options)</td>
 </tr>
 <tr class="odd">
-<td><code>prepanel</code></td>
-<td>function determining per-panel space/limits</td>
+<td><code>strip</code>, <code>strip.left</code></td>
+<td>how the labels above (or beside) each panel are drawn, e.g.&nbsp;<code>strip.custom()</code></td>
 </tr>
 <tr class="even">
-<td><code>strip</code></td>
-<td>strip-drawing function (e.g., <code>strip.custom</code>); <code>strip.left</code> for left strips</td>
-</tr>
-<tr class="odd">
 <td><code>xlab</code>, <code>ylab</code>, <code>main</code>, <code>sub</code>, <code>xlim</code>, <code>ylim</code></td>
-<td>annotation and limits</td>
-</tr>
-<tr class="even">
-<td><code>scales</code></td>
-<td>axis control (next slide)</td>
+<td>titles and axis ranges</td>
 </tr>
 <tr class="odd">
-<td><code>layout</code>, <code>between</code>, <code>skip</code></td>
-<td>panel arrangement, spacing</td>
+<td><code>scales</code></td>
+<td>axis settings (next slide)</td>
 </tr>
 <tr class="even">
-<td><code>drop.unused.levels</code>, <code>default.scales</code>, <code>lattice.options</code></td>
-<td>the long tail (passed via <code>trellis.skeleton</code>)</td>
+<td><code>prepanel</code></td>
+<td>a function that works out each panel’s axis ranges</td>
+</tr>
+<tr class="odd">
+<td><code>allow.multiple</code>, <code>outer</code></td>
+<td>for formulas like <code>y1 + y2 ~ x</code>: overlay the series, or use separate panels</td>
+</tr>
+<tr class="even">
+<td><code>subscripts</code>, <code>drop.unused.levels</code></td>
+<td>give panel functions the row numbers, and drop empty factor levels</td>
 </tr>
 </tbody>
 </table>
 </section>
 <section id="controlling-axes-scales" class="slide level2">
 <h2>Controlling Axes: scales</h2>
-<p><code>scales</code> is a list (optionally with <code>x</code> and <code>y</code> sublists):</p>
+<p><code>scales</code> is a list. Settings at the top level apply to both axes, and sublists <code>x = list(...)</code> and <code>y = list(...)</code> apply to one axis:</p>
 <ul>
-<li><code>relation</code> — <code>"same"</code> (shared limits), <code>"free"</code> (per-panel), <code>"sliced"</code> (equal-length slices);</li>
-<li><code>draw</code>, <code>alternating</code>, <code>tick.number</code>, <code>at</code>, <code>labels</code>, <code>cex</code>, <code>rot</code>, <code>font</code>, <code>col</code>, <code>log</code>, <code>abbreviate</code>…</li>
+<li><code>relation</code>: <code>"same"</code> (all panels share one range), <code>"free"</code> (each panel gets its own range) or <code>"sliced"</code> (equal-length ranges);</li>
+<li><code>draw</code>, <code>alternating</code>, <code>tick.number</code>, <code>at</code>, <code>labels</code>, <code>cex</code>, <code>rot</code>, <code>log</code>, <code>abbreviate</code> and others.</li>
 </ul>
-<p>Seen in action earlier: <code>scales=list(x=list(rot=90))</code> for rotated month labels, <code>scales=list(draw=FALSE)</code> to silence map axes.</p>
+<p>Earlier examples used <code>scales = list(x = list(rot = 45))</code> to turn axis labels and <code>scales = list(cex = 0.6)</code> to shrink them.</p>
 </section>
 <section id="parameters-trellis.par.get-set" class="slide level2">
 <h2>Parameters: trellis.par.get / set</h2>
-<p>Lattice ignores <code>par</code>; its own settings live in a deep parameter list:</p>
+<p>Lattice does not use <code>par()</code>. Its settings live in a separate, nested list:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="fu">trellis.par.get</span>(<span class="st">"axis.text"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">trellis.par.get</span>(<span class="st">"axis.text"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>$alpha
 [1] 1
@@ -812,37 +826,37 @@ $lineheight
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a><span class="fu">trellis.par.set</span>(<span class="fu">list</span>(<span class="at">axis.text =</span> <span class="fu">list</span>(<span class="at">cex =</span> <span class="fl">0.5</span>)))</span>
-<span id="cb34-2"><a href=""></a><span class="fu">show.settings</span>()                    <span class="co"># visual overview of current settings</span></span>
-<span id="cb34-3"><a href=""></a><span class="fu">names</span>(<span class="fu">trellis.par.get</span>())           <span class="co"># 30+ groups, ~380 parameters</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a><span class="fu">trellis.par.set</span>(<span class="at">axis.text =</span> <span class="fu">list</span>(<span class="at">cex =</span> <span class="fl">0.5</span>))   <span class="co"># change one setting</span></span>
+<span id="cb40-2"><a href=""></a><span class="fu">show.settings</span>()                                <span class="co"># picture of the current settings</span></span>
+<span id="cb40-3"><a href=""></a><span class="fu">names</span>(<span class="fu">trellis.par.get</span>())                       <span class="co"># all setting groups</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Groups include <code>superpose.symbol</code>/<code>superpose.line</code> (groups), <code>plot.polygon</code> (bars/histograms), <code>box.rectangle</code>/<code>box.umbrella</code> (bwplot), <code>plot.line</code>/<code>plot.symbol</code> (xyplot et al.), <code>reference.line</code>, <code>regions</code>+<code>shade.colors</code> (levelplot/wireframe), <code>strip.background</code>/<code>strip.shingle</code>, <code>fontsize</code>, <code>par.main.text</code> and friends.</p>
+<p>Useful groups: <code>superpose.symbol</code> and <code>superpose.line</code> (colors of groups), <code>plot.symbol</code> and <code>plot.line</code> (single series), <code>plot.polygon</code> (bars and histograms), <code>box.rectangle</code> and <code>box.umbrella</code> (box plots), <code>regions</code> (levelplot colors), <code>strip.background</code>, <code>fontsize</code>, <code>par.main.text</code>.</p>
 </section>
 <section id="plot.trellis-strip.default-simplekey" class="slide level2 wrap tight">
 <h2>plot.trellis, strip.default, simpleKey</h2>
 <ul>
-<li><strong><code>plot.trellis</code></strong> — arguments controlling drawing: <code>position</code>/<code>split</code>/<code>more</code> (plot several trellis objects on one page), <code>panel.height</code>/<code>panel.width</code>, <code>packet.panel</code> (which packet lands in which panel; default <code>packet.panel.default</code>), <code>panel.error</code>.</li>
-<li><strong><code>strip.default(which.given, which.panel, var.name, factor.levels, shingle.intervals, strip.names, strip.levels, style, bg, fg, par.strip.text)</code></strong> — how strips display conditioning levels; customize via <code>strip.custom</code>.</li>
-<li><strong><code>simpleKey(text, points=TRUE, rectangles=FALSE, lines=FALSE, col, cex, ...)</code></strong> — builds the legend that <code>auto.key</code> requests.</li>
+<li><strong><code>print()</code>/<code>plot()</code> of a trellis object</strong> accept <code>position</code>, <code>split</code> and <code>more</code> to place several lattice charts on one page, plus <code>panel.width</code> and <code>panel.height</code>. <code>packet.panel</code> decides which packet goes into which panel.</li>
+<li><strong><code>strip.default()</code></strong> draws the strip above each panel. <code>strip.custom()</code> changes its arguments: <code>strip.names</code> and <code>strip.levels</code> (show the variable name and/or level), <code>style</code>, <code>bg</code>, <code>fg</code> and <code>par.strip.text</code>.</li>
+<li><strong><code>simpleKey(text, points = TRUE, rectangles = FALSE, lines = FALSE, col, cex, ...)</code></strong> builds the legend that <code>auto.key</code> asks for. Pass options to it with <code>auto.key = list(...)</code>, as with <code>columns = 2</code> above.</li>
 </ul>
 </section>
 <section id="low-level-and-panel-functions" class="slide level2">
 <h2>Low-Level and Panel Functions</h2>
-<p>Grid-based primitives mirror base graphics: <code>llines</code>/<code>panel.lines</code>, <code>lpoints</code>/<code>panel.points</code>, <code>ltext</code>/<code>panel.text</code>, <code>lsegments</code>/<code>panel.segments</code>, <code>lpolygon</code>/<code>panel.polygon</code>, <code>larrows</code>/<code>panel.arrows</code>, <code>lrect</code>/<code>panel.rect</code>, plus <code>panel.axis</code> and <code>panel.superpose</code>.</p>
-<p>Ready-made panel helpers to compose into custom panels:</p>
+<p>Lattice has low-level drawing functions that match those of base graphics: <code>panel.points()</code>, <code>panel.lines()</code>, <code>panel.text()</code>, <code>panel.segments()</code>, <code>panel.arrows()</code>, <code>panel.rect()</code>, <code>panel.polygon()</code> (also called <code>lpoints()</code>, <code>llines()</code>, <code>ltext()</code>, …), plus <code>panel.axis()</code>.</p>
+<p>Ready-made helpers to combine inside your own panel functions:</p>
 <ul>
-<li><code>panel.abline</code>, <code>panel.curve</code>, <code>panel.rug</code>, <code>panel.grid</code>, <code>panel.fill</code>;</li>
-<li><code>panel.mathdensity</code> (overlay a theoretical density), <code>panel.average</code>;</li>
-<li><code>panel.loess</code> (smoother), <code>panel.lmline</code> (regression line);</li>
-<li>and each high-level function’s <code>panel.*</code> (e.g., <code>panel.xyplot</code>, <code>panel.barchart</code>, <code>panel.histogram</code>) for delegation — the pattern from our first custom panel.</li>
+<li><code>panel.abline()</code>, <code>panel.grid()</code>, <code>panel.rug()</code>, <code>panel.curve()</code>, <code>panel.fill()</code>;</li>
+<li><code>panel.lmline()</code> (regression line) and <code>panel.loess()</code> (smooth curve);</li>
+<li><code>panel.mathdensity()</code> (a theoretical density curve) and <code>panel.average()</code>;</li>
+<li>each chart’s standard panel function (<code>panel.xyplot()</code>, <code>panel.barchart()</code>, <code>panel.histogram()</code>, …), which your function can call to draw the data, as in the custom panel example earlier.</li>
 </ul>
 </section>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 14 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

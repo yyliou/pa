@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="the-workhorses" class="title-slide slide level1 center">
@@ -220,14 +220,21 @@ Yu-You Liou (NTU)
 </section>
 <section id="the-function-keyword" class="slide level2">
 <h2>The Function Keyword</h2>
-<p>Functions evaluate input arguments and return an output value. The definition syntax is</p>
+<p>A function takes inputs, called <strong>arguments</strong>, runs a piece of code and returns a value. You create one with the keyword <code>function</code>:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="cf">function</span>(arguments) body</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>where <em>arguments</em> is a set of symbol names (optionally with default values) available inside the body, and <em>body</em> is an R expression. Braces are customary but optional for a single expression — these two are equivalent:</p>
+<ul>
+<li><em>arguments</em> is a list of names, optionally with default values. Inside the function these names refer to the inputs.</li>
+<li><em>body</em> is the R code to run. Braces are needed only when the body has more than one expression, so these two definitions are the same:</li>
+</ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) x <span class="sc">+</span> y</span>
-<span id="cb2-2"><a href=""></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) { x <span class="sc">+</span> y }</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>bmi <span class="ot">&lt;-</span> <span class="cf">function</span>(weight, height) weight <span class="sc">/</span> height<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb2-2"><a href=""></a>bmi <span class="ot">&lt;-</span> <span class="cf">function</span>(weight, height) { weight <span class="sc">/</span> height<span class="sc">^</span><span class="dv">2</span> }</span>
+<span id="cb2-3"><a href=""></a><span class="fu">bmi</span>(<span class="dv">70</span>, <span class="fl">1.75</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 22.85714</code></pre>
+</div>
 </div>
 </section></section>
 <section>
@@ -237,26 +244,21 @@ Yu-You Liou (NTU)
 </section>
 <section id="defaults-make-arguments-optional" class="slide level2">
 <h2>Defaults Make Arguments Optional</h2>
-<p>Give an argument a default value and callers may omit it; omit a <em>required</em> argument and the error arrives only when the function tries to <strong>use</strong> it:</p>
+<p>An argument with a <strong>default value</strong> may be left out by the caller. If an argument without a default is missing, R complains only when the function actually <strong>uses</strong> it:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) { x <span class="sc">+</span> y }</span>
-<span id="cb3-2"><a href=""></a><span class="fu">f</span>(<span class="dv">1</span>, <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>discount <span class="ot">&lt;-</span> <span class="cf">function</span>(price, <span class="at">rate =</span> <span class="fl">0.1</span>) price <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> rate)</span>
+<span id="cb4-2"><a href=""></a><span class="fu">discount</span>(<span class="dv">200</span>)          <span class="co"># uses the default rate</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 3</code></pre>
+<pre><code>[1] 180</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>g <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">y =</span> <span class="dv">10</span>) { x <span class="sc">+</span> y }</span>
-<span id="cb5-2"><a href=""></a><span class="fu">g</span>(<span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">discount</span>(<span class="dv">200</span>, <span class="fl">0.25</span>)    <span class="co"># overrides the default</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 11</code></pre>
+<pre><code>[1] 150</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">g</span>(<span class="dv">1</span>, <span class="dv">2</span>)     <span class="co"># overriding the default</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 3</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">f</span>(<span class="dv">1</span>)        <span class="co"># missing y: error when `+` needs it</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>area <span class="ot">&lt;-</span> <span class="cf">function</span>(w, h) w <span class="sc">*</span> h</span>
+<span id="cb8-2"><a href=""></a><span class="fu">area</span>(<span class="dv">3</span>)                <span class="co"># h is missing: error when w * h is computed</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `f()`:
-! 缺少引數 "y"，也沒有預設值</code></pre>
+<pre><code>Error in area(3): argument "h" is missing, with no default</code></pre>
 </div>
 </div>
 <div class="callout callout-note callout-titled callout-style-default">
@@ -268,64 +270,87 @@ Yu-You Liou (NTU)
 <p><strong>Note</strong></p>
 </div>
 <div class="callout-content">
-<p>A function that simply never touches an uninitialized argument runs fine. You can even detect missing arguments yourself — e.g., inspecting <code>as.list(match.call())</code> for a <code>NULL</code> entry — but in practice, <strong>put defaults in the signature</strong>: it keeps functions clear and readable.</p>
+<p>Inside a function, <code>missing(h)</code> tests whether the caller supplied <code>h</code>. Defaults in the function definition are usually the clearer solution, because they show the expected values to anyone reading the code.</p>
 </div>
 </div>
 </div>
 </section>
 <section id="variable-length-argument-lists" class="slide level2">
 <h2>Variable-Length Argument Lists: …</h2>
-<p>The ellipsis <code>...</code> means “all the other arguments.” Two main uses. First, <strong>passing extras through</strong> to another function — here everything after <code>x</code> flows into <code>summary</code>:</p>
+<p>The argument <code>...</code> (dot-dot-dot) collects <strong>any number of extra arguments</strong>. Its main use is passing those extras on to another function. Here everything after <code>label</code> goes to <code>summary()</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">sqrt</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">100</span>))</span>
-<span id="cb11-2"><a href=""></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x, ...) { <span class="fu">print</span>(x); <span class="fu">summary</span>(...) }</span>
-<span id="cb11-3"><a href=""></a><span class="fu">f</span>(<span class="st">"Here is the summary for v."</span>, v, <span class="at">digits =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>describe <span class="ot">&lt;-</span> <span class="cf">function</span>(label, ...) {</span>
+<span id="cb10-2"><a href=""></a>  <span class="fu">cat</span>(label, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb10-3"><a href=""></a>  <span class="fu">summary</span>(...)</span>
+<span id="cb10-4"><a href=""></a>}</span>
+<span id="cb10-5"><a href=""></a><span class="fu">describe</span>(<span class="st">"Fuel economy (mpg):"</span>, mtcars<span class="sc">$</span>mpg, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "Here is the summary for v."</code></pre>
+<pre><code>Fuel economy (mpg): </code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
 <pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-    1.0     5.1     7.1     6.7     8.7    10.0 </code></pre>
+   10.4    15.4    19.2    20.1    22.8    33.9 </code></pre>
 </div>
 </div>
-<p>(Recall from Chapter 7 that <code>...</code> is a special object type, manipulable <em>only</em> inside a function body.)</p>
+<p><code>describe()</code> does not need to know which arguments <code>summary()</code> accepts. It simply forwards them.</p>
 </section>
 <section id="reading-the-arguments-in" class="slide level2">
 <h2>Reading the Arguments in …</h2>
-<p>Second, you can <strong>consume</strong> the variable arguments yourself, by converting <code>...</code> to a list. A function that sums all its arguments:</p>
+<p>A function can also use the extra arguments itself. <code>list(...)</code> collects them into a list:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>addemup <span class="ot">&lt;-</span> <span class="cf">function</span>(x, ...) {</span>
-<span id="cb14-2"><a href=""></a>  args <span class="ot">&lt;-</span> <span class="fu">list</span>(...)</span>
-<span id="cb14-3"><a href=""></a>  <span class="cf">for</span> (a <span class="cf">in</span> args) x <span class="ot">&lt;-</span> x <span class="sc">+</span> a</span>
-<span id="cb14-4"><a href=""></a>  x</span>
-<span id="cb14-5"><a href=""></a>}</span>
-<span id="cb14-6"><a href=""></a><span class="fu">addemup</span>(<span class="dv">1</span>, <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>total_cost <span class="ot">&lt;-</span> <span class="cf">function</span>(...) {</span>
+<span id="cb13-2"><a href=""></a>  items <span class="ot">&lt;-</span> <span class="fu">list</span>(...)</span>
+<span id="cb13-3"><a href=""></a>  <span class="fu">sum</span>(<span class="fu">unlist</span>(items))</span>
+<span id="cb13-4"><a href=""></a>}</span>
+<span id="cb13-5"><a href=""></a><span class="fu">total_cost</span>(<span class="dv">120</span>, <span class="dv">45</span>, <span class="dv">80</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 2</code></pre>
+<pre><code>[1] 245</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">addemup</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Two more tools work inside a function: <code>...length()</code> counts the extra arguments, and <code>..1</code>, <code>..2</code>, and so on refer to the first, second, … extra argument:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>count_args <span class="ot">&lt;-</span> <span class="cf">function</span>(...) <span class="fu">...length</span>()</span>
+<span id="cb15-2"><a href=""></a><span class="fu">count_args</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 15</code></pre>
+<pre><code>[1] 3</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>first_arg <span class="ot">&lt;-</span> <span class="cf">function</span>(...) ..<span class="dv">1</span></span>
+<span id="cb17-2"><a href=""></a><span class="fu">first_arg</span>(<span class="st">"x"</span>, <span class="st">"y"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "x"</code></pre>
 </div>
 </div>
-<p>Individual items are also reachable directly as <code>..1</code>, <code>..2</code>, … (any <code>..n</code> works). And named arguments remain valid symbols inside the body (scoping: Chapter 8).</p>
 </section>
 <section id="return-values" class="slide level2">
 <h2>Return Values</h2>
-<p>An explicit <code>return</code> works as in other languages — but R simply returns the <strong>last evaluated expression</strong>, so <code>return</code> is commonly omitted:</p>
+<p>A function returns the value of the <strong>last expression it evaluates</strong>, so <code>return()</code> is usually unnecessary:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x) { <span class="fu">return</span>(x<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">3</span>) }</span>
-<span id="cb18-2"><a href=""></a><span class="fu">f</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>cube <span class="ot">&lt;-</span> <span class="cf">function</span>(n) <span class="fu">return</span>(n<span class="sc">^</span><span class="dv">3</span>)</span>
+<span id="cb19-2"><a href=""></a><span class="fu">cube</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 12</code></pre>
+<pre><code>[1] 27</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x) { x<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">3</span> }</span>
-<span id="cb20-2"><a href=""></a><span class="fu">f</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>cube <span class="ot">&lt;-</span> <span class="cf">function</span>(n) n<span class="sc">^</span><span class="dv">3</span></span>
+<span id="cb21-2"><a href=""></a><span class="fu">cube</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 12</code></pre>
+<pre><code>[1] 27</code></pre>
 </div>
 </div>
-<p>Use the explicit form when it makes the code cleaner — e.g., early exits.</p>
+<p><code>return()</code> is useful for leaving a function early:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>safe_sqrt <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb23-2"><a href=""></a>  <span class="cf">if</span> (x <span class="sc">&lt;</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="cn">NA</span>)   <span class="co"># stop here for negative input</span></span>
+<span id="cb23-3"><a href=""></a>  <span class="fu">sqrt</span>(x)</span>
+<span id="cb23-4"><a href=""></a>}</span>
+<span id="cb23-5"><a href=""></a><span class="fu">safe_sqrt</span>(<span class="dv">16</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 4</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">safe_sqrt</span>(<span class="sc">-</span><span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] NA</code></pre>
+</div>
+</div>
 </section></section>
 <section>
 <section id="functions-as-arguments" class="title-slide slide level1 center">
@@ -334,67 +359,70 @@ Yu-You Liou (NTU)
 </section>
 <section id="higher-order-functions-sapply" class="slide level2">
 <h2>Higher-Order Functions: sapply</h2>
-<p>Many R functions accept <em>other functions</em> as arguments (modeling functions, for instance, take a function describing how to treat missing values). The classic example is <code>sapply</code>, which applies a function to every element of a vector:</p>
+<p>Functions are objects, so they can be passed to other functions as arguments. <code>sapply()</code> applies a function to <strong>each element</strong> of a vector or list and collects the results. A data frame is a list of columns, so this computes the mean of each of the first four columns of <code>mtcars</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span></span>
-<span id="cb22-2"><a href=""></a><span class="fu">sapply</span>(a, sqrt)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">sapply</span>(mtcars[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>], mean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1.000000 1.414214 1.732051 2.000000 2.236068 2.449490 2.645751</code></pre>
+<pre><code>      mpg       cyl      disp        hp 
+ 20.09062   6.18750 230.72188 146.68750 </code></pre>
 </div>
 </div>
-<p>A toy example — <code>sqrt(1:7)</code> does the same — but many useful functions don’t accept multi-element vectors, and <code>sapply</code> extends them gracefully. (The whole family of summarizing relatives: Chapter 12.)</p>
+<p><code>mean()</code> alone would not do this, because it averages one vector at a time. <code>sapply()</code> and its relatives (Chapter 12) extend such functions to many inputs.</p>
 </section>
 <section id="anonymous-functions" class="slide level2">
 <h2>Anonymous Functions</h2>
-<p>Functions are objects, so they don’t need names. A function passed without ever being named is <strong>anonymous</strong>. A minimal demonstration — a function that applies its argument to the number 3:</p>
+<p>A function does not need a name. A function written directly where it is needed, without being stored, is called <strong>anonymous</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>apply.to.three <span class="ot">&lt;-</span> <span class="cf">function</span>(f) { <span class="fu">f</span>(<span class="dv">3</span>) }</span>
-<span id="cb24-2"><a href=""></a><span class="fu">apply.to.three</span>(<span class="cf">function</span>(x) { x <span class="sc">*</span> <span class="dv">7</span> })</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a>apply_twice <span class="ot">&lt;-</span> <span class="cf">function</span>(f, x) <span class="fu">f</span>(<span class="fu">f</span>(x))</span>
+<span id="cb29-2"><a href=""></a><span class="fu">apply_twice</span>(<span class="cf">function</span>(n) n <span class="sc">+</span> <span class="dv">10</span>, <span class="dv">1</span>)   <span class="co"># an anonymous function as argument</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 21</code></pre>
 </div>
-</div>
-<p>How the interpreter reads it: <code>f</code> is bound to the anonymous <code>function(x) {x * 7}</code>; evaluating <code>f(3)</code> binds <code>x</code> to 3; the body returns <code>3 * 7 = 21</code>.</p>
-</section>
-<section id="anonymous-functions-with-sapply" class="slide level2">
-<h2>Anonymous Functions with sapply</h2>
-<p>The everyday use: passing one-off functions to apply-style functions:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>)</span>
-<span id="cb26-2"><a href=""></a><span class="fu">sapply</span>(a, <span class="cf">function</span>(x) { x <span class="sc">+</span> <span class="dv">1</span> })</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 2 3 4 5 6</code></pre>
-</div>
-</div>
-<p>This family is a real <strong>alternative to control structures</strong>. Squaring each element with a loop versus an apply:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">20</span></span>
-<span id="cb28-2"><a href=""></a>w <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
-<span id="cb28-3"><a href=""></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fu">length</span>(v)) { w[i] <span class="ot">&lt;-</span> v[i]<span class="sc">^</span><span class="dv">2</span> }</span>
-<span id="cb28-4"><a href=""></a>w</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code> [1]   1   4   9  16  25  36  49  64  81 100 121 144 169 196 225 256 289 324 361
-[20] 400</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a>w <span class="ot">&lt;-</span> <span class="fu">sapply</span>(v, <span class="cf">function</span>(i) { i<span class="sc">^</span><span class="dv">2</span> })</span>
-<span id="cb30-2"><a href=""></a>w</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code> [1]   1   4   9  16  25  36  49  64  81 100 121 144 169 196 225 256 289 324 361
-[20] 400</code></pre>
-</div>
-</div>
-<p>The second version states its intent — apply this function to each element — and is faster, too (Chapter 24).</p>
-</section>
-<section id="applying-anonymous-functions-directly" class="slide level2">
-<h2>Applying Anonymous Functions Directly</h2>
-<p>You can define an anonymous function and call it on the spot — but the function object <strong>must be wrapped in parentheses</strong>:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a>(<span class="cf">function</span>(x) { x <span class="sc">+</span> <span class="dv">1</span> })(<span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a><span class="fu">apply_twice</span>(sqrt, <span class="dv">16</span>)                <span class="co"># a named function works too</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 2</code></pre>
 </div>
 </div>
-<p>Why? Function calls <code>f(arguments)</code> bind very tightly. Without the parentheses, <code>function(x) {x+1}(1)</code> quietly defines a function whose <em>body</em> is <code>{x+1}(1)</code> — no error appears, because the body isn’t evaluated yet. Valid R, almost certainly not what you meant.</p>
+<p>In the first call, <code>f</code> is the anonymous function. R computes <code>f(1)</code>, which is 11, and then <code>f(11)</code>, which is 21. Since R 4.1, <code>\(n) n + 10</code> is a shorter way to write <code>function(n) n + 10</code>.</p>
+</section>
+<section id="anonymous-functions-with-sapply" class="slide level2">
+<h2>Anonymous Functions with sapply</h2>
+<p>Anonymous functions are most often passed to <code>sapply()</code> and its relatives:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a>prices <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">80</span>, <span class="dv">45</span>)</span>
+<span id="cb33-2"><a href=""></a><span class="fu">sapply</span>(prices, <span class="cf">function</span>(p) p <span class="sc">*</span> <span class="fl">1.05</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 126.00  84.00  47.25</code></pre>
+</div>
+</div>
+<p>This replaces many loops. The same grading task written both ways:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>scores <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">91</span>, <span class="dv">78</span>, <span class="dv">64</span>, <span class="dv">85</span>)</span>
+<span id="cb35-2"><a href=""></a>grades <span class="ot">&lt;-</span> <span class="fu">character</span>(<span class="fu">length</span>(scores))</span>
+<span id="cb35-3"><a href=""></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(scores)) {</span>
+<span id="cb35-4"><a href=""></a>  grades[i] <span class="ot">&lt;-</span> <span class="cf">if</span> (scores[i] <span class="sc">&gt;=</span> <span class="dv">80</span>) <span class="st">"A"</span> <span class="cf">else</span> <span class="st">"B"</span></span>
+<span id="cb35-5"><a href=""></a>}</span>
+<span id="cb35-6"><a href=""></a>grades</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "A" "B" "B" "A"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a><span class="fu">sapply</span>(scores, <span class="cf">function</span>(s) <span class="cf">if</span> (s <span class="sc">&gt;=</span> <span class="dv">80</span>) <span class="st">"A"</span> <span class="cf">else</span> <span class="st">"B"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "A" "B" "B" "A"</code></pre>
+</div>
+</div>
+<p>The <code>sapply()</code> version is shorter and says directly what it does: apply this rule to every score. For this particular task, the vectorized <code>ifelse(scores &gt;= 80, "A", "B")</code> is shorter still.</p>
+</section>
+<section id="applying-anonymous-functions-directly" class="slide level2">
+<h2>Applying Anonymous Functions Directly</h2>
+<p>You can define an anonymous function and call it immediately, but the definition <strong>must be wrapped in parentheses</strong>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href=""></a>(<span class="cf">function</span>(x) x <span class="sc">*</span> <span class="dv">2</span>)(<span class="dv">21</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 42</code></pre>
+</div>
+</div>
+<p>Without the outer parentheses, R reads everything after <code>function(x)</code> as the body. The <code>(21)</code> then becomes part of the body instead of a call, so R just defines a function and gives no error. The code is valid but does not do what you meant.</p>
 </section></section>
 <section>
 <section id="properties-of-functions" class="title-slide slide level1 center">
@@ -403,91 +431,82 @@ Yu-You Liou (NTU)
 </section>
 <section id="args-and-formals" class="slide level2 tight">
 <h2>args and formals</h2>
-<p>To see what arguments a function accepts, <code>args</code> returns a function object with a <code>NULL</code> body:</p>
+<p><code>args()</code> shows which arguments a function accepts:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a><span class="fu">args</span>(sin)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href=""></a><span class="fu">args</span>(round)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>function (x) 
+<pre><code>function (x, digits = 0) 
 NULL</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a><span class="fu">args</span>(args)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href=""></a><span class="fu">args</span>(paste)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>function (name) 
-NULL</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">args</span>(lm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>function (formula, data, subset, weights, na.action, method = "qr", 
-    model = TRUE, x = FALSE, y = FALSE, qr = TRUE, singular.ok = TRUE, 
-    contrasts = NULL, offset, ...) 
+<pre><code>function (..., sep = " ", collapse = NULL, recycle0 = FALSE) 
 NULL</code></pre>
 </div>
 </div>
-<p>To <em>manipulate</em> the argument list from code, use <code>formals</code>, which returns a <strong>pairlist</strong> — one pair per argument, value <code>NULL</code> where no default exists. (<code>formals</code> works only on closures, not built-ins.)</p>
+<p><code>formals()</code> returns the arguments as a <strong>pairlist</strong> you can work with in code, with an empty value where there is no default. It works for functions written in R, but not for built-in primitives such as <code>sum</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">y=</span><span class="dv">1</span>, <span class="at">z=</span><span class="dv">2</span>) { x <span class="sc">+</span> y <span class="sc">+</span> z }</span>
-<span id="cb40-2"><a href=""></a>f.formals <span class="ot">&lt;-</span> <span class="fu">formals</span>(f)</span>
-<span id="cb40-3"><a href=""></a>f.formals</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href=""></a>ship <span class="ot">&lt;-</span> <span class="cf">function</span>(weight, <span class="at">rate =</span> <span class="dv">60</span>, <span class="at">fee =</span> <span class="dv">20</span>) weight <span class="sc">*</span> rate <span class="sc">+</span> fee</span>
+<span id="cb45-2"><a href=""></a><span class="fu">formals</span>(ship)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>$x
+<pre><code>$weight
 
 
-$y
-[1] 1
+$rate
+[1] 60
 
-$z
-[1] 2</code></pre>
+$fee
+[1] 20</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a>f.formals<span class="sc">$</span>y</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href=""></a><span class="fu">formals</span>(ship)<span class="sc">$</span>rate</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1</code></pre>
+<pre><code>[1] 60</code></pre>
 </div>
 </div>
 </section>
 <section id="changing-arguments-formals--and-alist" class="slide level2">
 <h2>Changing Arguments: formals&lt;- and alist</h2>
-<p><code>formals</code> also works on the <strong>left-hand side</strong> of an assignment — change a default in place:</p>
+<p><code>formals()</code> also works on the <strong>left side</strong> of an assignment, which changes a function’s defaults:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a>f.formals<span class="sc">$</span>y <span class="ot">&lt;-</span> <span class="dv">3</span></span>
-<span id="cb44-2"><a href=""></a><span class="fu">formals</span>(f) <span class="ot">&lt;-</span> f.formals</span>
-<span id="cb44-3"><a href=""></a><span class="fu">args</span>(f)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href=""></a>fs <span class="ot">&lt;-</span> <span class="fu">formals</span>(ship)</span>
+<span id="cb49-2"><a href=""></a>fs<span class="sc">$</span>rate <span class="ot">&lt;-</span> <span class="dv">75</span></span>
+<span id="cb49-3"><a href=""></a><span class="fu">formals</span>(ship) <span class="ot">&lt;-</span> fs</span>
+<span id="cb49-4"><a href=""></a><span class="fu">args</span>(ship)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>function (x, y = 3, z = 2) 
+<pre><code>function (weight, rate = 75, fee = 20) 
 NULL</code></pre>
 </div>
 </div>
-<p>The convenience function <code>alist</code> builds an argument list using definition syntax (note: an argument with no default still needs its equals sign):</p>
+<p><code>alist()</code> writes a new argument list in the same style as a function definition. An argument without a default still needs its <code>=</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">formals</span>(f) <span class="ot">&lt;-</span> <span class="fu">alist</span>(<span class="at">x=</span>, <span class="at">y=</span><span class="dv">100</span>, <span class="at">z=</span><span class="dv">200</span>)</span>
-<span id="cb46-2"><a href=""></a>f</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href=""></a><span class="fu">formals</span>(ship) <span class="ot">&lt;-</span> <span class="fu">alist</span>(<span class="at">weight =</span> , <span class="at">rate =</span> <span class="dv">50</span>, <span class="at">fee =</span> <span class="dv">0</span>)</span>
+<span id="cb51-2"><a href=""></a>ship</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>function (x, y = 100, z = 200) 
-{
-    x + y + z
-}</code></pre>
+<pre><code>function (weight, rate = 50, fee = 0) 
+weight * rate + fee</code></pre>
 </div>
 </div>
 </section>
 <section id="body" class="slide level2">
 <h2>body</h2>
-<p>The body, too, is readable and writable — it is a <em>language object</em> (<code>typeof(body(f))</code> is <code>"language"</code>); assign quoted code (the book uses <code>expression()</code>, which also works):</p>
+<p>The <strong>body</strong> of a function can be read and replaced as well. It is a language object, so assign quoted code:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href=""></a><span class="fu">body</span>(f)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href=""></a><span class="fu">body</span>(ship)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>{
-    x + y + z
-}</code></pre>
+<pre><code>weight * rate + fee</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href=""></a><span class="fu">body</span>(f) <span class="ot">&lt;-</span> <span class="fu">expression</span>({x <span class="sc">*</span> y <span class="sc">*</span> z})</span>
-<span id="cb50-2"><a href=""></a>f</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href=""></a><span class="fu">body</span>(ship) <span class="ot">&lt;-</span> <span class="fu">quote</span>(weight <span class="sc">*</span> rate <span class="sc">+</span> fee <span class="sc">+</span> <span class="dv">10</span>)</span>
+<span id="cb55-2"><a href=""></a>ship</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>function (x, y = 100, z = 200) 
-{
-    x * y * z
-}</code></pre>
+<pre><code>function (weight, rate = 50, fee = 0) 
+weight * rate + fee + 10</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href=""></a><span class="fu">ship</span>(<span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 110</code></pre>
 </div>
 </div>
-<p>Functions are data, all the way down: arguments and body alike can be inspected and rewritten by ordinary R code.</p>
+<p>A function is data like any other object: R code can inspect and rewrite both its arguments and its body. Ordinary programs rarely need this, but it explains how many tools in R work.</p>
 </section></section>
 <section>
 <section id="argument-order-and-named-arguments" class="title-slide slide level1 center">
@@ -496,52 +515,48 @@ NULL</code></pre>
 </section>
 <section id="three-ways-to-supply-arguments" class="slide level2">
 <h2>Three Ways to Supply Arguments</h2>
-<p>Inside a function, arguments are accessed by the names from the definition:</p>
+<p>Inside a function, arguments are used under the names given in its definition:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href=""></a>addTheLog <span class="ot">&lt;-</span> <span class="cf">function</span>(first, second) { first <span class="sc">+</span> <span class="fu">log</span>(second) }</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href=""></a>net_price <span class="ot">&lt;-</span> <span class="cf">function</span>(price, tax_rate) price <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> tax_rate)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Callers may specify arguments three ways, matched in priority order:</p>
+<p>A caller can supply arguments in three ways. R matches them in this order:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href=""></a><span class="fu">addTheLog</span>(<span class="at">second=</span><span class="fu">exp</span>(<span class="dv">4</span>), <span class="at">first=</span><span class="dv">1</span>)   <span class="co"># 1. exact names (matched first)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">net_price</span>(<span class="at">tax_rate =</span> <span class="fl">0.05</span>, <span class="at">price =</span> <span class="dv">200</span>)   <span class="co"># 1. exact names</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5</code></pre>
+<pre><code>[1] 210</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href=""></a><span class="fu">addTheLog</span>(<span class="at">s=</span><span class="fu">exp</span>(<span class="dv">4</span>), <span class="at">f=</span><span class="dv">1</span>)            <span class="co"># 2. partially matching names</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a><span class="fu">net_price</span>(<span class="at">tax =</span> <span class="fl">0.05</span>, <span class="at">pr =</span> <span class="dv">200</span>)           <span class="co"># 2. abbreviated (partial) names</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5</code></pre>
+<pre><code>[1] 210</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href=""></a><span class="fu">addTheLog</span>(<span class="dv">1</span>, <span class="fu">exp</span>(<span class="dv">4</span>))                <span class="co"># 3. positional order</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href=""></a><span class="fu">net_price</span>(<span class="dv">200</span>, <span class="fl">0.05</span>)                      <span class="co"># 3. position</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5</code></pre>
+<pre><code>[1] 210</code></pre>
 </div>
 </div>
-<p>One caution: with generic functions the <em>name</em> of the dispatching argument varies between methods (<code>x</code>, <code>object</code>, …), so passing the dispatching object positionally is the most portable habit.</p>
+<p>For generic functions, the name of the first argument differs between methods (<code>x</code>, <code>object</code>, …). Passing that first argument by position is therefore the safest habit.</p>
 </section>
 <section id="prefer-exact-names-partial-matching-bites" class="slide level2">
 <h2>Prefer Exact Names; Partial Matching Bites</h2>
-<p>Exact names cost keystrokes but buy readability and remove ambiguity. Partial matching is <strong>discouraged</strong> for good reason (R can warn about it via <code>options(warnPartialMatchArgs=TRUE)</code>):</p>
+<p>Full names take a little more typing but make code clear. Abbreviated names can silently match the wrong argument. <code>options(warnPartialMatchArgs = TRUE)</code> makes R warn when this happens:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href=""></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">arg1=</span><span class="dv">10</span>, <span class="at">arg2=</span><span class="dv">20</span>) {</span>
-<span id="cb59-2"><a href=""></a>  <span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">"arg1:"</span>, arg1))</span>
-<span id="cb59-3"><a href=""></a>  <span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">"arg2:"</span>, arg2))</span>
-<span id="cb59-4"><a href=""></a>}</span>
-<span id="cb59-5"><a href=""></a><span class="fu">f</span>(<span class="at">arg=</span><span class="dv">1</span>)            <span class="co"># ambiguous: error</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href=""></a>report <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">total_sales =</span> <span class="dv">0</span>, <span class="at">total_cost =</span> <span class="dv">0</span>) {</span>
+<span id="cb66-2"><a href=""></a>  <span class="fu">cat</span>(<span class="st">"sales:"</span>, total_sales, <span class="st">" cost:"</span>, total_cost, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb66-3"><a href=""></a>}</span>
+<span id="cb66-4"><a href=""></a><span class="fu">report</span>(<span class="at">total =</span> <span class="dv">5</span>)                   <span class="co"># ambiguous: error</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `f()`:
-! 引數 1 有多個與之相對應的形式引數</code></pre>
+<pre><code>Error in report(total = 5): argument 1 matches multiple formal arguments</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a href=""></a><span class="fu">f</span>(<span class="at">arg=</span><span class="dv">1</span>, <span class="at">arg2=</span><span class="dv">2</span>)    <span class="co"># now "arg" can only mean arg1...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href=""></a><span class="fu">report</span>(<span class="at">total =</span> <span class="dv">5</span>, <span class="at">total_cost =</span> <span class="dv">2</span>)   <span class="co"># here "total" means total_sales...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "arg1: 1"
-[1] "arg2: 2"</code></pre>
+<pre><code>sales: 5  cost: 2 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href=""></a><span class="fu">f</span>(<span class="at">arg=</span><span class="dv">1</span>, <span class="at">arg1=</span><span class="dv">2</span>)    <span class="co"># ...or suddenly it means arg2!</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href=""></a><span class="fu">report</span>(<span class="at">total =</span> <span class="dv">5</span>, <span class="at">total_sales =</span> <span class="dv">2</span>)  <span class="co"># ...and here it means total_cost</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "arg1: 2"
-[1] "arg2: 1"</code></pre>
+<pre><code>sales: 2  cost: 5 </code></pre>
 </div>
 </div>
-<p>The same prefix lands on different arguments depending on what else is supplied — a recipe for silent bugs.</p>
+<p>The same abbreviation ends up in different arguments depending on what else is supplied. Bugs like this are hard to spot.</p>
 </section></section>
 <section>
 <section id="side-effects" class="title-slide slide level1 center">
@@ -550,22 +565,25 @@ NULL</code></pre>
 </section>
 <section id="beyond-the-return-value" class="slide level2">
 <h2>Beyond the Return Value</h2>
-<p>Every function returns a value; some <em>also</em> change variables in other environments, draw graphics, read or write files, or talk to the network. These extra actions are <strong>side effects</strong>.</p>
-<p>The key side-effecting operator is <code>&lt;&lt;-</code>. The statement <code>var &lt;&lt;- value</code> <em>skips the current environment</em> and searches the enclosing environments upward for an existing <code>var</code>; if the global environment is reached without a match, the assignment happens <strong>there</strong>:</p>
+<p>Every function returns a value. Some functions also change things outside themselves: they modify variables in other environments, draw charts, write files or send data over the network. Such effects are called <strong>side effects</strong>.</p>
+<p>The operator <code>&lt;&lt;-</code> assigns <strong>outside</strong> the function. It searches the parent environments for the name and changes it there. If the name is not found anywhere, it is created in the global environment:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href=""></a><span class="fu">rm</span>(<span class="at">list =</span> <span class="fu">ls</span>())</span>
-<span id="cb65-2"><a href=""></a>doesnt.assign.x <span class="ot">&lt;-</span> <span class="cf">function</span>(i) { x <span class="ot">&lt;-</span> i }</span>
-<span id="cb65-3"><a href=""></a><span class="fu">doesnt.assign.x</span>(<span class="dv">4</span>)</span>
-<span id="cb65-4"><a href=""></a>x                                   <span class="co"># &lt;- stayed local: not found</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-error">
-<pre><code>Error:
-! 找不到物件 'x'</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href=""></a>assigns.x <span class="ot">&lt;-</span> <span class="cf">function</span>(i) { x <span class="ot">&lt;&lt;-</span> i }</span>
-<span id="cb67-2"><a href=""></a><span class="fu">assigns.x</span>(<span class="dv">4</span>)</span>
-<span id="cb67-3"><a href=""></a>x                                   <span class="co"># &lt;&lt;- escaped to the global environment</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href=""></a><span class="fu">rm</span>(<span class="at">list =</span> <span class="fu">ls</span>())</span>
+<span id="cb72-2"><a href=""></a>count <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb72-3"><a href=""></a>add_one_local <span class="ot">&lt;-</span> <span class="cf">function</span>() count <span class="ot">&lt;-</span> count <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb72-4"><a href=""></a><span class="fu">add_one_local</span>(); count           <span class="co"># unchanged: &lt;- only made a local copy</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 4</code></pre>
+<pre><code>[1] 0</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href=""></a>add_one_global <span class="ot">&lt;-</span> <span class="cf">function</span>() count <span class="ot">&lt;&lt;-</span> count <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb74-2"><a href=""></a><span class="fu">add_one_global</span>(); count          <span class="co"># &lt;&lt;- changed the global count</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href=""></a>set_flag <span class="ot">&lt;-</span> <span class="cf">function</span>() flag <span class="ot">&lt;&lt;-</span> <span class="cn">TRUE</span></span>
+<span id="cb76-2"><a href=""></a><span class="fu">set_flag</span>(); flag                 <span class="co"># flag did not exist, so &lt;&lt;- created it</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
 </div>
 </div>
 </section>
@@ -593,9 +611,9 @@ NULL</code></pre>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 9 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

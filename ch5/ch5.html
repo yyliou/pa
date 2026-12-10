@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="how-r-thinks" class="title-slide slide level1 center">
@@ -220,82 +220,79 @@ Yu-You Liou (NTU)
 </section>
 <section id="the-grammar-lesson" class="slide level2">
 <h2>The Grammar Lesson</h2>
-<p>Learning a computer language is much like learning a spoken one (only simpler). A tourist can survive on memorized phrases; Chapter 3 gave you those phrases. But to <em>speak</em> fluently you need grammar — verb conjugation, sentence structure. This chapter is R’s grammar lesson, built on four ideas:</p>
+<p>Chapter 3 showed <em>what</em> R can do. This chapter explains <em>how</em> R reads and runs your code. Four ideas carry the whole language:</p>
 <ul>
-<li>programs are built from <strong>expressions</strong>;</li>
-<li>expressions operate on <strong>objects</strong>;</li>
-<li>names are <strong>symbols</strong> bound to objects;</li>
-<li>work is done by <strong>functions</strong> — and functions are objects too.</li>
+<li>a program is a series of <strong>expressions</strong>;</li>
+<li>expressions work on <strong>objects</strong>;</li>
+<li>names are <strong>symbols</strong> that point to objects;</li>
+<li>all work is done by <strong>functions</strong>, and functions are objects too.</li>
 </ul>
-<p>Master these and the detailed syntax of Chapter 6 will feel inevitable rather than arbitrary.</p>
+<p>With these four ideas, the detailed rules in Chapter 6 become easy to follow.</p>
 </section>
 <section id="expressions" class="slide level2">
 <h2>Expressions</h2>
-<p>R code is a series of <strong>expressions</strong>: assignments, conditionals, arithmetic, and more — each evaluated to produce a value:</p>
+<p>R code is a series of <strong>expressions</strong>. Each expression is evaluated and produces a value. Assignments, comparisons and arithmetic are all expressions:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span></span>
-<span id="cb1-2"><a href=""></a><span class="cf">if</span> (<span class="dv">1</span> <span class="sc">&gt;</span> <span class="dv">2</span>) <span class="st">"yes"</span> <span class="cf">else</span> <span class="st">"no"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>y <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb1-2"><a href=""></a><span class="cf">if</span> (y <span class="sc">&gt;</span> <span class="dv">5</span>) <span class="st">"big"</span> <span class="cf">else</span> <span class="st">"small"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "no"</code></pre>
+<pre><code>[1] "big"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="dv">127</span> <span class="sc">%%</span> <span class="dv">10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>y <span class="sc">%/%</span> <span class="dv">3</span>          <span class="co"># integer division</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 7</code></pre>
+<pre><code>[1] 3</code></pre>
 </div>
 </div>
-<p>Expressions are composed of objects and functions, and may be separated by newlines <strong>or semicolons</strong>:</p>
+<p>Expressions are separated by a new line or by a <strong>semicolon</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="st">"this expression will be printed"</span>; <span class="dv">7</span> <span class="sc">+</span> <span class="dv">13</span>; <span class="fu">exp</span>(<span class="dv">0</span><span class="sc">+</span><span class="dv">1</span>i<span class="sc">*</span>pi)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="st">"first expression"</span>; <span class="dv">2</span> <span class="sc">*</span> <span class="dv">21</span>; <span class="fu">sqrt</span>(<span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "this expression will be printed"</code></pre>
+<pre><code>[1] "first expression"</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 20</code></pre>
+<pre><code>[1] 42</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] -1+1.224647e-16i</code></pre>
+<pre><code>[1] 1.414214</code></pre>
 </div>
 </div>
 </section>
 <section id="objects" class="slide level2">
 <h2>Objects</h2>
-<p>All R code manipulates <strong>objects</strong> — “things” represented by the computer. Numeric vectors, character vectors, lists, and functions are all objects:</p>
+<p>Everything R works with is an <strong>object</strong>: a value stored in memory. Vectors, lists and functions are all objects:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>)                       <span class="co"># a numeric vector (five elements)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">c</span>(<span class="fl">2.5</span>, <span class="fl">3.1</span>, <span class="fl">4.8</span>)                 <span class="co"># a numeric vector with three elements</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3 4 5</code></pre>
+<pre><code>[1] 2.5 3.1 4.8</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="st">"This is an object too"</span>               <span class="co"># a character vector (one element)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="st">"a single piece of text"</span>         <span class="co"># a character vector with one element</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "This is an object too"</code></pre>
+<pre><code>[1] "a single piece of text"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>), <span class="st">"This is an object too"</span>, <span class="st">"this whole thing is a list"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">list</span>(<span class="dv">42</span>, <span class="st">"text"</span>, <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>)) <span class="co"># a list holding three different objects</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
-[1] 1 2 3 4 5
+[1] 42
 
 [[2]]
-[1] "This is an object too"
+[1] "text"
 
 [[3]]
-[1] "this whole thing is a list"</code></pre>
+[1]  TRUE FALSE</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="cf">function</span>(x, y) { x <span class="sc">+</span> y }               <span class="co"># a function is an object as well</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="cf">function</span>(a, b) a <span class="sc">*</span> b             <span class="co"># a function is an object as well</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>function (x, y) 
-{
-    x + y
-}</code></pre>
+<pre><code>function(a, b) a * b</code></pre>
 </div>
 </div>
 </section>
 <section id="symbols" class="slide level2">
 <h2>Symbols</h2>
-<p>Formally, variable names in R are <strong>symbols</strong>. Assigning a value to a name binds the symbol to the object <em>in the current environment</em> — and, a touch tautologically, an environment is the set of symbols defined in a given context:</p>
+<p>A name such as <code>rate</code> is called a <strong>symbol</strong>. Assignment <strong>binds</strong> a symbol to an object. The binding is recorded in an <strong>environment</strong>, a table that pairs names with objects:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span>     <span class="co"># binds symbol "x" to object 1 in the current environment</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>rate <span class="ot">&lt;-</span> <span class="fl">0.05</span>     <span class="co"># the symbol rate now points to the object 0.05</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Chapter 8 treats symbols and environments in full; for now, just remember that a name and the thing it names are different objects.</p>
+<p>The name and the object it points to are two separate things. Chapter 8 explains symbols and environments in detail.</p>
 </section></section>
 <section>
 <section id="functions" class="title-slide slide level1 center">
@@ -304,93 +301,100 @@ Yu-You Liou (NTU)
 </section>
 <section id="all-work-is-done-by-functions" class="slide level2">
 <h2>All Work Is Done by Functions</h2>
-<p>A <strong>function</strong> takes input objects (its <strong>arguments</strong>) and returns an output object. Every statement — setting variables, doing arithmetic, looping — can be written as a function call. The book’s demonstration starts with a humble vector:</p>
+<p>A <strong>function</strong> takes objects as <strong>arguments</strong> and returns an object. Every R statement, including assignment, arithmetic and indexing, is a function call underneath. Start with a vector:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>animals <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"cow"</span>, <span class="st">"chicken"</span>, <span class="st">"pig"</span>, <span class="st">"tuba"</span>)</span>
-<span id="cb18-2"><a href=""></a>animals[<span class="dv">4</span>] <span class="ot">&lt;-</span> <span class="st">"duck"</span>     <span class="co"># the normal way to fix element 4</span></span>
-<span id="cb18-3"><a href=""></a>animals</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>scores <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">72</span>, <span class="dv">85</span>, <span class="dv">90</span>, <span class="dv">64</span>)</span>
+<span id="cb18-2"><a href=""></a>scores[<span class="dv">4</span>] <span class="ot">&lt;-</span> <span class="dv">68</span>        <span class="co"># the usual way to change element 4</span></span>
+<span id="cb18-3"><a href=""></a>scores</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "cow"     "chicken" "pig"     "duck"   </code></pre>
+<pre><code>[1] 72 85 90 68</code></pre>
 </div>
 </div>
-<p>That bracket assignment is <em>parsed into</em> a call to the function <code>[&lt;-</code> (the full expansion also rebinds the result: <code>animals &lt;- `[&lt;-`(animals, 4, "duck")</code>). Calling it directly:</p>
+<p>R translates <code>scores[4] &lt;- 68</code> into a call to a function named <code>`[&lt;-`</code> and assigns the result back: <code>scores &lt;- `[&lt;-`(scores, 4, 68)</code>. Calling that function directly:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>animals <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"cow"</span>, <span class="st">"chicken"</span>, <span class="st">"pig"</span>, <span class="st">"tuba"</span>)</span>
-<span id="cb20-2"><a href=""></a><span class="st">`</span><span class="at">[&lt;-</span><span class="st">`</span>(animals, <span class="dv">4</span>, <span class="st">"duck"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>scores <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">72</span>, <span class="dv">85</span>, <span class="dv">90</span>, <span class="dv">64</span>)</span>
+<span id="cb20-2"><a href=""></a><span class="st">`</span><span class="at">[&lt;-</span><span class="st">`</span>(scores, <span class="dv">4</span>, <span class="dv">68</span>)   <span class="co"># returns a modified copy, which is printed</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "cow"     "chicken" "pig"     "duck"   </code></pre>
+<pre><code>[1] 72 85 90 68</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>scores                 <span class="co"># unchanged, because the result was not assigned</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 72 85 90 64</code></pre>
 </div>
 </div>
-<p>(Two subtle differences: called directly the result <em>is</em> auto-printed — and without the rebinding step, <code>animals</code> itself is left unchanged.)</p>
 </section>
 <section id="why-care-that-everything-is-a-function-call" class="slide level2 tight">
 <h2>Why Care That Everything Is a Function Call?</h2>
-<p>In practice you would never write <code>`[&lt;-`(animals, 4, "duck")</code> — bracket notation is far easier to read. But knowing the function is there means you can <strong>inspect its code</strong>, <strong>read its help page</strong>, or <strong>write methods with the same name</strong> for your own classes (Chapter 10). More pretty-vs-functional pairs:</p>
+<p>Nobody writes <code>`[&lt;-`(scores, 4, 68)</code> in real code, because the bracket form is much easier to read. Knowing that a function sits behind each operator still helps. You can read its help page (<code>?`[&lt;-`</code>), look at its code, and write your own versions of it for new classes (Chapter 10). More pairs of the usual and the functional form:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>apples <span class="ot">&lt;-</span> <span class="dv">3</span>            <span class="co"># pretty assignment</span></span>
-<span id="cb22-2"><a href=""></a><span class="st">`</span><span class="at">&lt;-</span><span class="st">`</span>(oranges, <span class="dv">4</span>)       <span class="co"># functional form of assignment</span></span>
-<span id="cb22-3"><a href=""></a>apples <span class="sc">+</span> oranges       <span class="co"># pretty arithmetic</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>cats <span class="ot">&lt;-</span> <span class="dv">3</span>                  <span class="co"># usual assignment</span></span>
+<span id="cb24-2"><a href=""></a><span class="st">`</span><span class="at">&lt;-</span><span class="st">`</span>(dogs, <span class="dv">5</span>)              <span class="co"># functional form of assignment</span></span>
+<span id="cb24-3"><a href=""></a>cats <span class="sc">*</span> dogs                <span class="co"># usual arithmetic</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 7</code></pre>
+<pre><code>[1] 15</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="st">`</span><span class="at">+</span><span class="st">`</span>(apples, oranges)   <span class="co"># functional form</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="st">`</span><span class="at">*</span><span class="st">`</span>(cats, dogs)            <span class="co"># functional form</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 7</code></pre>
+<pre><code>[1] 15</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="cf">if</span> (apples <span class="sc">&gt;</span> oranges) <span class="st">"apples are better"</span> <span class="cf">else</span> <span class="st">"oranges are better"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="cf">if</span> (cats <span class="sc">&gt;</span> dogs) <span class="st">"more cats"</span> <span class="cf">else</span> <span class="st">"more dogs"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "oranges are better"</code></pre>
+<pre><code>[1] "more dogs"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="st">`</span><span class="at">if</span><span class="st">`</span>(apples <span class="sc">&gt;</span> oranges, <span class="st">"apples are better"</span>, <span class="st">"oranges are better"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="st">`</span><span class="at">if</span><span class="st">`</span>(cats <span class="sc">&gt;</span> dogs, <span class="st">"more cats"</span>, <span class="st">"more dogs"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "oranges are better"</code></pre>
+<pre><code>[1] "more dogs"</code></pre>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"apple"</span>,<span class="st">"orange"</span>,<span class="st">"banana"</span>,<span class="st">"pear"</span>)</span>
-<span id="cb30-2"><a href=""></a>x[<span class="dv">2</span>]                   <span class="co"># pretty vector reference</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a>city <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Taipei"</span>, <span class="st">"Hsinchu"</span>, <span class="st">"Taichung"</span>)</span>
+<span id="cb32-2"><a href=""></a>city[<span class="dv">2</span>]                    <span class="co"># usual indexing</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "orange"</code></pre>
+<pre><code>[1] "Hsinchu"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="st">`</span><span class="at">[</span><span class="st">`</span>(x, <span class="dv">2</span>)              <span class="co"># functional form</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a><span class="st">`</span><span class="at">[</span><span class="st">`</span>(city, <span class="dv">2</span>)               <span class="co"># functional form</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "orange"</code></pre>
+<pre><code>[1] "Hsinchu"</code></pre>
 </div>
 </div>
 </section>
 <section id="objects-are-copied-in-assignment" class="slide level2">
 <h2>Objects Are Copied in Assignment</h2>
-<p>In assignment statements, most objects are <strong>immutable</strong>: R copies the object, not merely a reference to it. (Immutability is a virtue — it prevents whole categories of errors, e.g., in multithreaded programs.)</p>
+<p>After <code>b &lt;- a</code>, the two names behave as <strong>independent copies</strong>. Changing one does not change the other:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a>u <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="dv">1</span>)</span>
-<span id="cb34-2"><a href=""></a>v <span class="ot">&lt;-</span> u</span>
-<span id="cb34-3"><a href=""></a>u[[<span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="st">"hat"</span></span>
-<span id="cb34-4"><a href=""></a>u</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>)</span>
+<span id="cb36-2"><a href=""></a>b <span class="ot">&lt;-</span> a</span>
+<span id="cb36-3"><a href=""></a>a[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">100</span></span>
+<span id="cb36-4"><a href=""></a>a</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[[1]]
-[1] "hat"</code></pre>
+<pre><code>[1] 100   2   3</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a>v          <span class="co"># v still holds the original</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a>b          <span class="co"># still the original values</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[[1]]
-[1] 1</code></pre>
+<pre><code>[1] 1 2 3</code></pre>
 </div>
 </div>
-<p>This holds for vectors, lists, and most other primitive objects.</p>
+<p>This rule holds for vectors, lists and most other objects. It protects you from a common bug in other languages, where two names share one object and a change through one name unexpectedly shows up under the other.</p>
 </section>
 <section id="copying-applies-to-function-calls-too" class="slide level2">
 <h2>Copying Applies to Function Calls Too</h2>
-<p>Arguments are copied as well. This function sets the <code>i</code>th element of <code>x</code> to 4 — and accomplishes nothing visible:</p>
+<p>A function works on a <strong>copy</strong> of its arguments. Changes made inside the function do not reach the original object:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x, i) { x[i] <span class="ot">=</span> <span class="dv">4</span> }</span>
-<span id="cb38-2"><a href=""></a>w <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">11</span>, <span class="dv">12</span>, <span class="dv">13</span>)</span>
-<span id="cb38-3"><a href=""></a><span class="fu">f</span>(w, <span class="dv">1</span>)</span>
-<span id="cb38-4"><a href=""></a>w          <span class="co"># untouched: w was copied into x</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a>double_first <span class="ot">&lt;-</span> <span class="cf">function</span>(v) {</span>
+<span id="cb40-2"><a href=""></a>  v[<span class="dv">1</span>] <span class="ot">&lt;-</span> v[<span class="dv">1</span>] <span class="sc">*</span> <span class="dv">2</span></span>
+<span id="cb40-3"><a href=""></a>  v</span>
+<span id="cb40-4"><a href=""></a>}</span>
+<span id="cb40-5"><a href=""></a>prices <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>)</span>
+<span id="cb40-6"><a href=""></a><span class="fu">double_first</span>(prices)   <span class="co"># returns a changed copy</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 10 11 12 13</code></pre>
+<pre><code>[1] 20 20 30</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a>prices                 <span class="co"># the original is unchanged</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 10 20 30</code></pre>
 </div>
 </div>
-<p>Technically, the interpreter copies the object bound to <code>w</code> and binds the symbol <code>x</code> to the copy; the modification happens only inside the function’s context. (Mutable objects and pass-by-reference become possible with environments — Chapter 8.)</p>
+<p>To keep the change, assign the result: <code>prices &lt;- double_first(prices)</code>. (Environments, in Chapter 8, are the exception: they are not copied.)</p>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -400,37 +404,31 @@ Yu-You Liou (NTU)
 <p><strong>Note</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Semantics vs.&nbsp;performance.</strong> R <em>behaves as if</em> every assignment copies, but often modifies objects <strong>in place</strong> — e.g., <code>v &lt;- 1:100; v[50] &lt;- 27</code> alters the vector without copying it. Identical meaning, much better speed. Details live in the <em>R Internals</em> guide.</p>
+<p><strong>Copy only when needed.</strong> R does not copy data at the moment of <code>b &lt;- a</code>. Both names share the data until one of them is modified, and only then is a copy made. This strategy is called <strong>copy-on-modify</strong>. The result behaves exactly like a copy, but it saves memory and time.</p>
 </div>
 </div>
 </div>
 </section>
 <section id="everything-in-r-is-an-object" class="slide level2">
 <h2>Everything in R Is an Object</h2>
-<p>Not just data: <strong>functions, symbols, even expressions</strong> are objects. A function name is really a symbol pointing at a function object (a relationship itself stored in an environment object). The same symbol can hold a number one moment and a function the next:</p>
+<p>Data are objects, and so are <strong>functions, symbols and even expressions</strong>. A function’s name is just a symbol that points to a function object. The same name can point to a number at one moment and to a function the next:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span></span>
-<span id="cb40-2"><a href=""></a>x</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a>sq <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb44-2"><a href=""></a>sq</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1</code></pre>
+<pre><code>[1] 5</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a><span class="fu">x</span>(<span class="dv">2</span>)                     <span class="co"># x is not (yet) a function</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">sq</span>(<span class="dv">3</span>)                    <span class="co"># error: sq is a number, not a function</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `x()`:
-! 沒有這個函式 "x"</code></pre>
+<pre><code>Error in sq(3): could not find function "sq"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="cf">function</span>(i) i<span class="sc">^</span><span class="dv">2</span></span>
-<span id="cb44-2"><a href=""></a>x</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href=""></a>sq <span class="ot">&lt;-</span> <span class="cf">function</span>(n) n<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb48-2"><a href=""></a><span class="fu">sq</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>function (i) 
-i^2</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">x</span>(<span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 4</code></pre>
+<pre><code>[1] 9</code></pre>
 </div>
 </div>
-<p>You can even write R code that constructs new functions — in principle, a function that rewrites its own definition.</p>
+<p>Because functions are objects, R code can create new functions while it runs, or pass functions to other functions (Chapter 9).</p>
 </section></section>
 <section>
 <section id="special-values" class="title-slide slide level1 center">
@@ -439,40 +437,48 @@ i^2</code></pre>
 </section>
 <section id="na-missing-values" class="slide level2">
 <h2>NA: Missing Values</h2>
-<p><code>NA</code> (“not available”) represents <strong>missing values</strong> — common in loaded text data, and substituted for database <code>NULL</code>s. Expanding a structure beyond its defined values fills the new cells with <code>NA</code>:</p>
+<p><code>NA</code> (“not available”) marks a <strong>missing value</strong>, for example a temperature that was never recorded. Calculations involving <code>NA</code> usually return <code>NA</code>, because the true answer is unknown:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>)</span>
-<span id="cb48-2"><a href=""></a><span class="fu">length</span>(v) <span class="ot">&lt;-</span> <span class="dv">4</span></span>
-<span id="cb48-3"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href=""></a>temps <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">31</span>, <span class="dv">29</span>, <span class="cn">NA</span>, <span class="dv">33</span>)</span>
+<span id="cb50-2"><a href=""></a><span class="fu">mean</span>(temps)                 <span class="co"># unknown, because one value is missing</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1]  1  2  3 NA</code></pre>
+<pre><code>[1] NA</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href=""></a><span class="fu">mean</span>(temps, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)   <span class="co"># ignore the missing value</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 31</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href=""></a><span class="fu">is.na</span>(temps)                <span class="co"># which values are missing?</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE FALSE  TRUE FALSE</code></pre>
 </div>
 </div>
+<p>Many functions offer an <code>na.rm</code> argument. Use <code>is.na()</code> to find missing values. <code>temps == NA</code> does not work, because any comparison with <code>NA</code> is itself <code>NA</code>.</p>
 </section>
 <section id="inf--inf-and-nan" class="slide level2">
 <h2>Inf, -Inf, and NaN</h2>
-<p>Numbers too big to represent become <strong>infinity</strong>, signed accordingly — also the result of dividing by zero:</p>
+<p>Dividing a nonzero number by zero, or a result too large to store, gives <strong>infinity</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href=""></a><span class="dv">2</span> <span class="sc">^</span> <span class="dv">1024</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href=""></a><span class="dv">10</span> <span class="sc">/</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] Inf</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href=""></a><span class="sc">-</span> <span class="dv">2</span> <span class="sc">^</span> <span class="dv">1024</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href=""></a><span class="sc">-</span><span class="dv">10</span> <span class="sc">/</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] -Inf</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href=""></a><span class="dv">1</span> <span class="sc">/</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">exp</span>(<span class="dv">1000</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] Inf</code></pre>
 </div>
 </div>
-<p>Computations that make no sense yield <strong><code>NaN</code></strong> (“not a number”):</p>
+<p>A calculation without a meaningful answer gives <strong><code>NaN</code></strong> (“not a number”):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href=""></a><span class="cn">Inf</span> <span class="sc">-</span> <span class="cn">Inf</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a><span class="cn">Inf</span> <span class="sc">-</span> <span class="cn">Inf</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] NaN</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href=""></a><span class="dv">0</span> <span class="sc">/</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href=""></a><span class="dv">0</span> <span class="sc">/</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] NaN</code></pre>
 </div>
@@ -480,13 +486,25 @@ i^2</code></pre>
 </section>
 <section id="null" class="slide level2">
 <h2>NULL</h2>
-<p>The symbol <code>NULL</code> always points to one special object: the <strong>null object</strong>.</p>
+<p><code>NULL</code> is a special object that means <strong>“nothing here”</strong>. Functions use it as the default for optional arguments, and some functions return it.</p>
 <ul>
-<li>Often used as a function argument meaning “no value supplied”; some functions also return it.</li>
-<li><code>NULL</code> is <strong>not</strong> the same as <code>NA</code>, <code>Inf</code>, <code>-Inf</code>, or <code>NaN</code> — it is not a value at all, but the absence of one.</li>
+<li><code>NA</code> is a placeholder for a value that exists but is unknown. <code>NULL</code> is no value at all.</li>
+<li>Compare what happens when each is put into a vector:</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">is.null</span>(<span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href=""></a><span class="fu">c</span>(<span class="dv">1</span>, <span class="cn">NA</span>, <span class="dv">3</span>)     <span class="co"># NA keeps its place: three elements</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1]  1 NA  3</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href=""></a><span class="fu">c</span>(<span class="dv">1</span>, <span class="cn">NULL</span>, <span class="dv">3</span>)   <span class="co"># NULL disappears: two elements</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1 3</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href=""></a><span class="fu">length</span>(<span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href=""></a><span class="fu">is.null</span>(<span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] TRUE</code></pre>
 </div>
@@ -499,43 +517,47 @@ i^2</code></pre>
 </section>
 <section id="automatic-type-conversion" class="slide level2">
 <h2>Automatic Type Conversion</h2>
-<p>Call a function with the “wrong” type and R tries to <strong>coerce</strong> the value so the call still works. Two mechanisms operate automatically:</p>
-<ul>
-<li><strong>formal objects:</strong> generic functions lacking an exact method look for a coercion method to a type that has one (creating such methods: Chapter 10);</li>
-<li><strong>built-in types:</strong> R converts from more specific to more general types on its own:</li>
-</ul>
+<p>If a value has the wrong type for an operation, R tries to <strong>coerce</strong> it (convert it) so that the operation can still run. A vector holds one type only, so mixing in a text value turns the whole vector into text:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>)</span>
-<span id="cb62-2"><a href=""></a><span class="fu">typeof</span>(x); <span class="fu">class</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>)</span>
+<span id="cb74-2"><a href=""></a><span class="fu">typeof</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "double"</code></pre>
 </div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href=""></a>x[<span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="st">"twenty"</span>       <span class="co"># one text value</span></span>
+<span id="cb76-2"><a href=""></a>x                      <span class="co"># every element is now text</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "numeric"</code></pre>
+<pre><code>[1] "10"     "twenty" "30"    </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href=""></a>x[<span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="st">"hat"</span>          <span class="co"># one character value forces the whole vector over</span></span>
-<span id="cb65-2"><a href=""></a>x</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "1"   "hat" "3"   "4"   "5"  </code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href=""></a><span class="fu">typeof</span>(x); <span class="fu">class</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "character"</code></pre>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href=""></a><span class="fu">typeof</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "character"</code></pre>
 </div>
 </div>
+<p>Note the quotes around <code>"10"</code> and <code>"30"</code>. They are no longer numbers, so <code>x[1] + 1</code> would now fail. Formal (S4) classes can also define their own conversion rules (Chapter 10).</p>
 </section>
 <section id="the-coercion-rules" class="slide level2">
 <h2>The Coercion Rules</h2>
+<p>When types are mixed, R converts to the <strong>most general type</strong> that can hold all the values. From least to most general:</p>
+<p><code>logical</code> → <code>integer</code> → <code>double</code> (numeric) → <code>complex</code> → <code>character</code> → <code>list</code></p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb80"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb80-1"><a href=""></a><span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="dv">2</span>L, <span class="fl">3.5</span>)          <span class="co"># logical and integer become double</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1.0 2.0 3.5</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb82"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb82-1"><a href=""></a><span class="fu">c</span>(<span class="dv">1</span>, <span class="st">"a"</span>, <span class="cn">TRUE</span>)           <span class="co"># everything becomes character</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "1"    "a"    "TRUE"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb84"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb84-1"><a href=""></a><span class="fu">sum</span>(<span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">TRUE</span>)) <span class="co"># TRUE counts as 1, FALSE as 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2</code></pre>
+</div>
+</div>
 <ul>
-<li>Logical values become numbers: <code>TRUE</code> → 1, <code>FALSE</code> → 0.</li>
-<li>Values convert to the <strong>simplest type that can represent all the information</strong>.</li>
-<li>The ordering is roughly: logical &lt; integer &lt; numeric &lt; complex &lt; character &lt; list.</li>
-<li><code>raw</code> objects are not converted to other types.</li>
-<li>Object <strong>attributes are dropped</strong> during coercion.</li>
-<li>To inhibit coercion when passing arguments, wrap the value in <code>I()</code> (the <code>AsIs</code> function) — see <code>?AsIs</code>.</li>
+<li><code>TRUE</code> becomes 1 and <code>FALSE</code> becomes 0. Summing a logical vector therefore counts the <code>TRUE</code> values.</li>
+<li><code>raw</code> values are never converted automatically, and conversion drops an object’s attributes.</li>
+<li>To pass a value to a function exactly as it is, wrap it in <code>I()</code> (see <code>?AsIs</code>).</li>
 </ul>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
@@ -546,7 +568,7 @@ i^2</code></pre>
 <p><strong>Note</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Why so permissive?</strong> Strongly typed languages (Java) raise exceptions instead of converting. John Chambers, S’s designer, recalled that early S “made as many cases work as possible,” but the later, formal conclusion was that converting richer types to simpler ones <em>in all situations</em> breeds confusing, untrustworthy results. In daily practice — numeric vectors of one type — coercion rarely bites.</p>
+<p><strong>A trade-off.</strong> Automatic conversion makes quick work easy. It can also hide mistakes, such as a typo that turns a numeric column into text. When results look odd, check the type with <code>typeof()</code> or <code>str()</code>.</p>
 </div>
 </div>
 </div>
@@ -558,64 +580,48 @@ i^2</code></pre>
 </section>
 <section id="parse-substitute-evaluate" class="slide level2">
 <h2>Parse, Substitute, Evaluate</h2>
-<p>R is an <strong>interpreted</strong> language: the interpreter executes your expressions directly, with no compile step (unlike C, C++, Java; like LISP, Perl, JavaScript). For each expression, the interpreter:</p>
+<p>R is an <strong>interpreted</strong> language. It runs each expression directly instead of first compiling the whole program, as C or Java do. For every expression, the interpreter:</p>
 <ol type="1">
-<li><strong>parses</strong> it, translating syntactic sugar into functional form;</li>
-<li><strong>substitutes</strong> objects for symbols where appropriate;</li>
-<li><strong>evaluates</strong> it, returning an object — recursively for complex expressions.</li>
+<li><strong>parses</strong> it: reads the text and rewrites the convenient notation as function calls;</li>
+<li><strong>substitutes</strong> the objects that the symbols point to;</li>
+<li><strong>evaluates</strong> the calls and returns the resulting object, working from the innermost call outward.</li>
 </ol>
-<p>Example: typing <code>x &lt;- 1</code> becomes the call <code>`&lt;-`(x, 1)</code>, which binds 1 to <code>x</code> in the current environment and returns 1.</p>
+<p>For example, <code>total &lt;- 2 + 3</code> is parsed into <code>`&lt;-`(total, `+`(2, 3))</code>. R first evaluates <code>`+`(2, 3)</code> to get 5, then binds <code>total</code> to 5.</p>
 </section>
 <section id="walking-through-a-conditional" class="slide level2">
 <h2>Walking Through a Conditional</h2>
-<p>With <code>x</code> bound to 1, consider:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span></span>
-<span id="cb70-2"><a href=""></a><span class="cf">if</span> (x <span class="sc">&gt;</span> <span class="dv">1</span>) <span class="st">"orange"</span> <span class="cf">else</span> <span class="st">"apple"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb86"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb86-1"><a href=""></a>stock <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb86-2"><a href=""></a><span class="cf">if</span> (stock <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="st">"in stock"</span> <span class="cf">else</span> <span class="st">"sold out"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "apple"</code></pre>
+<pre><code>[1] "sold out"</code></pre>
 </div>
 </div>
-<p>The interpreter parses the line as an if-then-else structure, evaluates the <strong>condition</strong> <code>(x &gt; 1)</code> first — false — and therefore <em>never evaluates</em> <code>"orange"</code>; it evaluates the expression after <code>else</code> and returns <code>"apple"</code>. In special cases like this, <strong>not all arguments are evaluated</strong> — which is why <code>if</code> cannot be an ordinary function. And whatever an expression returns at the console gets handed to <code>print</code>.</p>
+<p>R evaluates the <strong>condition</strong> <code>stock &gt; 0</code> first. It is <code>FALSE</code>, so R evaluates only the expression after <code>else</code> and returns <code>"sold out"</code>. The expression <code>"in stock"</code> is never evaluated.</p>
+<p>An ordinary function evaluates the arguments it uses. <code>if</code> evaluates only one branch, which is why R treats it as a special case of function. At the console, the returned value is then passed to <code>print()</code>.</p>
 </section>
 <section id="internal-and-.primitive" class="slide level2 tight">
 <h2>.Internal and .Primitive</h2>
-<p>Some functionality lives inside the R system itself:</p>
+<p>Many R functions are written in R, but the heavy lifting is often done by compiled C code inside R:</p>
 <ul>
-<li>Many functions call internal system code via <strong><code>.Internal</code></strong> (or its sibling <strong><code>.External</code></strong>) — e.g., the graphics workhorse, which nowadays goes through <code>.External.graphics</code>:</li>
+<li>Many functions hand the work to C code through <strong><code>.Internal()</code></strong>. <code>nchar()</code> from Chapter 3 is an example:</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href=""></a>plot.xy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb88"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb88-1"><a href=""></a>nchar</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>function (xy, type, pch = par("pch"), lty = par("lty"), col = par("col"), 
-    bg = NA, cex = 1, lwd = par("lwd"), ...) 
-{
-    if (is.null(type)) 
-        type &lt;- "p"
-    type &lt;- as.character(type)
-    if (length(type) != 1L || !nzchar(type) || is.na(type)) 
-        stop(gettextf("invalid plot type"))
-    if (nchar(type) &gt; 1L) 
-        warning(gettextf("plot type '%s' will be truncated to first character", 
-            type))
-    t &lt;- substr(type, 1L, 1L)
-    if (!isTRUE(t %in% c("l", "o", "b", "c", "s", "S", "h", "p", 
-        "n"))) 
-        stop(gettextf("invalid plot type '%s'", t))
-    invisible(.External.graphics(C_plotXY, xy, t, pch, lty, col, 
-        bg, cex, lwd, ...))
-}
-&lt;bytecode: 0xa43208ba0&gt;
-&lt;environment: namespace:graphics&gt;</code></pre>
+<pre><code>function (x, type = "chars", allowNA = FALSE, keepNA = NA) 
+.Internal(nchar(x, type, allowNA, keepNA))
+&lt;bytecode: 0x55a574d28bd8&gt;
+&lt;environment: namespace:base&gt;</code></pre>
 </div>
 </div>
 <ul>
-<li>Where even <code>.Internal</code>’s calling overhead is too high, functions are implemented entirely internally via <strong><code>.Primitive</code></strong> — reserved for a few performance-critical basics:</li>
+<li>A small set of very basic functions are <strong>primitives</strong>, implemented entirely in C for speed. Printing one shows only a <code>.Primitive()</code> call:</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href=""></a><span class="st">`</span><span class="at">&lt;-</span><span class="st">`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb90"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb90-1"><a href=""></a>sum</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>.Primitive("&lt;-")</code></pre>
+<pre><code>function (..., na.rm = FALSE)  .Primitive("sum")</code></pre>
 </div>
 </div>
 </section></section>
@@ -626,40 +632,40 @@ i^2</code></pre>
 </section>
 <section id="quote-parsing-without-evaluating" class="slide level2">
 <h2>quote: Parsing Without Evaluating</h2>
-<p>Because R expressions are R objects, you can parse — or partially evaluate — expressions and inspect the result. The <code>quote()</code> function parses its argument but does <em>not</em> evaluate it, returning a <strong>language object</strong>:</p>
+<p>R expressions are themselves R objects, so you can capture one and look inside. <code>quote()</code> parses its argument <strong>without evaluating it</strong> and returns a <strong>language object</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href=""></a><span class="fu">typeof</span>(<span class="fu">quote</span>(<span class="cf">if</span> (x <span class="sc">&gt;</span> <span class="dv">1</span>) <span class="st">"orange"</span> <span class="cf">else</span> <span class="st">"apple"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb92"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb92-1"><a href=""></a><span class="fu">typeof</span>(<span class="fu">quote</span>(<span class="cf">if</span> (stock <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="st">"in stock"</span> <span class="cf">else</span> <span class="st">"sold out"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "language"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href=""></a><span class="fu">quote</span>(<span class="cf">if</span> (x <span class="sc">&gt;</span> <span class="dv">1</span>) <span class="st">"orange"</span> <span class="cf">else</span> <span class="st">"apple"</span>)   <span class="co"># the print method isn't very informative...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb94"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb94-1"><a href=""></a><span class="fu">quote</span>(<span class="cf">if</span> (stock <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="st">"in stock"</span> <span class="cf">else</span> <span class="st">"sold out"</span>)   <span class="co"># printing just shows the code</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>if (x &gt; 1) "orange" else "apple"</code></pre>
+<pre><code>if (stock &gt; 0) "in stock" else "sold out"</code></pre>
 </div>
 </div>
 </section>
 <section id="the-parse-tree" class="slide level2 tight">
 <h2>The Parse Tree</h2>
-<p>…but convert the language object <strong>to a list</strong> and the structure appears — this is the expression’s parse tree:</p>
+<p>Converting the language object to a list reveals its structure, the <strong>parse tree</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb80"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb80-1"><a href=""></a><span class="fu">as</span>(<span class="fu">quote</span>(<span class="cf">if</span> (x <span class="sc">&gt;</span> <span class="dv">1</span>) <span class="st">"orange"</span> <span class="cf">else</span> <span class="st">"apple"</span>), <span class="st">"list"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb96"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb96-1"><a href=""></a><span class="fu">as.list</span>(<span class="fu">quote</span>(<span class="cf">if</span> (stock <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="st">"in stock"</span> <span class="cf">else</span> <span class="st">"sold out"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
 `if`
 
 [[2]]
-x &gt; 1
+stock &gt; 0
 
 [[3]]
-[1] "orange"
+[1] "in stock"
 
 [[4]]
-[1] "apple"</code></pre>
+[1] "sold out"</code></pre>
 </div>
 </div>
-<p>Apply <code>typeof</code> to every element to label the tree (here using <code>lapply</code> — and thanks to coercion, the <code>as</code> is optional):</p>
+<p><code>typeof()</code> applied to each part labels the pieces:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb82"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb82-1"><a href=""></a><span class="fu">lapply</span>(<span class="fu">as</span>(<span class="fu">quote</span>(<span class="cf">if</span> (x <span class="sc">&gt;</span> <span class="dv">1</span>) <span class="st">"orange"</span> <span class="cf">else</span> <span class="st">"apple"</span>), <span class="st">"list"</span>), typeof)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb98"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb98-1"><a href=""></a><span class="fu">lapply</span>(<span class="fu">as.list</span>(<span class="fu">quote</span>(<span class="cf">if</span> (stock <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="st">"in stock"</span> <span class="cf">else</span> <span class="st">"sold out"</span>)), typeof)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
 [1] "symbol"
@@ -674,44 +680,44 @@ x &gt; 1
 [1] "character"</code></pre>
 </div>
 </div>
-<p>Observations: the <code>else</code> keyword vanishes in parsing; the first element is a <strong>symbol</strong> referring to the <code>if</code> function — so even special syntax becomes <em>function name first, arguments after</em>, exactly like any call. For constants, the list has a single item: <code>as.list(quote(1))</code>.</p>
+<ul>
+<li>The first element is the <strong>symbol</strong> <code>if</code>, a function name. The condition and the two branches follow as its arguments.</li>
+<li>The word <code>else</code> is gone. It only helps humans read the code.</li>
+<li>Every expression has this shape: a function name first, then the arguments.</li>
+</ul>
 </section>
 <section id="sugar-exposed-and-deparse" class="slide level2 tight">
 <h2>Sugar Exposed, and deparse</h2>
-<p>The bracket lookup <code>x[2]</code> and its functional twin parse to the <em>identical</em> tree:</p>
+<p>The convenient form <code>city[2]</code> and the functional form produce the <strong>same</strong> parse tree:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb84"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb84-1"><a href=""></a><span class="fu">as.list</span>(<span class="fu">quote</span>(x[<span class="dv">2</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb100"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb100-1"><a href=""></a><span class="fu">as.list</span>(<span class="fu">quote</span>(city[<span class="dv">2</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
 `[`
 
 [[2]]
-x
+city
 
 [[3]]
 [1] 2</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb86"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb86-1"><a href=""></a><span class="fu">as.list</span>(<span class="fu">quote</span>(<span class="st">`</span><span class="at">[</span><span class="st">`</span>(x, <span class="dv">2</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb102"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb102-1"><a href=""></a><span class="fu">as.list</span>(<span class="fu">quote</span>(<span class="st">`</span><span class="at">[</span><span class="st">`</span>(city, <span class="dv">2</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
 `[`
 
 [[2]]
-x
+city
 
 [[3]]
 [1] 2</code></pre>
 </div>
 </div>
-<p>The translation is irreversible — both collapse to one tree — but <code>deparse</code> turns a parse tree back into properly formatted R code, choosing the pretty syntax:</p>
+<p><code>deparse()</code> goes the other way. It turns a parse tree back into R code and always chooses the convenient form:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb88"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb88-1"><a href=""></a><span class="fu">deparse</span>(<span class="fu">quote</span>(x[<span class="dv">2</span>]))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb104"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb104-1"><a href=""></a><span class="fu">deparse</span>(<span class="fu">quote</span>(<span class="st">`</span><span class="at">[</span><span class="st">`</span>(city, <span class="dv">2</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "x[2]"</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb90"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb90-1"><a href=""></a><span class="fu">deparse</span>(<span class="fu">quote</span>(<span class="st">`</span><span class="at">[</span><span class="st">`</span>(x, <span class="dv">2</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "x[2]"</code></pre>
+<pre><code>[1] "city[2]"</code></pre>
 </div>
 </div>
 <div class="callout callout-tip callout-titled callout-style-default">
@@ -723,7 +729,7 @@ x
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Tools to carry through the book:</strong> <code>quote</code>, <code>substitute</code>, <code>typeof</code>, <code>class</code>, and <code>methods</code> let you watch the interpreter parse and dispatch. When R surprises you, these are your microscope.</p>
+<p><strong>Tools for the rest of the course:</strong> <code>quote()</code>, <code>typeof()</code>, <code>class()</code> and <code>str()</code> let you see what R is really doing. When R surprises you, inspect the objects involved with them.</p>
 </div>
 </div>
 </div>
@@ -731,9 +737,9 @@ x
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 5 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

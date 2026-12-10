@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="making-r-faster" class="title-slide slide level1 center">
@@ -220,7 +220,7 @@ Yu-You Liou (NTU)
 </section>
 <section id="measure-first-then-optimize" class="slide level2">
 <h2>Measure First, Then Optimize</h2>
-<p>The golden rule: <strong>never optimize blindly</strong>. Find where time and memory actually go, then fix <em>that</em>. R gives you tools for both.</p>
+<p>Most programs spend most of their time in a small part of the code. Guessing which part is usually wrong, so <strong>measure first</strong>: find where the time and memory actually go, fix that part, and stop when the program is fast enough. This chapter shows R’s tools for measuring and the main ways to speed up R code.</p>
 </section></section>
 <section>
 <section id="measuring-performance" class="title-slide slide level1 center">
@@ -229,46 +229,55 @@ Yu-You Liou (NTU)
 </section>
 <section id="timing-system.time" class="slide level2">
 <h2>Timing: system.time</h2>
-<p>The simplest measurement — wrap any expression:</p>
+<p>Wrap any expression in <code>system.time()</code> to see how long it takes:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">system.time</span>(<span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fl">1e6</span>) <span class="fu">sqrt</span>(i))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>使用者   系統   流逝 
- 0.008  0.000  0.009 </code></pre>
+<pre><code>   user  system elapsed 
+  0.015   0.000   0.015 </code></pre>
 </div>
 </div>
-<p>Three numbers: <strong>user time</strong> (work R itself did), <strong>system time</strong> (work the OS did on R’s behalf), <strong>elapsed time</strong> (wall clock). <code>gcFirst=TRUE</code> (the default) runs garbage collection first for a cleaner reading. (For careful microbenchmarks the modern <code>microbenchmark</code> and <code>bench</code> packages repeat and compare.)</p>
+<ul>
+<li><strong>elapsed</strong>: real (clock) time, usually the number you care about;</li>
+<li><strong>user</strong>: CPU time spent running R itself;</li>
+<li><strong>system</strong>: CPU time the operating system spent on R’s behalf, for example reading files or allocating memory.</li>
+</ul>
+<p>Elapsed time can be larger than user + system when R waits for a disk or network, and smaller when work runs on several cores. <code>gcFirst = TRUE</code> (the default) frees unused memory before timing, so earlier work does not distort the result. Short timings are noisy: repeat them, or use the <code>bench</code> or <code>microbenchmark</code> packages, which run each expression many times.</p>
 </section>
 <section id="profiling-rprof-and-summaryrprof" class="slide level2">
 <h2>Profiling: Rprof and summaryRprof</h2>
-<p>To see <em>where</em> the time goes across a whole program, <strong>profile</strong> it:</p>
+<p>To find <strong>where</strong> a longer program spends its time, <strong>profile</strong> it:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">Rprof</span>(<span class="st">"Rprof.out"</span>, <span class="at">interval =</span> <span class="fl">0.02</span>, <span class="at">memory.profiling =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb3-2"><a href=""></a><span class="fu">do.stuff</span>()                       <span class="co"># ... your code ...</span></span>
-<span id="cb3-3"><a href=""></a><span class="fu">Rprof</span>(<span class="cn">NULL</span>)                      <span class="co"># stop profiling</span></span>
-<span id="cb3-4"><a href=""></a><span class="fu">summaryRprof</span>(<span class="st">"Rprof.out"</span>)        <span class="co"># which functions ate the time</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">Rprof</span>(<span class="st">"profile.out"</span>, <span class="at">interval =</span> <span class="fl">0.02</span>)   <span class="co"># start: record every 0.02 seconds</span></span>
+<span id="cb3-2"><a href=""></a><span class="fu">my_analysis</span>()                           <span class="co"># the code you want to study</span></span>
+<span id="cb3-3"><a href=""></a><span class="fu">Rprof</span>(<span class="cn">NULL</span>)                             <span class="co"># stop recording</span></span>
+<span id="cb3-4"><a href=""></a><span class="fu">summaryRprof</span>(<span class="st">"profile.out"</span>)<span class="sc">$</span>by.self     <span class="co"># time spent in each function</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>Rprof</code> samples the call stack every <code>interval</code> seconds and writes to a file; <code>Rprof(NULL)</code> stops it. <code>summaryRprof</code> ranks functions by self- and total time (and, with <code>memory=</code>, by allocation). This is how you find the <em>one</em> line consuming most of the runtime — often a surprise.</p>
+<p><code>Rprof()</code> notes which function is running at every <code>interval</code> and writes it to a file. <code>summaryRprof()</code> adds up these samples: <code>by.self</code> counts time in a function’s own code, and <code>by.total</code> also includes the functions it calls. Start optimizing at the top of the list. The <code>profvis</code> package shows the same information as an interactive chart.</p>
 </section>
 <section id="monitoring-memory" class="slide level2">
 <h2>Monitoring Memory</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">gc</span>()                             <span class="co"># garbage-collect AND report usage</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">gc</span>()                                             <span class="co"># free unused memory, report usage</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>          used (Mb) gc trigger (Mb) limit (Mb) max used (Mb)
-Ncells  622036 33.3    1408715 75.3         NA  1408715 75.3
-Vcells 1153062  8.8    8388608 64.0      24576  2012802 15.4</code></pre>
+<pre><code>          used (Mb) gc trigger (Mb) max used (Mb)
+Ncells  583469 31.2    1325178 70.8  1325178 70.8
+Vcells 1082228  8.3    8388608 64.0  1814418 13.9</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">object.size</span>(<span class="st">"Hello world!"</span>)      <span class="co"># approximate size of one object</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">print</span>(<span class="fu">object.size</span>(mtcars), <span class="at">units =</span> <span class="st">"Kb"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>120 bytes</code></pre>
+<pre><code>7 Kb</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">print</span>(<span class="fu">object.size</span>(<span class="fu">numeric</span>(<span class="fl">1e6</span>)), <span class="at">units =</span> <span class="st">"Mb"</span>)   <span class="co"># one million numbers</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>7.6 Mb</code></pre>
 </div>
 </div>
 <ul>
-<li><strong><code>gc()</code></strong> forces garbage collection <em>and</em> reports memory in use.</li>
-<li><strong><code>object.size(x)</code></strong> estimates an object’s footprint — invaluable when a “small” data frame is secretly huge.</li>
-<li><strong><code>memory.profile()</code></strong> breaks usage down by object type. (The old Windows-only <code>memory.size()</code>/<code>memory.limit()</code> were retired in R 4.2.)</li>
-<li><strong><code>Rprofmem(filename, threshold=)</code></strong> logs large allocations (R must be built with memory profiling).</li>
+<li><strong><code>gc()</code></strong> runs garbage collection (frees memory that nothing uses any more) and reports memory in use. R does this automatically, so you rarely need to call it.</li>
+<li><strong><code>object.size(x)</code></strong> estimates the memory an object takes. Each number takes 8 bytes, so a million take about 7.6 Mb.</li>
+<li><strong><code>memory.profile()</code></strong> counts objects by type. The Windows-only <code>memory.size()</code> and <code>memory.limit()</code> stopped working in R 4.2.</li>
+<li><strong><code>Rprofmem(filename, threshold)</code></strong> logs every allocation larger than <code>threshold</code> bytes, in R builds that have memory profiling enabled.</li>
 </ul>
 </section></section>
 <section>
@@ -278,71 +287,86 @@ Vcells 1153062  8.8    8388608 64.0      24576  2012802 15.4</code></pre>
 </section>
 <section id="use-vector-operations" class="slide level2">
 <h2>Use Vector Operations</h2>
-<p>R’s single biggest speed lever: replace <strong>iterative element-by-element code with whole-vector operations</strong>. The Chapter 8 example, dramatized — growing a vector in a loop versus working on it at once:</p>
+<p>The biggest speed gain in R usually comes from replacing an element-by-element loop with <strong>one operation on a whole vector</strong>. Three ways to compute <span class="math inline">\(1^2, 2^2, \dots, n^2\)</span>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a>slow <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { v <span class="ot">&lt;-</span> <span class="cn">NA</span>; <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) v[i] <span class="ot">&lt;-</span> i<span class="sc">^</span><span class="dv">2</span>; v }</span>
-<span id="cb8-2"><a href=""></a>fast <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { (<span class="dv">1</span><span class="sc">:</span>n)<span class="sc">^</span><span class="dv">2</span> }</span>
-<span id="cb8-3"><a href=""></a><span class="fu">system.time</span>(<span class="fu">slow</span>(<span class="dv">50000</span>))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>grow_c     <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { v <span class="ot">&lt;-</span> <span class="fu">c</span>();        <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) v <span class="ot">&lt;-</span> <span class="fu">c</span>(v, i<span class="sc">^</span><span class="dv">2</span>); v }</span>
+<span id="cb10-2"><a href=""></a>prealloc   <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { v <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n); <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) v[i] <span class="ot">&lt;-</span> i<span class="sc">^</span><span class="dv">2</span>;    v }</span>
+<span id="cb10-3"><a href=""></a>vectorized <span class="ot">&lt;-</span> <span class="cf">function</span>(n) (<span class="dv">1</span><span class="sc">:</span>n)<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb10-4"><a href=""></a>n <span class="ot">&lt;-</span> <span class="dv">20000</span></span>
+<span id="cb10-5"><a href=""></a><span class="fu">system.time</span>(<span class="fu">grow_c</span>(n))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>elapsed 
-  0.005 </code></pre>
+  0.431 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">system.time</span>(<span class="fu">fast</span>(<span class="dv">50000</span>))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">system.time</span>(<span class="fu">prealloc</span>(n))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>elapsed 
+  0.003 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">system.time</span>(<span class="fu">vectorized</span>(n))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>elapsed 
       0 </code></pre>
 </div>
 </div>
-<p>The vectorized version is dramatically faster <em>and</em> clearer. Two reasons: the loop’s body re-dispatches R functions tens of thousands of times, and <strong>growing a vector reallocates it on every step</strong>. Pre-allocating (<code>v &lt;- numeric(n)</code>) helps; vectorizing helps far more.</p>
+<p><code>c(v, i^2)</code> copies the whole vector every time it adds one element, so the work grows with the square of <code>n</code>. Creating the full vector first with <code>numeric(n)</code> avoids the copying. The vectorized version also drops the R-level loop: one call does all the work in compiled C code, which is the fastest and the easiest to read.</p>
 </section>
 <section id="transform-problems-to-use-built-in-functions" class="slide level2">
 <h2>Transform Problems to Use Built-in Functions</h2>
-<p>Many loops can be rephrased as calls to functions implemented in C:</p>
+<p>Many loops can be rewritten as calls to functions written in C:</p>
 <ul>
-<li>the <strong>apply family</strong> — <code>sapply</code>, <code>lapply</code>, <code>vapply</code>, <code>mapply</code>, <code>tapply</code> (Chapters 9, 12);</li>
-<li><strong>matrix algebra</strong> — <code>%*%</code>, <code>crossprod</code>, <code>rowSums</code>, <code>colMeans</code> instead of nested loops;</li>
-<li><strong><code>outer</code></strong>, <code>cumsum</code>, <code>diff</code>, <code>tabulate</code>, <code>findInterval</code> for common patterns.</li>
+<li>the <strong>apply family</strong>: <code>sapply()</code>, <code>lapply()</code>, <code>vapply()</code>, <code>mapply()</code>, <code>tapply()</code> (Chapters 9 and 12) make code shorter, although they still call an R function for each element;</li>
+<li><strong>matrix algebra</strong>: <code>%*%</code>, <code>crossprod()</code>, <code>rowSums()</code> and <code>colMeans()</code> instead of nested loops;</li>
+<li><strong>vectorized helpers</strong>: <code>outer()</code>, <code>cumsum()</code>, <code>diff()</code>, <code>tabulate()</code>, <code>findInterval()</code>.</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="fl">1e6</span>, <span class="at">ncol=</span><span class="dv">1000</span>)</span>
-<span id="cb12-2"><a href=""></a><span class="fu">system.time</span>(<span class="fu">apply</span>(m, <span class="dv">2</span>, sum))[<span class="st">"elapsed"</span>]      <span class="co"># readable</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">runif</span>(<span class="fl">1e6</span>), <span class="at">ncol =</span> <span class="dv">1000</span>)</span>
+<span id="cb16-2"><a href=""></a><span class="fu">system.time</span>(<span class="fu">apply</span>(m, <span class="dv">2</span>, sum))[<span class="st">"elapsed"</span>]   <span class="co"># calls sum() once per column</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>elapsed 
+  0.008 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">system.time</span>(<span class="fu">colSums</span>(m))[<span class="st">"elapsed"</span>]         <span class="co"># one call, all done in C</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>elapsed 
   0.003 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">system.time</span>(<span class="fu">colSums</span>(m))[<span class="st">"elapsed"</span>]            <span class="co"># built-in, far faster</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>elapsed 
-      0 </code></pre>
 </div>
-</div>
-<p>The lesson: a built-in that does the loop <em>inside C</em> beats any R-level loop.</p>
+<p>Both give the same 1,000 column sums, but <code>colSums()</code> is faster because it avoids 1,000 separate calls to <code>sum()</code>. Exact times vary from run to run.</p>
 </section>
 <section id="lookup-performance-environments-as-hash-tables" class="slide level2">
 <h2>Lookup Performance: Environments as Hash Tables</h2>
-<p>Repeatedly looking values up by name? A <strong>named vector or list</strong> does a linear scan; an <strong>environment</strong> is a hash table with near-constant-time lookup. For thousands of keyed lookups, store the data in an environment:</p>
+<p>Looking up one name in a <strong>named vector or list</strong> scans the names from the start, so each lookup gets slower as the table grows. An <strong>environment</strong> is a hash table: a lookup takes about the same time however large it is.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>e <span class="ot">&lt;-</span> <span class="fu">new.env</span>()</span>
-<span id="cb16-2"><a href=""></a><span class="fu">assign</span>(<span class="st">"BG"</span>, <span class="dv">42</span>, <span class="at">envir=</span>e)        <span class="co"># or e[["BG"]] &lt;- 42</span></span>
-<span id="cb16-3"><a href=""></a><span class="fu">get</span>(<span class="st">"BG"</span>, <span class="at">envir=</span>e)               <span class="co"># O(1) lookup</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb20-2"><a href=""></a>keys <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"id"</span>, <span class="dv">1</span><span class="sc">:</span><span class="fl">1e5</span>)</span>
+<span id="cb20-3"><a href=""></a>prices_vec <span class="ot">&lt;-</span> <span class="fu">setNames</span>(<span class="fu">runif</span>(<span class="fl">1e5</span>), keys)                    <span class="co"># named vector</span></span>
+<span id="cb20-4"><a href=""></a>prices_env <span class="ot">&lt;-</span> <span class="fu">list2env</span>(<span class="fu">as.list</span>(prices_vec), <span class="at">hash =</span> <span class="cn">TRUE</span>)   <span class="co"># environment</span></span>
+<span id="cb20-5"><a href=""></a>wanted <span class="ot">&lt;-</span> <span class="fu">sample</span>(keys, <span class="dv">1000</span>)</span>
+<span id="cb20-6"><a href=""></a><span class="fu">system.time</span>(<span class="cf">for</span> (k <span class="cf">in</span> wanted) prices_vec[[k]])[<span class="st">"elapsed"</span>]   <span class="co"># scans the names</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 42</code></pre>
+<pre><code>elapsed 
+  0.483 </code></pre>
 </div>
-</div>
-<p>The book benchmarks this against named-vector lookup and finds environments dramatically faster as the table grows — the trick behind many high-performance R packages.</p>
-</section>
-<section id="the-byte-code-compiler-and-beyond" class="slide level2">
-<h2>The Byte-Code Compiler, and Beyond</h2>
-<p>R ships a <strong>byte-code compiler</strong> (<code>compiler</code> package) that speeds up pure-R functions — and since R 2.14, base and recommended packages are pre-compiled; since R 3.4, functions are JIT-compiled on use:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">library</span>(compiler)</span>
-<span id="cb18-2"><a href=""></a>slow.c <span class="ot">&lt;-</span> <span class="fu">cmpfun</span>(slow)           <span class="co"># compile to byte code</span></span>
-<span id="cb18-3"><a href=""></a><span class="fu">system.time</span>(<span class="fu">slow.c</span>(<span class="dv">50000</span>))[<span class="st">"elapsed"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">system.time</span>(<span class="cf">for</span> (k <span class="cf">in</span> wanted) prices_env[[k]])[<span class="st">"elapsed"</span>]   <span class="co"># hash lookup</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>elapsed 
   0.003 </code></pre>
 </div>
 </div>
+<p>When all the keys are known in advance, the vectorized <code>prices_vec[wanted]</code> is also fast, because R matches all the names in one pass.</p>
+</section>
+<section id="the-byte-code-compiler-and-beyond" class="slide level2">
+<h2>The Byte-Code Compiler, and Beyond</h2>
+<p>R compiles functions to <strong>byte code</strong>, which runs faster than interpreting the source line by line. Since R 3.4 the just-in-time (JIT) compiler does this automatically the first time a function or loop runs, and packages are compiled when they are installed:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">library</span>(compiler)</span>
+<span id="cb24-2"><a href=""></a><span class="fu">enableJIT</span>(<span class="sc">-</span><span class="dv">1</span>)       <span class="co"># current JIT level (3 = functions and loops are compiled)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 3</code></pre>
+</div>
+</div>
+<p>Compiling a function yourself with <code>cmpfun(f)</code> therefore seldom gives extra speed today.</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -352,7 +376,7 @@ Vcells 1153062  8.8    8388608 64.0      24576  2012802 15.4</code></pre>
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>The optimization ladder.</strong> (1) Vectorize. (2) Use built-in/C functions and matrix algebra. (3) Pre-allocate; use environments for lookups. (4) Compile hot functions. (5) Only then go parallel (Chapter 26) or rewrite the bottleneck in C++ (<code>Rcpp</code>). Always re-profile after each step — and stop when it’s fast <em>enough</em>.</p>
+<p><strong>An order for speeding up code.</strong> (1) Vectorize. (2) Use built-in functions and matrix algebra. (3) Create vectors at full size before filling them, and use environments for frequent lookups. (4) Only then run work in parallel (Chapter 26) or rewrite the slowest function in C++ with <code>Rcpp</code>. Measure again after each step, and stop when the code is fast enough.</p>
 </div>
 </div>
 </div>
@@ -360,9 +384,9 @@ Vcells 1153062  8.8    8388608 64.0      24576  2012802 15.4</code></pre>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 24 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

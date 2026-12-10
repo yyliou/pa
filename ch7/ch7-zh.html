@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>程式設計與應用</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="基本構件" class="title-slide slide level1 center">
@@ -220,23 +220,23 @@
 </section>
 <section id="型別與類別" class="slide level2">
 <h2>型別與類別</h2>
-<p>R 的所有物件都建立在一組內建物件之上：</p>
+<p>每個 R 物件都有<strong>型別</strong>（type）和<strong>類別</strong>（class）：</p>
 <ul>
-<li>物件的<strong>型別（type）</strong>定義它如何被<em>儲存</em>；</li>
-<li>物件的<strong>類別（class）</strong>定義它<em>包含</em>什麼資訊、可以怎麼<em>使用</em>。</li>
+<li><strong>型別</strong>（<code>typeof()</code>）說明 R 在記憶體裡如何儲存這個物件；</li>
+<li><strong>類別</strong>（<code>class()</code>）說明物件存放的是哪一種資訊，以及哪些函式知道怎麼處理它。</li>
 </ul>
-<p>本章談內建物件本身——物件導向機制（類別定義、繼承、方法）留到第十章。注意：「物件導向程式設計」的意思可不只是「用物件寫程式」！</p>
+<p>本章概覽 R 內建的各種物件。自訂類別、繼承和方法（物件導向程式設計）留到第十章。</p>
 </section>
-<section id="基本型別地圖" class="slide level2">
-<h2>基本型別地圖</h2>
-<p>內建物件型別可分成幾大類：</p>
+<section id="基本型別總覽" class="slide level2">
+<h2>基本型別總覽</h2>
+<p>R 的內建型別可以分成幾組：</p>
 <ul>
-<li><strong>基本向量</strong>——單一型別的集合：整數、雙精度、複數、字元、邏輯、原始位元組。</li>
-<li><strong>複合物件</strong>——具名物件的容器：串列、pairlist、S4 物件、環境。</li>
-<li><strong>特殊物件</strong>——<code>any</code>、<code>NULL</code>、<code>...</code>：各在特定脈絡中有重要意義，但你永遠不會親手建立它們。</li>
-<li><strong>R 語言物件</strong>——代表 R 程式碼本身的物件，可求值得到其他物件。</li>
-<li><strong>函式</strong>——主力工人：收引數、回傳輸出，有時造成副作用（繪圖、存檔、網路傳輸）。</li>
-<li><strong>內部／位元組碼</strong>——R 正式定義、但一般使用者程式碼碰不到的型別。</li>
+<li><strong>基本向量</strong>：只放單一型別的值，包括 integer、double、complex、character、logical 和 raw。</li>
+<li><strong>複合物件</strong>：裝著其他物件，包括串列、pairlist、S4 物件和環境。</li>
+<li><strong>特殊物件</strong>（<code>NULL</code>、<code>...</code>、<code>ANY</code>）：在特定場合有特定意義，你很少需要自己建立。</li>
+<li><strong>語言物件</strong>：代表還沒執行的 R 程式碼。</li>
+<li><strong>函式</strong>：接收引數、傳回結果；有些還有副作用，例如畫圖或寫檔。</li>
+<li><strong>內部型別</strong>：存在於 R 內部，一般的 R 程式碼幾乎碰不到。</li>
 </ul>
 </section>
 <section id="基本型別一基本向量" class="slide level2">
@@ -250,43 +250,58 @@
 <thead>
 <tr class="header">
 <th>型別</th>
-<th>說明</th>
-<th>範例</th>
+<th>存放的內容</th>
+<th>例子</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>integer</code></td>
-<td>整數；序列自然產生</td>
-<td><code>5:5</code>、<code>integer(5)</code></td>
+<td>整數</td>
+<td><code>10L</code>、<code>1:3</code></td>
 </tr>
 <tr class="even">
 <td><code>double</code></td>
-<td>浮點數（現代平台 8 位元組）；數值的預設表示</td>
-<td><code>1</code>、<code>-1</code>、<code>2^50</code></td>
+<td>以浮點數儲存的小數，也是數字的預設型別</td>
+<td><code>3.14</code>、<code>1e-3</code>、<code>42</code></td>
 </tr>
 <tr class="odd">
 <td><code>complex</code></td>
-<td>複數；虛部帶 <code>i</code> 後綴（單獨的 <code>3i</code> 也是合法字面值）</td>
-<td><code>2+3i</code>、<code>exp(0+1i*pi)</code></td>
+<td>複數</td>
+<td><code>1+2i</code></td>
 </tr>
 <tr class="even">
 <td><code>character</code></td>
-<td>文字字串（其他語言的「string」）</td>
-<td><code>"Hello world."</code></td>
+<td>文字</td>
+<td><code>"Taipei"</code></td>
 </tr>
 <tr class="odd">
 <td><code>logical</code></td>
-<td>布林值</td>
-<td><code>TRUE</code>、<code>FALSE</code></td>
+<td>真假值</td>
+<td><code>TRUE</code>、<code>FALSE</code>、<code>NA</code></td>
 </tr>
 <tr class="even">
 <td><code>raw</code></td>
-<td>原始位元組；用於編碼 R 之外的物件</td>
-<td><code>raw(8)</code>、<code>charToRaw("Hello")</code></td>
+<td>單一位元組，用於二進位資料</td>
+<td><code>as.raw(255)</code>、<code>charToRaw("A")</code></td>
 </tr>
 </tbody>
 </table>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">typeof</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>); <span class="fu">typeof</span>(<span class="dv">42</span>); <span class="fu">typeof</span>(<span class="st">"Taipei"</span>); <span class="fu">typeof</span>(<span class="fu">charToRaw</span>(<span class="st">"A"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "integer"</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "double"</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "character"</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "raw"</code></pre>
+</div>
+</div>
 </section>
 <section id="基本型別二複合物件" class="slide level2">
 <h2>基本型別（二）：複合物件</h2>
@@ -299,36 +314,36 @@
 <thead>
 <tr class="header">
 <th>型別</th>
-<th>說明</th>
-<th>範例</th>
+<th>存放的內容</th>
+<th>例子</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>list</code></td>
-<td>可異質、可命名的集合；資料框就建立在串列上</td>
-<td><code>list(1, 2, "hat")</code></td>
+<td>任意組合的物件，可以命名；資料框就是建立在串列上</td>
+<td><code>list(id = 7, tags = c("new", "sale"))</code></td>
 </tr>
 <tr class="even">
 <td><code>pairlist</code></td>
-<td>名稱–值對的結構，主要供內部使用；使用者程式中已不建議（普通串列同樣有效率且更靈活）</td>
-<td><code>.Options</code></td>
+<td>R 內部使用的名稱與值的配對（例如函式的引數）；自己寫程式時請用一般串列</td>
+<td><code>formals(round)</code></td>
 </tr>
 <tr class="odd">
 <td><code>S4</code></td>
-<td>支援現代物件導向（繼承、方法）的物件（第十章）</td>
-<td>—</td>
+<td>具有槽（slot）的正式類別物件（第十章）</td>
+<td>由 <code>new()</code> 建立</td>
 </tr>
 <tr class="even">
 <td><code>environment</code></td>
-<td>某脈絡下可用符號的集合：符號–值對加上指向外層環境的指標</td>
-<td><code>.GlobalEnv</code>、<code>new.env()</code></td>
+<td>名稱與其所指物件的對照表，再加上一個指向上層環境的連結（第八章）</td>
+<td><code>globalenv()</code>、<code>new.env()</code></td>
 </tr>
 </tbody>
 </table>
 </section>
-<section id="基本型別三特殊與語言物件" class="slide level2">
-<h2>基本型別（三）：特殊與語言物件</h2>
+<section id="基本型別三特殊物件與語言物件" class="slide level2 tight">
+<h2>基本型別（三）：特殊物件與語言物件</h2>
 <table class="caption-top">
 <colgroup>
 <col style="width: 33%">
@@ -338,45 +353,45 @@
 <thead>
 <tr class="header">
 <th>型別</th>
-<th>說明</th>
-<th>範例</th>
+<th>意義</th>
+<th>例子</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>any</code></td>
-<td>「任何型別皆可」——防止轉型；用於 S4 槽位與泛型簽名</td>
-<td><code>representation(data="ANY")</code></td>
+<td><code>ANY</code></td>
+<td>用在 S4 類別定義中：「這個槽可以放任何型別」</td>
+<td><code>representation(content = "ANY")</code></td>
 </tr>
 <tr class="even">
 <td><code>NULL</code></td>
-<td>「沒有物件」；不能有屬性</td>
+<td>完全沒有物件；<code>NULL</code> 不能帶有屬性</td>
 <td><code>NULL</code></td>
 </tr>
 <tr class="odd">
 <td><code>...</code></td>
-<td>可變長度引數列，特別是轉傳給其他函式的引數</td>
-<td>—</td>
+<td>「其他任何引數」，常會再傳給另一個函式</td>
+<td><code>function(x, ...) mean(x, ...)</code></td>
 </tr>
 <tr class="even">
 <td><code>symbol</code></td>
-<td>指向其他物件的語言物件</td>
-<td><code>as.name("x")</code>、<code>quote(x)</code></td>
+<td>指向某個物件的名稱</td>
+<td><code>quote(price)</code>、<code>as.name("price")</code></td>
 </tr>
 <tr class="odd">
 <td><code>promise</code></td>
-<td>建立時不求值、<em>第一次使用</em>才求值；套件的延遲載入靠它</td>
-<td><code>delayedAssign("v", c(x,y,z))</code></td>
+<td>第一次被使用時才計算的值；函式的引數就是這樣運作的</td>
+<td><code>delayedAssign("v", 1 + 1)</code></td>
 </tr>
 <tr class="even">
 <td><code>language</code></td>
-<td>代表 R 程式碼本身的物件</td>
-<td><code>quote(function(x) {x+1})</code></td>
+<td>一段被擷取下來、尚未執行的 R 程式碼</td>
+<td><code>quote(price * qty)</code></td>
 </tr>
 <tr class="odd">
 <td><code>expression</code></td>
-<td>未求值的運算式；以 <code>expression()</code> 建立、<code>eval()</code> 執行</td>
-<td><code>expression(1 + 2)</code></td>
+<td>一個或多個尚未求值的運算式，之後用 <code>eval()</code> 執行</td>
+<td><code>expression(price * qty)</code></td>
 </tr>
 </tbody>
 </table>
@@ -392,119 +407,120 @@
 <thead>
 <tr class="header">
 <th>型別</th>
-<th>說明</th>
-<th>範例</th>
+<th>意義</th>
+<th>例子</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>closure</code></td>
-<td>以 R 寫成的函式：使用者自訂、base R 大多數、套件大多數</td>
-<td><code>function(x) {x+1}</code>、<code>print</code></td>
+<td>用 R 寫成的函式；你自己的函式和大部分套件的函式都是 closure</td>
+<td><code>function(n) n + 1</code>、<code>mean</code></td>
 </tr>
 <tr class="even">
 <td><code>special</code></td>
-<td>引數<em>不一定求值</em>的內部函式</td>
+<td>不一定會計算引數的內建函式</td>
 <td><code>if</code>、<code>[</code></td>
 </tr>
 <tr class="odd">
 <td><code>builtin</code></td>
-<td>會求值引數的內部函式</td>
-<td><code>+</code>、<code>^</code></td>
+<td>先計算所有引數的內建函式</td>
+<td><code>+</code>、<code>sum</code></td>
 </tr>
 <tr class="even">
-<td><code>bytecode</code></td>
-<td><code>compiler</code> 套件編譯出的 R 函式</td>
-<td><code>cmpfun(function(x) {x^2})</code></td>
-</tr>
-<tr class="odd">
-<td><code>char</code></td>
-<td>純量「字串」；字元向量由它組成（使用者碰不到也不需要）</td>
-<td>—</td>
-</tr>
-<tr class="even">
-<td><code>externalptr</code></td>
-<td>外部指標，用於 C 程式碼</td>
-<td>—</td>
-</tr>
-<tr class="odd">
-<td><code>weakref</code></td>
-<td>弱參照（僅內部使用）</td>
-<td>—</td>
+<td><code>char</code>、<code>externalptr</code>、<code>weakref</code>、<code>bytecode</code></td>
+<td>內部型別：字元向量裡的單一字串、指向 C 程式碼的指標、弱參照、編譯後的程式碼</td>
+<td>（不會直接使用）</td>
 </tr>
 </tbody>
 </table>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">typeof</span>(mean); <span class="fu">typeof</span>(<span class="st">`</span><span class="at">if</span><span class="st">`</span>); <span class="fu">typeof</span>(sum)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "closure"</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "special"</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "builtin"</code></pre>
+</div>
+</div>
 </section></section>
 <section>
 <section id="向量" class="title-slide slide level1 center">
 <h1>向量</h1>
 
 </section>
-<section id="建構向量c-與轉型" class="slide level2">
-<h2>建構向量：c 與轉型</h2>
-<p>六種基本向量天天出現。最簡單的建構子是 <code>c</code>——<strong>合併</strong>引數，並把它們全部轉成同一型別：</p>
+<section id="建立向量c-與強制轉換" class="slide level2">
+<h2>建立向量：c 與強制轉換</h2>
+<p>最常用的建構函式是 <code>c()</code>。它把引數合併成一個向量，並把它們轉換成<strong>共同的型別</strong>：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(.<span class="dv">295</span>, .<span class="dv">300</span>, .<span class="dv">250</span>, .<span class="dv">287</span>, .<span class="dv">215</span>)</span>
-<span id="cb1-2"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">78</span>, <span class="dv">85</span>, <span class="dv">91</span>, <span class="dv">66</span>)</span>
+<span id="cb10-2"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.295 0.300 0.250 0.287 0.215</code></pre>
+<pre><code>[1] 78 85 91 66</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(.<span class="dv">295</span>, .<span class="dv">300</span>, .<span class="dv">250</span>, .<span class="dv">287</span>, <span class="st">"zilch"</span>)   <span class="co"># 混進一個字元值……</span></span>
-<span id="cb3-2"><a href=""></a>v                                          <span class="co"># ……全體變字元</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">78</span>, <span class="dv">85</span>, <span class="dv">91</span>, <span class="st">"absent"</span>)   <span class="co"># 一個文字值……</span></span>
+<span id="cb12-2"><a href=""></a>v                              <span class="co"># ……讓每個元素都變成文字</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "0.295" "0.3"   "0.25"  "0.287" "zilch"</code></pre>
+<pre><code>[1] "78"     "85"     "91"     "absent"</code></pre>
 </div>
 </div>
 </section>
 <section id="遞迴合併" class="slide level2">
 <h2>遞迴合併</h2>
-<p><code>c</code> 加上 <code>recursive=TRUE</code> 能從巢狀結構拼出向量——但小心：不加的話，串列引數會讓你拿回一個串列：</p>
+<p>數字和<strong>串列</strong>合併，得到的是串列而不是向量。<code>recursive = TRUE</code> 會把所有內容攤平成一個向量；函式 <code>unlist()</code> 有同樣的作用，也更常用：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(.<span class="dv">295</span>, .<span class="dv">300</span>, .<span class="dv">250</span>, .<span class="dv">287</span>, <span class="fu">list</span>(.<span class="dv">102</span>, .<span class="dv">200</span>, .<span class="dv">303</span>), <span class="at">recursive=</span><span class="cn">TRUE</span>)</span>
-<span id="cb5-2"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="fu">list</span>(<span class="dv">3</span>, <span class="dv">4</span>))</span>
+<span id="cb14-2"><a href=""></a><span class="fu">typeof</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.295 0.300 0.250 0.287 0.102 0.200 0.303</code></pre>
+<pre><code>[1] "list"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">typeof</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="fu">list</span>(<span class="dv">3</span>, <span class="dv">4</span>), <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb16-2"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1 2 3 4</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">typeof</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "double"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(.<span class="dv">295</span>, .<span class="dv">300</span>, .<span class="dv">250</span>, .<span class="dv">287</span>, <span class="fu">list</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
-<span id="cb9-2"><a href=""></a><span class="fu">typeof</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">unlist</span>(<span class="fu">list</span>(<span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "list"</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">class</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "list"</code></pre>
+<pre><code>[1] 3 4</code></pre>
 </div>
 </div>
 </section>
-<section id="序列與-length-屬性" class="slide level2">
-<h2>序列與 length 屬性</h2>
-<p>另外兩個向量建構工具——<code>:</code> 運算子和更靈活的 <code>seq</code>：</p>
+<section id="數列與-length-屬性" class="slide level2">
+<h2>數列與 length 屬性</h2>
+<p><code>:</code> 產生連續整數；<code>seq()</code> 比較有彈性，可以指定間隔，也可以指定要幾個值：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="dv">1</span><span class="sc">:</span><span class="dv">10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="dv">5</span><span class="sc">:</span><span class="dv">9</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code> [1]  1  2  3  4  5  6  7  8  9 10</code></pre>
+<pre><code>[1] 5 6 7 8 9</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">seq</span>(<span class="at">from=</span><span class="dv">5</span>, <span class="at">to=</span><span class="dv">25</span>, <span class="at">by=</span><span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="at">by =</span> <span class="fl">0.25</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1]  5 10 15 20 25</code></pre>
+<pre><code>[1] 0.00 0.25 0.50 0.75 1.00</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="fu">seq</span>(<span class="dv">10</span>, <span class="dv">50</span>, <span class="at">length.out =</span> <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 10 20 30 40 50</code></pre>
 </div>
 </div>
-<p>向量長度可以<em>直接</em>操弄——縮短就截斷，加長就補 <code>NA</code>：</p>
+<p>向量的長度可以直接設定：縮短會丟掉元素，加長會補上 <code>NA</code>：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>w <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">10</span></span>
-<span id="cb17-2"><a href=""></a><span class="fu">length</span>(w) <span class="ot">&lt;-</span> <span class="dv">5</span></span>
-<span id="cb17-3"><a href=""></a>w</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>w <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span></span>
+<span id="cb28-2"><a href=""></a><span class="fu">length</span>(w) <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb28-3"><a href=""></a>w</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3 4 5</code></pre>
+<pre><code>[1] 1 2 3</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">length</span>(w) <span class="ot">&lt;-</span> <span class="dv">10</span></span>
-<span id="cb19-2"><a href=""></a>w</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="fu">length</span>(w) <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb30-2"><a href=""></a>w</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code> [1]  1  2  3  4  5 NA NA NA NA NA</code></pre>
+<pre><code>[1]  1  2  3 NA NA</code></pre>
 </div>
 </div>
 </section></section>
@@ -513,30 +529,31 @@
 <h1>串列</h1>
 
 </section>
-<section id="有序可命名可異質" class="slide level2">
-<h2>有序、可命名、可異質</h2>
-<p>串列是物件的有序集合，可依位置索引——回想 <code>[</code> 與 <code>[[</code> 的差別：</p>
+<section id="有順序可命名可混合型別" class="slide level2">
+<h2>有順序、可命名、可混合型別</h2>
+<p><strong>串列</strong>是一組有順序、可以是任何型別的物件。記得 <code>[</code> 和 <code>[[</code> 的差別：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>l <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>)</span>
-<span id="cb21-2"><a href=""></a>l[<span class="dv">1</span>]      <span class="co"># 子串列</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a>l <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="st">"a"</span>, <span class="dv">2</span>, <span class="cn">TRUE</span>)</span>
+<span id="cb32-2"><a href=""></a>l[<span class="dv">2</span>]      <span class="co"># 只有一個元素的串列</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
-[1] 1</code></pre>
+[1] 2</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>l[[<span class="dv">1</span>]]    <span class="co"># 元素本身</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a>l[[<span class="dv">2</span>]]    <span class="co"># 元素本身</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1</code></pre>
+<pre><code>[1] 2</code></pre>
 </div>
 </div>
-<p>具名元素能自然地描述真實事物。一個實體包裹——寄往紐約、2×6×9 英寸、郵資 12.95 美元——三種型別裝進一個物件：</p>
+<p>有名稱的成分讓串列很適合記錄一件真實事物。下面這筆飯店訂房紀錄混合了文字、數字和字元向量：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>parcel <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">destination=</span><span class="st">"New York"</span>, <span class="at">dimensions=</span><span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">6</span>, <span class="dv">9</span>), <span class="at">price=</span><span class="fl">12.95</span>)</span>
-<span id="cb25-2"><a href=""></a>parcel<span class="sc">$</span>price</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a>booking <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">guest =</span> <span class="st">"Chen"</span>, <span class="at">nights =</span> <span class="dv">3</span>, <span class="at">rate =</span> <span class="dv">2800</span>,</span>
+<span id="cb36-2"><a href=""></a>                <span class="at">extras =</span> <span class="fu">c</span>(<span class="st">"breakfast"</span>, <span class="st">"parking"</span>))</span>
+<span id="cb36-3"><a href=""></a>booking<span class="sc">$</span>rate <span class="sc">*</span> booking<span class="sc">$</span>nights</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 12.95</code></pre>
+<pre><code>[1] 8400</code></pre>
 </div>
 </div>
-<p>串列是異質結構<em>的</em>基本構件——資料框就蓋在它上面。</p>
+<p>稍後會看到，資料框就是由串列構成的。</p>
 </section></section>
 <section>
 <section id="其他物件" class="title-slide slide level1 center">
@@ -545,188 +562,253 @@
 </section>
 <section id="矩陣" class="slide level2">
 <h2>矩陣</h2>
-<p><strong>矩陣</strong>是向量往二維的延伸，存放單一型別的二維資料。乾淨的建構方式是 <code>matrix</code>，這裡順便命名列與行：</p>
+<p><strong>矩陣</strong>把同一型別的值排成列與欄。<code>matrix()</code> 用來建立矩陣，<code>dimnames</code> 替列和欄命名：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="at">data=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">nrow=</span><span class="dv">4</span>, <span class="at">ncol=</span><span class="dv">3</span>,</span>
-<span id="cb27-2"><a href=""></a>            <span class="at">dimnames=</span><span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"r1"</span>, <span class="st">"r2"</span>, <span class="st">"r3"</span>, <span class="st">"r4"</span>),</span>
-<span id="cb27-3"><a href=""></a>                          <span class="fu">c</span>(<span class="st">"c1"</span>, <span class="st">"c2"</span>, <span class="st">"c3"</span>)))</span>
-<span id="cb27-4"><a href=""></a>m</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">85</span>, <span class="dv">90</span>, <span class="dv">78</span>, <span class="dv">88</span>, <span class="dv">92</span>, <span class="dv">81</span>), <span class="at">nrow =</span> <span class="dv">3</span>,</span>
+<span id="cb38-2"><a href=""></a>            <span class="at">dimnames =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"Ann"</span>, <span class="st">"Ben"</span>, <span class="st">"Cai"</span>), <span class="fu">c</span>(<span class="st">"Math"</span>, <span class="st">"Stat"</span>)))</span>
+<span id="cb38-3"><a href=""></a>m</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>   c1 c2 c3
-r1  1  5  9
-r2  2  6 10
-r3  3  7 11
-r4  4  8 12</code></pre>
+<pre><code>    Math Stat
+Ann   85   88
+Ben   90   92
+Cai   78   81</code></pre>
 </div>
 </div>
 <ul>
-<li>其他結構可用 <code>as.matrix</code> 轉換。</li>
-<li><strong>實作備註：</strong> 矩陣存成<em>一條向量</em>，不是「向量的向量」——下標只是存取慣例，不反映儲存方式。而且矩陣（不像多數類別）沒有明確的 <code>class</code> 屬性（屬性：本章稍後）。</li>
+<li><code>as.matrix()</code> 可以把其他物件（例如全是數值的資料框）轉成矩陣。</li>
+<li>矩陣在底層其實是一個向量，加上記錄列數與欄數的 <code>dim</code> 屬性；列和欄的位置只是存取這個向量的方式。</li>
 </ul>
 </section>
 <section id="陣列" class="slide level2">
 <h2>陣列</h2>
-<p><strong>陣列</strong>把向量延伸到<em>任意</em>維數：</p>
+<p><strong>陣列</strong>把矩陣推廣到任意多個維度。下面這個陣列有 2 列、3 欄、2 層：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="at">data=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">24</span>, <span class="at">dim=</span><span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">2</span>))</span>
-<span id="cb29-2"><a href=""></a>a</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">dim =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">2</span>))</span>
+<span id="cb40-2"><a href=""></a>a</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>, , 1
 
-     [,1] [,2] [,3] [,4]
-[1,]    1    4    7   10
-[2,]    2    5    8   11
-[3,]    3    6    9   12
+     [,1] [,2] [,3]
+[1,]    1    3    5
+[2,]    2    4    6
 
 , , 2
 
-     [,1] [,2] [,3] [,4]
-[1,]   13   16   19   22
-[2,]   14   17   20   23
-[3,]   15   18   21   24</code></pre>
+     [,1] [,2] [,3]
+[1,]    7    9   11
+[2,]    8   10   12</code></pre>
 </div>
 </div>
-<p>跟矩陣一樣，陣列底層存的是普通向量，也沒有明確的 class 屬性。</p>
+<p>和矩陣一樣，陣列也是帶有 <code>dim</code> 屬性的向量。</p>
 </section>
-<section id="因子類別值" class="slide level2">
-<h2>因子：類別值</h2>
-<p>類別資料當然可以放進字元向量——但重複存放長字串很浪費。<strong>因子（factor）</strong>是一個項目的有序集合，可取的值稱為<strong>水準（levels）</strong>：</p>
+<section id="因子類別資料" class="slide level2">
+<h2>因子：類別資料</h2>
+<p><strong>因子</strong>（factor）用來儲存類別資料，所有可能的類別稱為它的<strong>水準</strong>（level）：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a>eye.colors <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"brown"</span>, <span class="st">"blue"</span>, <span class="st">"blue"</span>, <span class="st">"green"</span>,</span>
-<span id="cb31-2"><a href=""></a>                       <span class="st">"brown"</span>, <span class="st">"brown"</span>, <span class="st">"brown"</span>))</span>
-<span id="cb31-3"><a href=""></a><span class="fu">levels</span>(eye.colors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a>sizes <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"M"</span>, <span class="st">"L"</span>, <span class="st">"S"</span>, <span class="st">"M"</span>, <span class="st">"M"</span>, <span class="st">"XL"</span>, <span class="st">"L"</span>))</span>
+<span id="cb42-2"><a href=""></a><span class="fu">levels</span>(sizes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "blue"  "brown" "green"</code></pre>
+<pre><code>[1] "L"  "M"  "S"  "XL"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a>eye.colors</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a>sizes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] brown blue  blue  green brown brown brown
-Levels: blue brown green</code></pre>
+<pre><code>[1] M  L  S  M  M  XL L 
+Levels: L M S XL</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">table</span>(sizes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>sizes
+ L  M  S XL 
+ 2  3  1  1 </code></pre>
 </div>
 </div>
-<p>注意列印格式：沒有引號、明確列出水準——一眼就看出<em>不是</em>字元向量。</p>
+<ul>
+<li>因子印出時沒有引號，還會列出水準，可見它不是字元向量。</li>
+<li>水準預設依字母排序：L、M、S、XL。對尺寸來說這個順序沒有意義，這就引出下一頁的主題。</li>
+</ul>
 </section>
 <section id="有序因子" class="slide level2">
 <h2>有序因子</h2>
-<p>有時水準的順序有意義。問卷請受訪者對「哈密瓜配蛋捲很好吃」表態：非常不同意……非常同意。若編碼成 1–5，等於<em>暗示</em>間距相等、平均數有意義——「不同意」加「同意」真的平均成「中立」嗎？<strong>有序因子</strong>保住排序、不背負算術的包袱：</p>
+<p>有些類別有自然的順序，例如衣服尺寸、教育程度，或從「非常不滿意」到「非常滿意」的問卷答案。把這類答案編成 1 到 5，等於暗示各類別之間的差距相等、平均數也有意義。<strong>有序因子</strong>（ordered factor）只記錄排序，不做這樣的假設：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>survey.results <span class="ot">&lt;-</span> <span class="fu">factor</span>(</span>
-<span id="cb35-2"><a href=""></a>  <span class="fu">c</span>(<span class="st">"Disagree"</span>, <span class="st">"Neutral"</span>, <span class="st">"Strongly Disagree"</span>,</span>
-<span id="cb35-3"><a href=""></a>    <span class="st">"Neutral"</span>, <span class="st">"Agree"</span>, <span class="st">"Strongly Agree"</span>,</span>
-<span id="cb35-4"><a href=""></a>    <span class="st">"Disagree"</span>, <span class="st">"Strongly Agree"</span>, <span class="st">"Neutral"</span>,</span>
-<span id="cb35-5"><a href=""></a>    <span class="st">"Strongly Disagree"</span>, <span class="st">"Neutral"</span>, <span class="st">"Agree"</span>),</span>
-<span id="cb35-6"><a href=""></a>  <span class="at">levels=</span><span class="fu">c</span>(<span class="st">"Strongly Disagree"</span>, <span class="st">"Disagree"</span>, <span class="st">"Neutral"</span>,</span>
-<span id="cb35-7"><a href=""></a>           <span class="st">"Agree"</span>, <span class="st">"Strongly Agree"</span>),</span>
-<span id="cb35-8"><a href=""></a>  <span class="at">ordered=</span><span class="cn">TRUE</span>)</span>
-<span id="cb35-9"><a href=""></a>survey.results</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href=""></a>sizes_ord <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"M"</span>, <span class="st">"L"</span>, <span class="st">"S"</span>, <span class="st">"M"</span>, <span class="st">"M"</span>, <span class="st">"XL"</span>, <span class="st">"L"</span>),</span>
+<span id="cb48-2"><a href=""></a>                    <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"S"</span>, <span class="st">"M"</span>, <span class="st">"L"</span>, <span class="st">"XL"</span>), <span class="at">ordered =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb48-3"><a href=""></a>sizes_ord</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code> [1] Disagree          Neutral           Strongly Disagree Neutral          
- [5] Agree             Strongly Agree    Disagree          Strongly Agree   
- [9] Neutral           Strongly Disagree Neutral           Agree            
-5 Levels: Strongly Disagree &lt; Disagree &lt; Neutral &lt; ... &lt; Strongly Agree</code></pre>
+<pre><code>[1] M  L  S  M  M  XL L 
+Levels: S &lt; M &lt; L &lt; XL</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href=""></a>sizes_ord <span class="sc">&gt;</span> <span class="st">"M"</span>      <span class="co"># 現在比較大小有意義了</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE  TRUE FALSE FALSE FALSE  TRUE  TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href=""></a><span class="fu">max</span>(sizes_ord)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] XL
+Levels: S &lt; M &lt; L &lt; XL</code></pre>
 </div>
 </div>
 </section>
-<section id="因子的內部構造" class="slide level2">
-<h2>因子的內部構造</h2>
-<p>因子內部是<strong>整數向量</strong>加一個把整數對應到標籤的 <code>levels</code> 屬性（整數小而定長——省空間）。剝掉 class，實作就現形：</p>
+<section id="因子的內部結構" class="slide level2">
+<h2>因子的內部結構</h2>
+<p>因子內部是一個<strong>整數向量</strong>，再加上一個把每個整數對應到標籤的 <code>levels</code> 屬性。拿掉類別就能看到這些代碼：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a>eye.colors</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href=""></a>codes <span class="ot">&lt;-</span> <span class="fu">unclass</span>(sizes)</span>
+<span id="cb54-2"><a href=""></a>codes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] brown blue  blue  green brown brown brown
-Levels: blue brown green</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href=""></a><span class="fu">class</span>(eye.colors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "factor"</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href=""></a>eye.colors.integer.vector <span class="ot">&lt;-</span> <span class="fu">unclass</span>(eye.colors)</span>
-<span id="cb41-2"><a href=""></a>eye.colors.integer.vector</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 2 1 1 3 2 2 2
+<pre><code>[1] 2 1 3 2 2 4 1
 attr(,"levels")
-[1] "blue"  "brown" "green"</code></pre>
+[1] "L"  "M"  "S"  "XL"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href=""></a><span class="fu">class</span>(eye.colors.integer.vector)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href=""></a><span class="fu">class</span>(codes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "integer"</code></pre>
 </div>
 </div>
-<p>把 class 屬性裝回去，它又是因子了：</p>
+<p>把類別加回去，這些代碼又變回因子：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href=""></a><span class="fu">class</span>(eye.colors.integer.vector) <span class="ot">&lt;-</span> <span class="st">"factor"</span></span>
-<span id="cb45-2"><a href=""></a>eye.colors.integer.vector</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href=""></a><span class="fu">class</span>(codes) <span class="ot">&lt;-</span> <span class="st">"factor"</span></span>
+<span id="cb58-2"><a href=""></a>codes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] brown blue  blue  green brown brown brown
-Levels: blue brown green</code></pre>
+<pre><code>[1] M  L  S  M  M  XL L 
+Levels: L M S XL</code></pre>
 </div>
 </div>
+<p>存小整數而不是重複的文字可以節省記憶體，這在過去比較重要；現在主要的好處是允許的類別清楚列出。</p>
 </section>
-<section id="資料框" class="slide level2">
+<section id="資料框" class="slide level2 tight">
 <h2>資料框</h2>
-<p><strong>資料框</strong>代表一張表：科學實驗的多項測量觀測，或資料庫裡多列多欄的表格。每欄（「變數」）型別可以不同，但長度必須一致：</p>
+<p><strong>資料框</strong>是一張表。每一欄是一個變數，各欄可以有自己的型別，但所有欄的<strong>長度必須相同</strong>：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href=""></a><span class="fu">data.frame</span>(<span class="at">a=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>), <span class="at">b=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">data.frame</span>(<span class="at">a =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">b =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `data.frame()`:
-! 引數值意味着不同的列數: 5, 4</code></pre>
+<pre><code>Error in data.frame(a = 1:3, b = 1:2): arguments imply differing number of rows: 3, 2</code></pre>
 </div>
 </div>
-<p>書中範例——哪些城市的使用者最常搜尋「bacon」（Google Insights，2004–2009）：</p>
+<p>一個用虛構數字做的小例子，五家書店的月銷售額：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href=""></a>top.bacon.searching.cities <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb49-2"><a href=""></a>  <span class="at">city =</span> <span class="fu">c</span>(<span class="st">"Seattle"</span>, <span class="st">"Washington"</span>, <span class="st">"Chicago"</span>, <span class="st">"New York"</span>, <span class="st">"Portland"</span>,</span>
-<span id="cb49-3"><a href=""></a>           <span class="st">"St Louis"</span>, <span class="st">"Denver"</span>, <span class="st">"Boston"</span>, <span class="st">"Minneapolis"</span>, <span class="st">"Austin"</span>,</span>
-<span id="cb49-4"><a href=""></a>           <span class="st">"Philadelphia"</span>, <span class="st">"San Francisco"</span>, <span class="st">"Atlanta"</span>, <span class="st">"Los Angeles"</span>,</span>
-<span id="cb49-5"><a href=""></a>           <span class="st">"Richardson"</span>),</span>
-<span id="cb49-6"><a href=""></a>  <span class="at">rank =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">96</span>, <span class="dv">94</span>, <span class="dv">93</span>, <span class="dv">93</span>, <span class="dv">92</span>, <span class="dv">90</span>, <span class="dv">90</span>, <span class="dv">89</span>, <span class="dv">87</span>, <span class="dv">85</span>, <span class="dv">84</span>, <span class="dv">82</span>, <span class="dv">80</span>, <span class="dv">80</span>)</span>
-<span id="cb49-7"><a href=""></a>)</span>
-<span id="cb49-8"><a href=""></a><span class="fu">head</span>(top.bacon.searching.cities, <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a>stores <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb62-2"><a href=""></a>  <span class="at">store =</span> <span class="fu">c</span>(<span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"C"</span>, <span class="st">"D"</span>, <span class="st">"E"</span>),</span>
+<span id="cb62-3"><a href=""></a>  <span class="at">city  =</span> <span class="fu">c</span>(<span class="st">"Taipei"</span>, <span class="st">"Taipei"</span>, <span class="st">"Taichung"</span>, <span class="st">"Tainan"</span>, <span class="st">"Kaohsiung"</span>),</span>
+<span id="cb62-4"><a href=""></a>  <span class="at">sales =</span> <span class="fu">c</span>(<span class="dv">410</span>, <span class="dv">385</span>, <span class="dv">290</span>, <span class="dv">240</span>, <span class="dv">315</span>)    <span class="co"># 單位：千元</span></span>
+<span id="cb62-5"><a href=""></a>)</span>
+<span id="cb62-6"><a href=""></a>stores</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>        city rank
-1    Seattle  100
-2 Washington   96
-3    Chicago   94
-4   New York   93
-5   Portland   93
-6   St Louis   92
-7     Denver   90
-8     Boston   90</code></pre>
+<pre><code>  store      city sales
+1     A    Taipei   410
+2     B    Taipei   385
+3     C  Taichung   290
+4     D    Tainan   240
+5     E Kaohsiung   315</code></pre>
 </div>
 </div>
 </section>
 <section id="資料框就是串列" class="slide level2">
 <h2>資料框就是串列</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href=""></a><span class="fu">typeof</span>(top.bacon.searching.cities)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href=""></a><span class="fu">typeof</span>(stores)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "list"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href=""></a><span class="fu">class</span>(top.bacon.searching.cities)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href=""></a><span class="fu">class</span>(stores)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "data.frame"</code></pre>
 </div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href=""></a><span class="fu">length</span>(stores)     <span class="co"># 欄數</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 3</code></pre>
 </div>
-<p>資料框的實作是<strong>class 為 <code>data.frame</code> 的串列</strong>——串列的方法原封不動可用：<code>top.bacon.searching.cities$rank</code> 就取出 rank 欄。</p>
+</div>
+<p>資料框是以<strong>欄位組成的串列</strong>儲存，類別是 <code>data.frame</code>。所以串列的工具也能用在資料框上：<code>stores$sales</code> 取出一欄，<code>length()</code> 計算欄數。</p>
 </section>
 <section id="公式" class="slide level2">
 <h2>公式</h2>
-<p>要表達變數間的關係——畫圖或建模都用得上——R 提供 <strong>formula</strong> 類別：</p>
+<p><strong>公式</strong>（formula）描述變數之間的關係，用於模型或圖表：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href=""></a>sample.formula <span class="ot">&lt;-</span> <span class="fu">as.formula</span>(y <span class="sc">~</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> x3)</span>
-<span id="cb55-2"><a href=""></a><span class="fu">class</span>(sample.formula)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href=""></a>f <span class="ot">&lt;-</span> y <span class="sc">~</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> x3</span>
+<span id="cb70-2"><a href=""></a><span class="fu">class</span>(f)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "formula"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href=""></a><span class="fu">typeof</span>(sample.formula)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href=""></a><span class="fu">typeof</span>(f)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "language"</code></pre>
 </div>
 </div>
-<p>讀作「y 是 x1、x2、x3 的函數」。第三章 lattice 的例子 <code>Amount ~ Year | Food</code> 讀作「Amount 是 Year 的函數，依 Food 分組」。</p>
+<p>讀作「用 x1、x2 和 x3 來建模 y」。第三章的 lattice 公式 <code>mpg ~ wt | cyl_f</code> 讀作「在 cyl_f 的條件下，畫 mpg 對 wt 的圖」。</p>
 </section>
-<section id="公式詞彙表" class="slide level2">
-<h2>公式詞彙表</h2>
+<section id="公式的符號" class="slide level2">
+<h2>公式的符號</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>符號</th>
+<th>意義</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>~</code></td>
+<td>分隔反應變數（左）與預測變數（右）</td>
+<td><code>sales ~ price</code></td>
+</tr>
+<tr class="even">
+<td><code>+</code></td>
+<td>加入一個預測變數</td>
+<td><code>sales ~ price + ads</code></td>
+</tr>
+<tr class="odd">
+<td><code>+ 0</code> 或 <code>- 1</code></td>
+<td>不要截距</td>
+<td><code>sales ~ price + 0</code></td>
+</tr>
+<tr class="even">
+<td><code>:</code></td>
+<td>只有交互作用</td>
+<td><code>sales ~ price:region</code></td>
+</tr>
+<tr class="odd">
+<td><code>*</code></td>
+<td>主效果加上交互作用</td>
+<td><code>price * region</code> 等於 <code>price + region + price:region</code></td>
+</tr>
+<tr class="even">
+<td><code>^</code></td>
+<td>到某個階數為止的所有交互作用</td>
+<td><code>(a + b + c)^2</code> 會加入每一對 <code>a:b</code>、<code>a:c</code>、<code>b:c</code></td>
+</tr>
+<tr class="odd">
+<td><code>I()</code></td>
+<td>照字面做算術</td>
+<td><code>I(price^2)</code> 就是價格的平方</td>
+</tr>
+<tr class="even">
+<td><code>f(x)</code></td>
+<td>轉換後的變數</td>
+<td><code>log(sales) ~ log(price)</code></td>
+</tr>
+<tr class="odd">
+<td><code>|</code></td>
+<td>條件（lattice 圖形，第十四章）</td>
+<td><code>y ~ x | group</code></td>
+</tr>
+</tbody>
+</table>
+<p>在公式裡，<code>+</code>、<code>*</code>、<code>^</code> 描述的是模型的項，而不是算術；要做算術請用 <code>I()</code> 包起來。第十四章和第二十章會再用到公式。</p>
+</section>
+<section id="時間序列" class="slide level2 tight">
+<h2>時間序列</h2>
+<p>在固定時間間隔記錄的資料（每月銷售額、每季 GDP）以 <code>ts</code> 類別儲存，時間序列模型（<code>ar()</code>、<code>arima()</code>）和繪圖函式都認得它。</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href=""></a><span class="fu">ts</span>(<span class="at">data =</span> <span class="cn">NA</span>, <span class="at">start =</span> <span class="dv">1</span>, <span class="at">end =</span> <span class="fu">numeric</span>(), <span class="at">frequency =</span> <span class="dv">1</span>,</span>
+<span id="cb74-2"><a href=""></a>   <span class="at">deltat =</span> <span class="dv">1</span>, <span class="at">ts.eps =</span> <span class="fu">getOption</span>(<span class="st">"ts.eps"</span>), <span class="at">class =</span> , <span class="at">names =</span> )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -734,198 +816,150 @@ Levels: blue brown green</code></pre>
 </colgroup>
 <thead>
 <tr class="header">
-<th>項目</th>
+<th>引數</th>
 <th>意義</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>變數名</td>
-<td>變數本身</td>
-</tr>
-<tr class="even">
-<td><code>~</code></td>
-<td>分隔反應變數（左）與解釋變數（右）</td>
-</tr>
-<tr class="odd">
-<td><code>+</code></td>
-<td>變數間的線性關係</td>
-</tr>
-<tr class="even">
-<td><code>0</code></td>
-<td>加進公式表示不含截距項，如 <code>y~u+w+v+0</code></td>
-</tr>
-<tr class="odd">
-<td><code>|</code></td>
-<td>條件（分組）變數（lattice 公式，第十四章）</td>
-</tr>
-<tr class="even">
-<td><code>I()</code></td>
-<td>括號內按<em>算術</em>意義解讀：<code>a+b</code> 是兩個變數；<code>I(a+b)</code> 是兩者之和</td>
-</tr>
-<tr class="odd">
-<td><code>*</code></td>
-<td>交互作用：<code>y~(u+v)*w</code> ≡ <code>y~u+v+w+u:w+v:w</code></td>
-</tr>
-<tr class="even">
-<td><code>^</code></td>
-<td>交叉到指定次數：<code>y~(u+w)^2</code> ≡ <code>y~(u+w)*(u+w)</code></td>
-</tr>
-<tr class="odd">
-<td><code>f(x)</code></td>
-<td>變數的函數作為一項，如 <code>y~log(u)+sin(v)+w</code></td>
-</tr>
-</tbody>
-</table>
-<p>有些函式還有自己的詞彙（如 <code>gam</code> 公式裡的平滑樣條 <code>s()</code>）。公式在第十四、二十章再登場。</p>
-</section>
-<section id="時間序列" class="slide level2">
-<h2>時間序列</h2>
-<p>許多問題關注變數<strong>隨時間</strong>的變化；<code>ts</code> 類別就是為此而生，供迴歸函式（<code>ar</code>、<code>arima</code>）與專屬繪圖方法使用。</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href=""></a><span class="fu">ts</span>(<span class="at">data =</span> <span class="cn">NA</span>, <span class="at">start =</span> <span class="dv">1</span>, <span class="at">end =</span> <span class="fu">numeric</span>(<span class="dv">0</span>), <span class="at">frequency =</span> <span class="dv">1</span>,</span>
-<span id="cb59-2"><a href=""></a>   <span class="at">deltat =</span> <span class="dv">1</span>, <span class="at">ts.eps =</span> <span class="fu">getOption</span>(<span class="st">"ts.eps"</span>), <span class="at">class =</span> , <span class="at">names =</span> )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>引數</th>
-<th>說明</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
 <td><code>data</code></td>
-<td>觀測值（向量或矩陣）</td>
+<td>資料值（向量；多條序列時用矩陣）</td>
 </tr>
 <tr class="even">
-<td><code>start</code>／<code>end</code></td>
-<td>首／末筆觀測的時間：一個數，或（時間單位，位移）</td>
+<td><code>start</code>、<code>end</code></td>
+<td>第一個和最後一個值的時間，可以是一個數字或 <code>c(年, 期)</code></td>
 </tr>
 <tr class="odd">
 <td><code>frequency</code></td>
-<td>每單位時間的觀測數</td>
+<td>每個時間單位有幾個值：月資料是 12，季資料是 4</td>
 </tr>
 <tr class="even">
 <td><code>deltat</code></td>
-<td>觀測間隔佔抽樣週期的比例（<code>frequency = 1/deltat</code>）</td>
+<td>兩個值之間的時間，等於 <code>1/frequency</code></td>
 </tr>
 <tr class="odd">
 <td><code>ts.eps</code></td>
-<td>頻率比較的容差</td>
+<td>比較頻率時容許的誤差</td>
 </tr>
 <tr class="even">
-<td><code>class</code></td>
-<td>單一序列為 <code>"ts"</code>；多序列為 <code>c("mts","ts")</code></td>
-</tr>
-<tr class="odd">
-<td><code>names</code></td>
-<td>多序列物件中各序列的名稱</td>
+<td><code>class</code>、<code>names</code></td>
+<td>結果的類別，以及多序列物件中各序列的名稱</td>
 </tr>
 </tbody>
 </table>
-<p>從 2008 年第二季起的八個季度——print 方法認得季與月：</p>
+<p>從 2024 年第三季開始的季資料，列印時會自動標上各季：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">ts</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">8</span>, <span class="at">start=</span><span class="fu">c</span>(<span class="dv">2008</span>, <span class="dv">2</span>), <span class="at">frequency=</span><span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a href=""></a><span class="fu">ts</span>(<span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">15</span>, <span class="dv">14</span>, <span class="dv">18</span>, <span class="dv">21</span>, <span class="dv">19</span>, <span class="dv">17</span>, <span class="dv">23</span>), <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">2024</span>, <span class="dv">3</span>), <span class="at">frequency =</span> <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     Qtr1 Qtr2 Qtr3 Qtr4
-2008         1    2    3
-2009    4    5    6    7
-2010    8               </code></pre>
+2024             12   15
+2025   14   18   21   19
+2026   17   23          </code></pre>
 </div>
 </div>
 </section>
-<section id="真實的時間序列火雞價格" class="slide level2 tight">
-<h2>真實的時間序列：火雞價格</h2>
-<p>美國農業部追蹤肉品零售價（涵蓋約 20% 市場的超市，按月與地區平均）。書中把火雞月價格包成 <code>turkey.price.ts</code>：</p>
+<section id="真實的時間序列航空旅客" class="slide level2 tight">
+<h2>真實的時間序列：航空旅客</h2>
+<p>R 內建的 <code>AirPassengers</code> 是 1949 到 1960 年每月的國際航空旅客人數（單位：千人）：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb62-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/turkey.price.ts.rda"</span>,</span>
-<span id="cb62-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb62-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb62-5"><a href=""></a>turkey.price.ts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a href=""></a><span class="fu">class</span>(AirPassengers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>      Jan  Feb  Mar  Apr  May  Jun  Jul  Aug  Sep  Oct  Nov  Dec
-2001 1.58 1.75 1.63 1.45 1.56 2.07 1.81 1.74 1.54 1.45 0.57 1.15
-2002 1.50 1.66 1.34 1.67 1.81 1.60 1.70 1.87 1.47 1.59 0.74 0.82
-2003 1.43 1.77 1.47 1.38 1.66 1.66 1.61 1.74 1.62 1.39 0.70 1.07
-2004 1.48 1.48 1.50 1.27 1.56 1.61 1.55 1.69 1.49 1.32 0.53 1.03
-2005 1.62 1.63 1.40 1.73 1.73 1.80 1.92 1.77 1.71 1.53 0.67 1.09
-2006 1.71 1.90 1.68 1.46 1.86 1.85 1.88 1.86 1.62 1.45 0.67 1.18
-2007 1.68 1.74 1.70 1.49 1.81 1.96 1.97 1.91 1.89 1.65 0.70 1.17
-2008 1.76 1.78 1.53 1.90                                        </code></pre>
+<pre><code>[1] "ts"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href=""></a><span class="fu">window</span>(AirPassengers, <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1960</span>, <span class="dv">1</span>))   <span class="co"># 只看最後一年</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec
+1960 417 391 419 461 472 535 622 606 508 461 390 432</code></pre>
 </div>
 </div>
-<p>工具函式直接讀出結構：</p>
+<p>輔助函式可以描述它的時間結構：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href=""></a><span class="fu">start</span>(turkey.price.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb81"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a href=""></a><span class="fu">start</span>(AirPassengers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 2001    1</code></pre>
+<pre><code>[1] 1949    1</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href=""></a><span class="fu">end</span>(turkey.price.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href=""></a><span class="fu">end</span>(AirPassengers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 2008    4</code></pre>
+<pre><code>[1] 1960   12</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href=""></a><span class="fu">frequency</span>(turkey.price.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb85"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a href=""></a><span class="fu">frequency</span>(AirPassengers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 12</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href=""></a><span class="fu">deltat</span>(turkey.price.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb87"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb87-1"><a href=""></a><span class="fu">deltat</span>(AirPassengers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.08333333</code></pre>
 </div>
 </div>
 </section>
-<section id="shingle" class="slide level2">
-<h2>Shingle</h2>
-<p><strong>Shingle</strong> 是因子向<em>連續</em>變數的推廣：一個數值向量加一組區間，而且區間允許<strong>重疊</strong>（像屋頂的瓦片相互交疊，故得名）。它讓連續變數能輕鬆充當條件或分組變數，在 <code>lattice</code> 套件中大量使用（第十四章）。</p>
+<section id="瓦片shingle" class="slide level2">
+<h2>瓦片（shingle）</h2>
+<p><strong>瓦片</strong>（shingle）把數值變數分成幾個區間，就像因子定義類別一樣；不同的是，這些區間可以像屋頂的瓦片一樣<strong>重疊</strong>。<strong>lattice</strong> 套件（第十四章）用瓦片讓圖形以連續變數作為條件：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb89"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb89-1"><a href=""></a><span class="fu">library</span>(lattice)</span>
+<span id="cb89-2"><a href=""></a>wt_groups <span class="ot">&lt;-</span> <span class="fu">equal.count</span>(mtcars<span class="sc">$</span>wt, <span class="at">number =</span> <span class="dv">3</span>, <span class="at">overlap =</span> <span class="fl">0.1</span>)</span>
+<span id="cb89-3"><a href=""></a><span class="fu">levels</span>(wt_groups)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       [,1]   [,2]
+[1,] 1.5105 2.7825
+[2,] 2.7775 3.5225
+[3,] 3.5175 5.4265</code></pre>
+</div>
+</div>
+<p><code>equal.count()</code> 會選出三個區間，每個區間裡的車款數量大致相同，區間之間稍有重疊。</p>
 </section>
 <section id="日期與時間" class="slide level2">
 <h2>日期與時間</h2>
-<p>三個類別表示時間點：</p>
+<p>有三種類別表示時間點：</p>
 <ul>
-<li><strong><code>Date</code></strong>——只有日期、沒有時間；</li>
-<li><strong><code>POSIXct</code></strong>——以 1970-01-01 00:00 起算的秒數儲存日期時間；</li>
-<li><strong><code>POSIXlt</code></strong>——把日期時間拆成多個向量：<code>sec</code>（0–61，能表示閏秒！）、<code>min</code>、<code>hour</code>、<code>mday</code>、<code>mon</code>（0–11）、<code>year</code>（1900 起算）、<code>wday</code>、<code>yday</code>、<code>isdst</code>。</li>
+<li><strong><code>Date</code></strong>：只有日期，沒有一天中的時刻；</li>
+<li><strong><code>POSIXct</code></strong>：日期與時間，以從 1970-01-01 00:00 UTC 起算的秒數儲存；</li>
+<li><strong><code>POSIXlt</code></strong>：日期與時間，分成各個部分儲存：<code>sec</code>、<code>min</code>、<code>hour</code>、<code>mday</code>（當月第幾天）、<code>mon</code>（0–11）、<code>year</code>（自 1900 年起算的年數）、<code>wday</code>、<code>yday</code> 和 <code>isdst</code>。</li>
 </ul>
-<p>請把日期存成日期物件，別存字串或數字——這些類別支援加減運算，許多繪圖函式也要求日期物件：</p>
+<p>日期請存成日期物件，不要存成文字或單純的數字。日期物件可以做運算，繪圖函式也會把它們正確地放在座標軸上：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href=""></a>date.I.started.writing <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="st">"2/13/2009"</span>, <span class="st">"%m/%d/%Y"</span>)</span>
-<span id="cb72-2"><a href=""></a>date.I.started.writing</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb91"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb91-1"><a href=""></a>start_date <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="st">"09/15/2026"</span>, <span class="at">format =</span> <span class="st">"%m/%d/%Y"</span>)</span>
+<span id="cb91-2"><a href=""></a>start_date</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "2009-02-13"</code></pre>
+<pre><code>[1] "2026-09-15"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href=""></a>today <span class="ot">&lt;-</span> <span class="fu">Sys.Date</span>()</span>
-<span id="cb74-2"><a href=""></a>today <span class="sc">-</span> date.I.started.writing</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb93"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb93-1"><a href=""></a><span class="fu">as.Date</span>(<span class="st">"2027-01-12"</span>) <span class="sc">-</span> start_date      <span class="co"># 學期長度</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Time difference of 6380 days</code></pre>
+<pre><code>Time difference of 119 days</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb95"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb95-1"><a href=""></a><span class="fu">format</span>(start_date, <span class="st">"%A"</span>)                <span class="co"># 星期幾</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Tuesday"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb97"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a href=""></a><span class="fu">seq</span>(start_date, <span class="at">by =</span> <span class="st">"week"</span>, <span class="at">length.out =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "2026-09-15" "2026-09-22" "2026-09-29"</code></pre>
 </div>
 </div>
 </section>
-<section id="連線connections" class="slide level2">
-<h2>連線（Connections）</h2>
-<p><strong>連線</strong>負責在 R 與外界之間搬資料——類似 C 的 file pointer、Perl 的 filehandle。對象包括：檔案、URL、zip/gzip/bzip 壓縮檔、管線、網路 socket、FIFO，甚至系統剪貼簿。</p>
-<p>生命週期：建立 → 開啟 → 使用 → 關閉。明確地載入一個（gzip 壓縮的）資料檔：</p>
+<section id="連線" class="slide level2">
+<h2>連線</h2>
+<p><strong>連線</strong>（connection）是 R 通往外部的管道：檔案、網址（URL）、壓縮檔、連到其他程式的管道，或網路 socket。連線要經過建立、開啟、使用，最後關閉。下面讀取一個壓縮文字檔的前幾行：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href=""></a>consumption.connection <span class="ot">&lt;-</span> <span class="fu">gzfile</span>(<span class="at">description=</span><span class="st">"consumption.RData"</span>, <span class="at">open=</span><span class="st">"r"</span>)</span>
-<span id="cb76-2"><a href=""></a><span class="fu">load</span>(consumption.connection)</span>
-<span id="cb76-3"><a href=""></a><span class="fu">close</span>(consumption.connection)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb99"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a href=""></a>con <span class="ot">&lt;-</span> <span class="fu">gzfile</span>(<span class="st">"sales.csv.gz"</span>, <span class="at">open =</span> <span class="st">"r"</span>)</span>
+<span id="cb99-2"><a href=""></a>first_lines <span class="ot">&lt;-</span> <span class="fu">readLines</span>(con, <span class="at">n =</span> <span class="dv">3</span>)</span>
+<span id="cb99-3"><a href=""></a><span class="fu">close</span>(con)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>平常你可以全部省略：<code>save</code>、<code>load</code>、<code>read.table</code> 拿到檔名或 URL 時會<strong>隱含</strong>開啟連線。連線的價值在非標準來源上才顯現。見 <code>?connection</code>。</p>
+<p>通常你看不到連線：只要給檔名或網址，<code>read.csv()</code>、<code>load()</code>、<code>save()</code> 等函式就會自動幫你開啟和關閉連線。遇到特殊的來源，或要分段讀取很大的檔案時，才需要明確使用連線。見 <code>?connections</code>。</p>
 </section></section>
 <section>
 <section id="屬性" class="title-slide slide level1 center">
 <h1>屬性</h1>
 
 </section>
-<section id="掛在物件上的性質" class="slide level2">
-<h2>掛在物件上的性質</h2>
-<p>物件可帶具名性質——<strong>屬性（attributes）</strong>——說明物件代表什麼、R 該如何解讀。很多時候，兩個相似物件的差異<em>只在</em>屬性。（為什麼用屬性而非串列或 S4？歷史因素：屬性比 R 的現代物件系統更早出現。）</p>
+<section id="附加在物件上的性質" class="slide level2">
+<h2>附加在物件上的性質</h2>
+<p><strong>屬性</strong>（attribute）是和物件一起儲存的具名附加資訊，告訴 R（和你）該如何解讀這個物件。兩個值相同的物件，可能因為屬性不同而表現得完全不一樣。常見的屬性：</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>屬性</th>
-<th>說明</th>
+<th>存放的內容</th>
 </tr>
 </thead>
 <tbody>
@@ -934,121 +968,117 @@ Levels: blue brown green</code></pre>
 <td>物件的類別</td>
 </tr>
 <tr class="even">
-<td><code>comment</code></td>
-<td>註解，通常描述物件意義</td>
+<td><code>names</code></td>
+<td>元素的名稱（資料框則是欄位名稱）</td>
 </tr>
 <tr class="odd">
 <td><code>dim</code></td>
-<td>維度</td>
+<td>矩陣或陣列的維度</td>
 </tr>
 <tr class="even">
 <td><code>dimnames</code></td>
-<td>各維度上的名稱</td>
+<td>列名與欄名（各維度的名稱）</td>
 </tr>
 <tr class="odd">
-<td><code>names</code></td>
-<td>元素名稱（資料框的欄名等）</td>
-</tr>
-<tr class="even">
 <td><code>row.names</code></td>
-<td>列名（與 <code>dimnames</code> 相關）</td>
-</tr>
-<tr class="odd">
-<td><code>tsp</code></td>
-<td>起始時間（時間序列用）</td>
+<td>資料框的列名</td>
 </tr>
 <tr class="even">
 <td><code>levels</code></td>
-<td>因子的水準</td>
+<td>因子的類別</td>
+</tr>
+<tr class="odd">
+<td><code>tsp</code></td>
+<td>時間序列的起點、終點與頻率</td>
+</tr>
+<tr class="even">
+<td><code>comment</code></td>
+<td>一段文字註記</td>
 </tr>
 </tbody>
 </table>
-<p>物件 <code>x</code> 的屬性 <code>a</code>：用 <code>a(x)</code> 查詢、<code>a(x) &lt;- value</code> 設定。（修改只影響目前環境。）</p>
+<p>大部分屬性都有同名的存取函式：<code>dim(x)</code> 讀取屬性，<code>dim(x) &lt;- value</code> 設定屬性。</p>
 </section>
-<section id="檢視屬性" class="slide level2">
-<h2>檢視屬性</h2>
-<p><code>attributes</code> 一次看全部；各別屬性有對應的存取函式：</p>
+<section id="查看屬性" class="slide level2">
+<h2>查看屬性</h2>
+<p><code>attributes()</code> 一次列出所有屬性，存取函式則一次看一個。以前面的成績矩陣 <code>m</code> 為例：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a href=""></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="at">data=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">nrow=</span><span class="dv">4</span>, <span class="at">ncol=</span><span class="dv">3</span>,</span>
-<span id="cb77-2"><a href=""></a>            <span class="at">dimnames=</span><span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"r1"</span>, <span class="st">"r2"</span>, <span class="st">"r3"</span>, <span class="st">"r4"</span>),</span>
-<span id="cb77-3"><a href=""></a>                          <span class="fu">c</span>(<span class="st">"c1"</span>, <span class="st">"c2"</span>, <span class="st">"c3"</span>)))</span>
-<span id="cb77-4"><a href=""></a><span class="fu">attributes</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb100"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb100-1"><a href=""></a><span class="fu">attributes</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>$dim
-[1] 4 3
+[1] 3 2
 
 $dimnames
 $dimnames[[1]]
-[1] "r1" "r2" "r3" "r4"
+[1] "Ann" "Ben" "Cai"
 
 $dimnames[[2]]
-[1] "c1" "c2" "c3"</code></pre>
+[1] "Math" "Stat"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href=""></a><span class="fu">dim</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb102"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb102-1"><a href=""></a><span class="fu">dim</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 4 3</code></pre>
+<pre><code>[1] 3 2</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb81"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a href=""></a><span class="fu">colnames</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb104"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb104-1"><a href=""></a><span class="fu">rownames</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "c1" "c2" "c3"</code></pre>
+<pre><code>[1] "Ann" "Ben" "Cai"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href=""></a><span class="fu">rownames</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb106"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb106-1"><a href=""></a><span class="fu">colnames</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "r1" "r2" "r3" "r4"</code></pre>
+<pre><code>[1] "Math" "Stat"</code></pre>
 </div>
 </div>
 </section>
-<section id="屬性定義了物件" class="slide level2">
-<h2>屬性定義了物件</h2>
-<p>改變屬性，就改變類別——拿掉 <code>dim</code>，矩陣塌縮成向量：</p>
+<section id="屬性決定物件" class="slide level2">
+<h2>屬性決定物件</h2>
+<p>改變屬性，物件就跟著改變。拿掉 <code>dim</code>，矩陣就變回一般向量：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb85"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a href=""></a><span class="fu">dim</span>(m) <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
-<span id="cb85-2"><a href=""></a>m</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb108"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb108-1"><a href=""></a><span class="fu">dim</span>(m) <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb108-2"><a href=""></a>m</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code> [1]  1  2  3  4  5  6  7  8  9 10 11 12</code></pre>
+<pre><code>[1] 85 90 78 88 92 81</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb87"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb87-1"><a href=""></a><span class="fu">class</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb110"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb110-1"><a href=""></a><span class="fu">class</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "integer"</code></pre>
+<pre><code>[1] "numeric"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb89"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb89-1"><a href=""></a><span class="fu">typeof</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb112"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb112-1"><a href=""></a><span class="fu">typeof</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "integer"</code></pre>
+<pre><code>[1] "double"</code></pre>
 </div>
 </div>
+<p>六個數字本身沒有變，消失的只是排列方式的資訊（名稱也跟著不見了）。</p>
 </section>
 <section id="資料相同屬性不同" class="slide level2">
-<h2>資料相同、屬性不同</h2>
-<p>內容一模一樣的陣列與向量：</p>
+<h2>資料相同，屬性不同</h2>
+<p>一個陣列和一個向量，存的是相同的值：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb91"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb91-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">dim=</span><span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>))</span>
-<span id="cb91-2"><a href=""></a>b <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">12</span></span>
-<span id="cb91-3"><a href=""></a>a[<span class="dv">2</span>, <span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb114"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb114-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">dim =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb114-2"><a href=""></a>b <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span></span>
+<span id="cb114-3"><a href=""></a>a[<span class="dv">2</span>, <span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5</code></pre>
+<pre><code>[1] 4</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb93"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb93-1"><a href=""></a>b[<span class="dv">2</span>, <span class="dv">2</span>]      <span class="co"># 錯誤：b 沒有維度</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb116"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb116-1"><a href=""></a>b[<span class="dv">2</span>, <span class="dv">2</span>]      <span class="co"># 錯誤：b 沒有維度</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `b[2, 2]`:
-! 維度數目不正確</code></pre>
+<pre><code>Error in b[2, 2]: incorrect number of dimensions</code></pre>
 </div>
 </div>
-<p>它們「一樣」嗎？<code>==</code> 逐格比較（並以 <code>a</code> 的形狀回答）：</p>
+<p>它們相等嗎？<code>==</code> 會逐一比較值，並以 <code>a</code> 的形狀傳回結果：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb95"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb95-1"><a href=""></a>a <span class="sc">==</span> b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb118"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb118-1"><a href=""></a>a <span class="sc">==</span> b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>     [,1] [,2] [,3] [,4]
-[1,] TRUE TRUE TRUE TRUE
-[2,] TRUE TRUE TRUE TRUE
-[3,] TRUE TRUE TRUE TRUE</code></pre>
+<pre><code>     [,1] [,2] [,3]
+[1,] TRUE TRUE TRUE
+[2,] TRUE TRUE TRUE</code></pre>
 </div>
 </div>
 </section>
 <section id="all.equal-與-identical" class="slide level2">
 <h2>all.equal 與 identical</h2>
-<p><code>all.equal</code> 同時比資料<em>與</em>屬性，並解釋差異何在；<code>identical</code> 只回答嚴格的是或否：</p>
+<p><code>all.equal()</code> 比較值<strong>和</strong>屬性，並說明有哪些差異；<code>identical()</code> 只回答 <code>TRUE</code> 或 <code>FALSE</code>：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb97"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a href=""></a><span class="fu">all.equal</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb120"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb120-1"><a href=""></a><span class="fu">all.equal</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "Attributes: &lt; Modes: list, NULL &gt;"                   
 [2] "Attributes: &lt; Lengths: 1, 0 &gt;"                       
@@ -1056,76 +1086,76 @@ $dimnames[[2]]
 [4] "Attributes: &lt; current is not list-like &gt;"            
 [5] "target is matrix, current is numeric"                </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb99"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a href=""></a><span class="fu">identical</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb122"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb122-1"><a href=""></a><span class="fu">identical</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] FALSE</code></pre>
 </div>
 </div>
-<p>把缺的屬性補給 <code>b</code>，差異就煙消雲散：</p>
+<p>替 <code>b</code> 補上缺少的 <code>dim</code> 屬性，兩者就完全相同了：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb101"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb101-1"><a href=""></a><span class="fu">dim</span>(b) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>)</span>
-<span id="cb101-2"><a href=""></a>b[<span class="dv">2</span>, <span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb124"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb124-1"><a href=""></a><span class="fu">dim</span>(b) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>)</span>
+<span id="cb124-2"><a href=""></a>b[<span class="dv">2</span>, <span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5</code></pre>
+<pre><code>[1] 4</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb103"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb103-1"><a href=""></a><span class="fu">all.equal</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb126"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb126-1"><a href=""></a><span class="fu">all.equal</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] TRUE</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb105"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb105-1"><a href=""></a><span class="fu">identical</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb128"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb128-1"><a href=""></a><span class="fu">identical</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] TRUE</code></pre>
 </div>
 </div>
 </section>
-<section id="class-也是屬性" class="slide level2">
-<h2>class 也是屬性</h2>
-<p>簡單物件的 class 與 type 大致對齊；複合物件則會分歧。用 <code>class</code> 與 <code>typeof</code> 查詢（矩陣／陣列的 class 是隱含的）：</p>
+<section id="類別也是一種屬性" class="slide level2">
+<h2>類別也是一種屬性</h2>
+<p>基本向量的類別和型別通常一致，其他物件則不一定。<code>class()</code> 和 <code>typeof()</code> 分別報告兩者：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb107"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb107-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>)</span>
-<span id="cb107-2"><a href=""></a><span class="fu">typeof</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb130"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb130-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1.5</span>, <span class="fl">2.5</span>)</span>
+<span id="cb130-2"><a href=""></a><span class="fu">typeof</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "double"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb109"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb109-1"><a href=""></a><span class="fu">class</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb132"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb132-1"><a href=""></a><span class="fu">class</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "numeric"</code></pre>
 </div>
 </div>
-<p>正因 class 只是屬性，你可以<em>徒手</em>把整數向量組裝成因子：</p>
+<p>因為類別只是一個屬性，你可以手動把整數向量變成因子：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb111"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb111-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">1</span>))</span>
-<span id="cb111-2"><a href=""></a><span class="fu">levels</span>(v) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"what"</span>, <span class="st">"who"</span>, <span class="st">"why"</span>)</span>
-<span id="cb111-3"><a href=""></a><span class="fu">class</span>(v) <span class="ot">&lt;-</span> <span class="st">"factor"</span></span>
-<span id="cb111-4"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb134"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb134-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">2</span>L, <span class="dv">1</span>L, <span class="dv">2</span>L, <span class="dv">3</span>L)</span>
+<span id="cb134-2"><a href=""></a><span class="fu">levels</span>(v) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"low"</span>, <span class="st">"mid"</span>, <span class="st">"high"</span>)</span>
+<span id="cb134-3"><a href=""></a><span class="fu">class</span>(v) <span class="ot">&lt;-</span> <span class="st">"factor"</span></span>
+<span id="cb134-4"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] what what what who  what who  who  why  what
-Levels: what who why</code></pre>
+<pre><code>[1] mid  low  mid  high
+Levels: low mid high</code></pre>
 </div>
 </div>
-<p>（沒人保證因子的內部實作永不改變——把這招當示範看，別當技術用。）</p>
+<p>這只是為了說明因子的內部運作；實際寫程式時，請用 <code>factor()</code> 建立因子。</p>
 </section>
-<section id="quote-與檢視的極限" class="slide level2">
-<h2>quote 與檢視的極限</h2>
-<p>想問<em>符號本身</em>（而非它指向的東西）的型別，先 quote 起來：</p>
+<section id="加引號以及查看物件的極限" class="slide level2">
+<h2>加引號，以及查看物件的極限</h2>
+<p>想知道的是<strong>名稱本身</strong>，而不是它指向的物件時，要用 quote：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb113"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb113-1"><a href=""></a><span class="fu">class</span>(<span class="fu">quote</span>(x))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb136"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb136-1"><a href=""></a><span class="fu">class</span>(<span class="fu">quote</span>(price))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "name"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb115"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb115-1"><a href=""></a><span class="fu">typeof</span>(<span class="fu">quote</span>(x))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb138"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb138-1"><a href=""></a><span class="fu">typeof</span>(<span class="fu">quote</span>(price))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "symbol"</code></pre>
 </div>
 </div>
-<p>有些型別完全無法檢視：<code>any</code>、<code>...</code>、<code>char</code>、<code>promise</code> 物件在 R 中無法被單獨抓出來——檢查 promise 的型別就得先求值，它也就變成普通物件了。</p>
+<p>有幾種型別無法這樣查看：<code>ANY</code>、<code>...</code>、<code>char</code> 和 <code>promise</code> 物件都無法單獨擷取。例如，查看一個 promise 會迫使 R 計算它的值，你看到的就已經是普通物件了。</p>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權。</strong> 本講義改編自 Joseph Adler 著、O’Reilly Media 出版之 <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）。原著作者與出版社保留一切權利。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於商業營利。</p></li>
-<li><p><strong>標示出處。</strong> 任何重製、散布或使用本教材，皆須妥善標註原始出處。</p></li>
+<li><strong>來源。</strong> 本章的主題安排參考 Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）第 7 章，O’Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。</li>
+<li><strong>軟體與資料。</strong> R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 <code>?mtcars</code>。</li>
+<li><strong>使用規範。</strong> 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。</li>
 </ul>
 
 </section></section>

@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="the-grammar-of-graphics" class="title-slide slide level1 center">
@@ -220,37 +220,55 @@ Yu-You Liou (NTU)
 </section>
 <section id="a-short-introduction" class="slide level2">
 <h2>A Short Introduction</h2>
-<p>Hadley Wickham’s <strong>ggplot2</strong> became one of R’s most popular packages — not just for pretty output, but because it speaks a <em>language</em> for describing plots: the <strong>grammar of graphics</strong>. You describe <strong>what</strong> you want to show, not <strong>how</strong> to draw it. The toy data (lattice’s, with renamed variables):</p>
+<p><strong>ggplot2</strong>, created by Hadley Wickham, is one of R’s most used packages <span class="citation" data-cites="wickham2016ggplot2">(Wickham 2016)</span>. Its strength is a consistent <em>language</em> for describing charts, the <strong>grammar of graphics</strong> <span class="citation" data-cites="wilkinson2011grammar">(Wilkinson 2005)</span>. You state <strong>what</strong> to show (which variable goes on which axis, which variable sets the color) and ggplot2 works out <strong>how</strong> to draw it. A small made-up data set:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">a=</span><span class="fu">c</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">9</span>), <span class="at">b=</span><span class="fu">c</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>), <span class="at">c=</span><span class="fu">c</span>(<span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"Odd"</span>, <span class="st">"Even"</span>), <span class="at">times=</span><span class="dv">5</span>)))</span>
-<span id="cb1-2"><a href=""></a><span class="fu">qplot</span>(<span class="at">x=</span>a, <span class="at">y=</span>b, <span class="at">data=</span>d)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-2"><a href=""></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">hours =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>,</span>
+<span id="cb1-3"><a href=""></a>                <span class="at">score =</span> <span class="fu">c</span>(<span class="dv">52</span>, <span class="dv">55</span>, <span class="dv">61</span>, <span class="dv">60</span>, <span class="dv">68</span>, <span class="dv">70</span>, <span class="dv">74</span>, <span class="dv">79</span>, <span class="dv">80</span>, <span class="dv">86</span>),</span>
+<span id="cb1-4"><a href=""></a>                <span class="at">class =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"A"</span>, <span class="st">"B"</span>), <span class="at">times =</span> <span class="dv">5</span>))</span>
+<span id="cb1-5"><a href=""></a><span class="fu">ggplot</span>(d, <span class="fu">aes</span>(<span class="at">x =</span> hours, <span class="at">y =</span> score)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch15_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>We specified an x, a y, and a data set — never the words “scatter plot.” (<code>qplot</code> = quick plot; deprecated in recent ggplot2 but still working — the full <code>ggplot()</code> style follows shortly.)</p>
+<img data-src="ch15_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>We named the data, mapped <code>hours</code> to x and <code>score</code> to y, and asked for points (<code>geom_point()</code>). The word “scatter plot” never appears. (The textbook also uses <code>qplot()</code>, a shortcut that recent ggplot2 versions mark as deprecated. These slides use <code>ggplot()</code>.)</p>
 </section>
 <section id="plot-objects" class="slide level2">
 <h2>Plot Objects</h2>
-<p>Like lattice, ggplot2 functions <strong>return an object</strong>; printing draws it. Inside functions and scripts: <code>print</code> it yourself.</p>
+<p>Like lattice, ggplot2 <strong>returns an object</strong>, and printing the object draws the chart. Inside functions and scripts, call <code>print()</code> yourself.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>first.ggplot2.example <span class="ot">&lt;-</span> <span class="fu">qplot</span>(<span class="at">x=</span>a, <span class="at">y=</span>b, <span class="at">data=</span>d)</span>
-<span id="cb2-2"><a href=""></a><span class="fu">summary</span>(first.ggplot2.example)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(d, <span class="fu">aes</span>(<span class="at">x =</span> hours, <span class="at">y =</span> score)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb2-2"><a href=""></a><span class="fu">summary</span>(p)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>data: a, b, c [10x3]
-mapping:  x = ~a, y = ~b
-faceting:  &lt;empty&gt; 
+<pre><code>data: hours, score, class [10x3]
+mapping:  x = ~hours, y = ~score
+faceting: &lt;ggproto object: Class FacetNull, Facet, gg&gt;
+    compute_layout: function
+    draw_back: function
+    draw_front: function
+    draw_labels: function
+    draw_panels: function
+    finish_data: function
+    init_scales: function
+    map_data: function
+    params: list
+    setup_data: function
+    setup_params: function
+    shrink: TRUE
+    train_scales: function
+    vars: function
+    super:  &lt;ggproto object: Class FacetNull, Facet, gg&gt;
 -----------------------------------
 geom_point: na.rm = FALSE
 stat_identity: na.rm = FALSE
 position_identity </code></pre>
 </div>
 </div>
-<p>The summary lays the plot’s anatomy bare: the data, the <strong>mapping</strong> (x = a, y = b), the faceting, and the layer (<code>geom_point</code> + <code>stat_identity</code> + identity position).</p>
+<p><code>summary()</code> lists the parts of the chart: the data, the <strong>mapping</strong> (x = hours, y = score), the faceting, and one <strong>layer</strong> made of a geom (<code>geom_point</code>), a stat (<code>stat_identity</code>) and a position adjustment (<code>position_identity</code>).</p>
 </section>
 <section id="facets" class="slide level2 tight">
 <h2>Facets</h2>
-<p>Panels (lattice’s conditioning) are <strong>facets</strong>, specified by formula:</p>
+<p><strong>Facets</strong> are ggplot2’s panels, the counterpart of conditioning in lattice:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">qplot</span>(<span class="at">x=</span>a, <span class="at">y=</span>b, <span class="at">data=</span>d, <span class="at">facets=</span><span class="sc">~</span>c)     <span class="co"># panels left-right</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a>p <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> class)          <span class="co"># panels side by side</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -258,7 +276,7 @@ position_identity </code></pre>
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">qplot</span>(<span class="at">x=</span>a, <span class="at">y=</span>b, <span class="at">data=</span>d, <span class="at">facets=</span>c<span class="sc">~</span>.)    <span class="co"># panels top-bottom — easy to flip!</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>p <span class="sc">+</span> <span class="fu">facet_grid</span>(class <span class="sc">~</span> .)        <span class="co"># panels stacked; swap sides to flip</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -267,23 +285,24 @@ position_identity </code></pre>
 </div>
 </div>
 </div>
-<p>(Hadley’s preferred spelling of the first: <code>qplot(x=a, y=b, data=d) + facet_wrap(~c)</code>.)</p>
+<p><code>facet_wrap()</code> arranges the panels in rows that wrap around, while <code>facet_grid(rows ~ cols)</code> builds a grid from one or two variables.</p>
 </section>
 <section id="colors-instead-of-facets" class="slide level2 tight">
 <h2>Colors Instead of Facets</h2>
-<p>Group-by-color is just another mapping — same data, one panel:</p>
+<p>Coloring groups is simply one more <strong>mapping</strong>: same data, one panel:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">qplot</span>(<span class="at">x=</span>a, <span class="at">y=</span>b, <span class="at">data=</span>d, <span class="at">color=</span>c)       <span class="co"># color instead of panels</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">ggplot</span>(d, <span class="fu">aes</span>(<span class="at">x =</span> hours, <span class="at">y =</span> score, <span class="at">color =</span> class)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch15_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
+<img data-src="ch15_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Settings that are not mappings, such as <code>size = 3</code> here, go into the geom, outside <code>aes()</code>.</p>
+</section>
 <section id="one-variable-histogram-and-density" class="slide level2 tight fit-a">
 <h2>One Variable: Histogram and Density</h2>
-<p>With only <code>x</code> supplied, <code>qplot</code> defaults to a histogram; ask for another <strong>geom</strong> by name:</p>
+<p>With only an x variable, a histogram or density geom shows the distribution:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">123456789</span>)</span>
-<span id="cb7-2"><a href=""></a>e <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">f=</span><span class="fu">rnorm</span>(<span class="dv">1000</span>))</span>
-<span id="cb7-3"><a href=""></a><span class="fu">qplot</span>(<span class="at">x=</span>f, <span class="at">data=</span>e)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb7-2"><a href=""></a>e <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">z =</span> <span class="fu">rnorm</span>(<span class="dv">1000</span>))</span>
+<span id="cb7-3"><a href=""></a><span class="fu">ggplot</span>(e, <span class="fu">aes</span>(<span class="at">x =</span> z)) <span class="sc">+</span> <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">30</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -291,7 +310,7 @@ position_identity </code></pre>
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">qplot</span>(<span class="at">x=</span>f, <span class="at">data=</span>e, <span class="at">geom=</span><span class="st">"density"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">ggplot</span>(e, <span class="fu">aes</span>(<span class="at">x =</span> z)) <span class="sc">+</span> <span class="fu">geom_density</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -300,224 +319,191 @@ position_identity </code></pre>
 </div>
 </div>
 </div>
+<p>Changing the chart type means changing only the geom. The data and the mapping stay the same.</p>
 </section>
 <section id="the-grammars-components" class="slide level2">
 <h2>The Grammar’s Components</h2>
-<p>Drawing a chart means doing many things at once; the grammar names each one, and ggplot2’s functions mirror the names:</p>
+<p>The grammar breaks every chart into components, and ggplot2’s function names follow them:</p>
 <ul>
-<li><strong>Data</strong> — what is visualized;</li>
-<li><strong>Mappings</strong> — variables → chart components;</li>
-<li><strong>Geometric objects (geom)</strong> — points, bars, lines… (<code>geom_point</code>, <code>geom_bar</code>, …);</li>
-<li><strong>Aesthetic properties (aes)</strong> — how it looks: sizes, labels, ticks;</li>
-<li><strong>Scales</strong> — how variables map to aesthetics;</li>
-<li><strong>Coordinates</strong> — Cartesian (<code>coord_cartesian</code>), polar (<code>coord_polar</code>), map projections (<code>coord_map</code>);</li>
-<li><strong>Statistical transformations (stat)</strong> — summaries: <code>stat_bin</code> for histograms, <code>stat_boxplot</code>…;</li>
-<li><strong>Facets</strong> — partitioning into subplots;</li>
-<li><strong>Positional adjustments</strong> — fine placement (stack, dodge, jitter…).</li>
+<li><strong>Data</strong>: the data frame being shown;</li>
+<li><strong>Aesthetic mappings</strong> (<code>aes()</code>): which variable drives x, y, color, size, shape …;</li>
+<li><strong>Geometric objects</strong> (<code>geom_*()</code>): points, lines, bars, boxes …;</li>
+<li><strong>Statistical transformations</strong> (<code>stat_*()</code>): summaries computed before drawing, e.g.&nbsp;the counts behind a histogram;</li>
+<li><strong>Scales</strong> (<code>scale_*()</code>): how data values become positions, colors or sizes, including axes and legends;</li>
+<li><strong>Coordinate systems</strong> (<code>coord_*()</code>): Cartesian, flipped, polar, map projections;</li>
+<li><strong>Facets</strong> (<code>facet_*()</code>): splitting the data into panels;</li>
+<li><strong>Position adjustments</strong>: stacking, dodging, jittering;</li>
+<li><strong>Themes</strong> (<code>theme()</code>): fonts, background and other non-data elements.</li>
 </ul>
-<p><code>summary</code> of any plot object reports every component — your map when tuning a chart.</p>
 </section></section>
 <section>
-<section id="a-more-complex-example-medicare-data" class="title-slide slide level1 center">
-<h1>A More Complex Example: Medicare Data</h1>
+<section id="a-more-complex-example-fuel-economy" class="title-slide slide level1 center">
+<h1>A More Complex Example: Fuel Economy</h1>
 
 </section>
 <section id="the-data" class="slide level2 wrap">
 <h2>The Data</h2>
-<p>Real, complicated data: US <strong>Medicare</strong> cost and outcome measures, packaged three ways — <code>outcome.of.care.measures.national</code> (national mortality/readmission rates for heart attack, heart failure, pneumonia), <code>medicare.payments</code> (average payment per hospital × 70 conditions; 140,722 records), <code>medicare.payments.by.state</code>:</p>
+<p>ggplot2 includes <code>mpg</code>: fuel economy data for 234 cars sold in the US in 1999 and 2008. Key variables: <code>manufacturer</code>, <code>class</code> (compact, SUV, pickup, …), <code>drv</code> (drive: f = front, r = rear, 4 = four-wheel), <code>displ</code> (engine size, liters), <code>cty</code> and <code>hwy</code> (miles per gallon in the city and on the highway):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb9-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/outcome.of.care.measures.national.rda"</span>,</span>
-<span id="cb9-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb9-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb9-5"><a href=""></a>outcome.of.care.measures.national</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">head</span>(mpg[, <span class="fu">c</span>(<span class="st">"manufacturer"</span>, <span class="st">"model"</span>, <span class="st">"class"</span>, <span class="st">"drv"</span>, <span class="st">"displ"</span>, <span class="st">"hwy"</span>)], <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>      Condition     Measure Rate
-1  Heart Attack   Mortality 15.9
-2 Heart Failure   Mortality 11.3
-3     Pneumonia   Mortality 11.9
-4  Heart Attack Readmission 19.8
-5 Heart Failure Readmission 24.8
-6     Pneumonia Readmission 18.4</code></pre>
+<pre><code># A tibble: 4 × 6
+  manufacturer model class   drv   displ   hwy
+  &lt;chr&gt;        &lt;chr&gt; &lt;chr&gt;   &lt;chr&gt; &lt;dbl&gt; &lt;int&gt;
+1 audi         a4    compact f       1.8    29
+2 audi         a4    compact f       1.8    29
+3 audi         a4    compact f       2      31
+4 audi         a4    compact f       2      30</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">table</span>(mpg<span class="sc">$</span>class)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+   2seater    compact    midsize    minivan     pickup subcompact        suv 
+         5         47         41         11         33         35         62 </code></pre>
 </div>
 </div>
 </section>
 <section id="bar-charts-facets" class="slide level2">
 <h2>Bar Charts: Facets…</h2>
-<p>One categorical x, so a univariate plot with bar heights from <code>weight=Rate</code>; facet by Measure, fill by Measure:</p>
+<p>How many cars of each class, and with which drive type? <code>geom_bar()</code> counts the rows itself. Here the counts are split into panels by drive type:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">qplot</span>(<span class="at">x=</span>Condition, <span class="at">data=</span>outcome.of.care.measures.national,</span>
-<span id="cb11-2"><a href=""></a>      <span class="at">geom=</span><span class="st">"bar"</span>, <span class="at">weight=</span>Rate, <span class="at">facets=</span>Measure<span class="sc">~</span>., <span class="at">fill=</span>Measure)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="at">x =</span> class, <span class="at">fill =</span> drv)) <span class="sc">+</span></span>
+<span id="cb13-2"><a href=""></a>  <span class="fu">geom_bar</span>() <span class="sc">+</span></span>
+<span id="cb13-3"><a href=""></a>  <span class="fu">facet_grid</span>(drv <span class="sc">~</span> .)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
 <img data-src="ch15_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
 <section id="or-dodging" class="slide level2">
 <h2>…or Dodging</h2>
-<p>Drop the facets, set <code>position="dodge"</code> to place bars side by side. The book wrote <code>qplot(..., position="dodge")</code>, but modern ggplot2 has removed <code>qplot</code>’s <code>position</code> argument — position adjustments now belong to the <em>layer</em>, so we write it the full-grammar way:</p>
+<p>Without facets, <code>position = "dodge"</code> places the bars for each drive type side by side:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">ggplot</span>(outcome.of.care.measures.national,</span>
-<span id="cb12-2"><a href=""></a>       <span class="fu">aes</span>(<span class="at">x=</span>Condition, <span class="at">weight=</span>Rate, <span class="at">fill=</span>Measure)) <span class="sc">+</span></span>
-<span id="cb12-3"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">position=</span><span class="st">"dodge"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">ggplot</span>(mpg, <span class="fu">aes</span>(<span class="at">x =</span> class, <span class="at">fill =</span> drv)) <span class="sc">+</span></span>
+<span id="cb14-2"><a href=""></a>  <span class="fu">geom_bar</span>(<span class="at">position =</span> <span class="st">"dodge"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch15_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Both work — <em>differently</em>: faceting invites comparing conditions within each measure; dodging invites comparing measures within each condition. The display is an argument.</p>
+<img data-src="ch15_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Both charts show the same counts, but they invite different comparisons. Facets make it easy to compare classes <em>within</em> one drive type. Dodged bars make it easy to compare drive types <em>within</em> one class. Choosing the display means choosing the comparison.</p>
 </section>
-<section id="payments-vs.-volume" class="slide level2">
-<h2>Payments vs.&nbsp;Volume</h2>
-<p>Question: do hospitals treating more cases charge Medicare more or less? Restrict to the three heart-failure diagnosis groups and plot payment vs.&nbsp;case count, colored by diagnosis:</p>
+<section id="price-vs.-weight" class="slide level2">
+<h2>Price vs.&nbsp;Weight</h2>
+<p>A harder case: price against weight for the 54,000 <code>diamonds</code> (introduced in Chapter 14):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb13-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/medicare.payments.rda"</span>,</span>
-<span id="cb13-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb13-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb13-5"><a href=""></a>heart.failure <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Heart failure and shock w/o CC/MCC"</span>,</span>
-<span id="cb13-6"><a href=""></a>                   <span class="st">"Heart failure and shock w MCC"</span>,</span>
-<span id="cb13-7"><a href=""></a>                   <span class="st">"Heart failure and shock w CC"</span>)</span>
-<span id="cb13-8"><a href=""></a>payment.plot <span class="ot">&lt;-</span> <span class="fu">qplot</span>(<span class="at">x=</span>Number.Of.Cases, <span class="at">y=</span>Medicare.Average.Payment,</span>
-<span id="cb13-9"><a href=""></a>  <span class="at">data=</span><span class="fu">subset</span>(medicare.payments, Diagnosis.Related.Group <span class="sc">%in%</span> heart.failure),</span>
-<span id="cb13-10"><a href=""></a>  <span class="at">color=</span>Diagnosis.Related.Group)</span>
-<span id="cb13-11"><a href=""></a>payment.plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>price_plot <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(<span class="at">x =</span> carat, <span class="at">y =</span> price)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
+<span id="cb15-2"><a href=""></a>price_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch15_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Unreadable — everything clumps left. (Small counts are censored by HIPAA.)</p>
+<img data-src="ch15_files/figure-revealjs/unnamed-chunk-9-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>The chart is hard to read. Thousands of points cover each other, and most diamonds are crowded into the lower left corner.</p>
 </section>
 <section id="fixing-the-plot-by-adding-layers" class="slide level2">
 <h2>Fixing the Plot by Adding Layers</h2>
-<p>Recipe: log x-scale, semi-opaque points (<code>alpha=I(1/10)</code>), a smoothing line, trimmed y. The elegant route <strong>adds components with <code>+</code></strong>:</p>
+<p>Improve the chart step by step, <strong>adding components with <code>+</code></strong>: semi-transparent points (<code>alpha</code>), logarithmic axes, and a smooth trend line for each cut:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>payment.plot.alpha <span class="ot">&lt;-</span> <span class="fu">qplot</span>(<span class="at">x=</span>Number.Of.Cases, <span class="at">y=</span>Medicare.Average.Payment,</span>
-<span id="cb14-2"><a href=""></a>  <span class="at">data=</span><span class="fu">subset</span>(medicare.payments, Diagnosis.Related.Group <span class="sc">%in%</span> heart.failure),</span>
-<span id="cb14-3"><a href=""></a>  <span class="at">color=</span>Diagnosis.Related.Group, <span class="at">alpha=</span><span class="fu">I</span>(<span class="dv">1</span><span class="sc">/</span><span class="dv">10</span>), <span class="at">ylim=</span><span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">20000</span>))</span>
-<span id="cb14-4"><a href=""></a>payment.plot.scaled <span class="ot">&lt;-</span> payment.plot.alpha <span class="sc">+</span> <span class="fu">scale_x_log10</span>() <span class="sc">+</span> <span class="fu">geom_smooth</span>()</span>
-<span id="cb14-5"><a href=""></a>payment.plot.scaled</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">ggplot</span>(diamonds, <span class="fu">aes</span>(<span class="at">x =</span> carat, <span class="at">y =</span> price)) <span class="sc">+</span></span>
+<span id="cb16-2"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.05</span>) <span class="sc">+</span></span>
+<span id="cb16-3"><a href=""></a>  <span class="fu">scale_x_log10</span>() <span class="sc">+</span></span>
+<span id="cb16-4"><a href=""></a>  <span class="fu">scale_y_log10</span>() <span class="sc">+</span></span>
+<span id="cb16-5"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="fu">aes</span>(<span class="at">color =</span> cut), <span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch15_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>summary</code> of this object now shows <strong>two</strong> geom/stat/position triples — one per layer — with the alpha aesthetic threaded through.</p>
+<img data-src="ch15_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>On log scales the relationship is close to a straight line. At the same weight, better cuts sell for a little more. <code>summary()</code> of this object would now list <strong>two</strong> layers, one for the points and one for the trend lines.</p>
 </section>
 <section id="reordering-factors-for-dot-plots" class="slide level2">
 <h2>Reordering Factors for Dot Plots</h2>
-<p>Costs rise with volume — geography, perhaps? State-level data, with <code>State</code> levels <strong>reordered by payment</strong> (sorting the <em>levels</em>, not the rows) before a dot plot:</p>
+<p>Which manufacturers make the most efficient cars? Compute the mean highway mpg per manufacturer, then <strong>reorder the factor levels</strong> by that mean, so that the dot plot is sorted:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb15-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/medicare.payments.by.state.rda"</span>,</span>
-<span id="cb15-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb15-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb15-5"><a href=""></a>medicare.payments.by.state.hf <span class="ot">&lt;-</span> <span class="fu">subset</span>(medicare.payments.by.state,</span>
-<span id="cb15-6"><a href=""></a>  Diagnosis.Related.Group <span class="sc">%in%</span> heart.failure)</span>
-<span id="cb15-7"><a href=""></a>medicare.payments.by.state.hf<span class="sc">$</span>State <span class="ot">&lt;-</span> <span class="fu">with</span>(medicare.payments.by.state.hf,</span>
-<span id="cb15-8"><a href=""></a>  <span class="fu">reorder</span>(State, Medicare.Average.Payment.Maximum, mean))</span>
-<span id="cb15-9"><a href=""></a><span class="fu">qplot</span>(<span class="at">x=</span>Medicare.Average.Payment.Maximum, <span class="at">y=</span>State,</span>
-<span id="cb15-10"><a href=""></a>      <span class="at">data=</span>medicare.payments.by.state.hf,</span>
-<span id="cb15-11"><a href=""></a>      <span class="at">color=</span>Diagnosis.Related.Group)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>by_make <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(hwy <span class="sc">~</span> manufacturer, <span class="at">data =</span> mpg, <span class="at">FUN =</span> mean)</span>
+<span id="cb17-2"><a href=""></a>by_make<span class="sc">$</span>manufacturer <span class="ot">&lt;-</span> <span class="fu">reorder</span>(by_make<span class="sc">$</span>manufacturer, by_make<span class="sc">$</span>hwy)</span>
+<span id="cb17-3"><a href=""></a><span class="fu">ggplot</span>(by_make, <span class="fu">aes</span>(<span class="at">x =</span> hwy, <span class="at">y =</span> manufacturer)) <span class="sc">+</span></span>
+<span id="cb17-4"><a href=""></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb17-5"><a href=""></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Mean highway mpg"</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch15_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Top of the list: Northern Mariana Islands, Alaska, Virgin Islands — remote and expensive — then NY, MD, CA: high cost of living <em>and</em> big hospitals. Cheapest: Puerto Rico, American Samoa. Cost and volume are both correlated <strong>with geography</strong>.</p>
+<img data-src="ch15_files/figure-revealjs/unnamed-chunk-11-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>reorder()</code> changes the order of the <strong>levels</strong>, not of the rows, and ggplot2 places the categories in level order. Without it, the manufacturers would appear alphabetically.</p>
 </section>
 <section id="a-choropleth-map" class="slide level2">
 <h2>A Choropleth Map</h2>
-<p>Are adjacent states similar? Merge payments with state polygons (<code>maps</code> package) and fill by payment — <code>geom="polygon"</code> plus a repositioned legend:</p>
+<p>A <strong>choropleth map</strong> colors regions by a value. Combine the state outlines from the <code>maps</code> package with the 1977 per-capita income in <code>state.x77</code>, then draw filled polygons:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">library</span>(maps)</span>
-<span id="cb16-2"><a href=""></a>states <span class="ot">&lt;-</span> <span class="fu">map_data</span>(<span class="st">"state"</span>)</span>
-<span id="cb16-3"><a href=""></a>state.name.map <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">abb=</span>state.abb, <span class="at">region=</span><span class="fu">tolower</span>(state.name),</span>
-<span id="cb16-4"><a href=""></a>                             <span class="at">stringsAsFactors=</span><span class="cn">FALSE</span>)</span>
-<span id="cb16-5"><a href=""></a>states <span class="ot">&lt;-</span> <span class="fu">merge</span>(states, state.name.map, <span class="at">by=</span><span class="st">"region"</span>)</span>
-<span id="cb16-6"><a href=""></a>toplot <span class="ot">&lt;-</span> <span class="fu">merge</span>(states, medicare.payments.by.state,</span>
-<span id="cb16-7"><a href=""></a>                <span class="at">by.x=</span><span class="st">"abb"</span>, <span class="at">by.y=</span><span class="st">"State"</span>)</span>
-<span id="cb16-8"><a href=""></a>toplot <span class="ot">&lt;-</span> toplot[<span class="fu">order</span>(toplot<span class="sc">$</span>order), ]</span>
-<span id="cb16-9"><a href=""></a><span class="fu">qplot</span>(long, lat,</span>
-<span id="cb16-10"><a href=""></a>      <span class="at">data=</span><span class="fu">subset</span>(toplot,</span>
-<span id="cb16-11"><a href=""></a>        Diagnosis.Related.Group<span class="sc">==</span><span class="st">"Heart failure and shock w/o CC/MCC"</span>),</span>
-<span id="cb16-12"><a href=""></a>      <span class="at">group=</span>group, <span class="at">fill=</span>Medicare.Average.Payment.Maximum,</span>
-<span id="cb16-13"><a href=""></a>      <span class="at">geom=</span><span class="st">"polygon"</span>) <span class="sc">+</span></span>
-<span id="cb16-14"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position=</span><span class="st">"bottom"</span>, <span class="at">legend.direction=</span><span class="st">"vertical"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">library</span>(maps)</span>
+<span id="cb18-2"><a href=""></a>outlines <span class="ot">&lt;-</span> <span class="fu">map_data</span>(<span class="st">"state"</span>)                        <span class="co"># one row per boundary point</span></span>
+<span id="cb18-3"><a href=""></a>income <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">region =</span> <span class="fu">tolower</span>(state.name),</span>
+<span id="cb18-4"><a href=""></a>                     <span class="at">income =</span> state.x77[, <span class="st">"Income"</span>])</span>
+<span id="cb18-5"><a href=""></a>toplot <span class="ot">&lt;-</span> <span class="fu">merge</span>(outlines, income, <span class="at">by =</span> <span class="st">"region"</span>)</span>
+<span id="cb18-6"><a href=""></a>toplot <span class="ot">&lt;-</span> toplot[<span class="fu">order</span>(toplot<span class="sc">$</span>order), ]              <span class="co"># restore drawing order</span></span>
+<span id="cb18-7"><a href=""></a><span class="fu">ggplot</span>(toplot, <span class="fu">aes</span>(<span class="at">x =</span> long, <span class="at">y =</span> lat, <span class="at">group =</span> group, <span class="at">fill =</span> income)) <span class="sc">+</span></span>
+<span id="cb18-8"><a href=""></a>  <span class="fu">geom_polygon</span>(<span class="at">color =</span> <span class="st">"white"</span>, <span class="at">linewidth =</span> <span class="fl">0.1</span>) <span class="sc">+</span></span>
+<span id="cb18-9"><a href=""></a>  <span class="fu">coord_quickmap</span>() <span class="sc">+</span></span>
+<span id="cb18-10"><a href=""></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>, <span class="at">legend.key.width =</span> <span class="fu">unit</span>(<span class="fl">1.5</span>, <span class="st">"cm"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch15_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>(The book wrote <code>opts(...)</code> — long since replaced by <code>theme()</code>.)</p>
+<img data-src="ch15_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p><code>group = group</code> keeps the separate pieces of a state (islands, for example) apart, and <code>coord_quickmap()</code> keeps the map from looking stretched.</p>
 </section></section>
 <section>
 <section id="quick-plot-and-the-full-grammar" class="title-slide slide level1 center">
 <h1>Quick Plot and the Full Grammar</h1>
 
 </section>
-<section id="qplot-arguments" class="slide level2">
-<h2>qplot: Arguments</h2>
+<section id="qplot-the-legacy-shortcut" class="slide level2">
+<h2>qplot: the Legacy Shortcut</h2>
+<p>The textbook uses <code>qplot()</code>, a shortcut that builds a whole chart in one call. It still works, but recent ggplot2 versions mark it as deprecated, so use <code>ggplot()</code> in new code. Its main arguments:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">qplot</span>(x, y, ..., data, facets, margins, geom, stat,</span>
-<span id="cb17-2"><a href=""></a>      position, xlim, ylim, log, main, xlab, ylab, asp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">qplot</span>(x, y, ..., data, <span class="at">facets =</span> <span class="cn">NULL</span>, <span class="at">margins =</span> <span class="cn">FALSE</span>, <span class="at">geom =</span> <span class="st">"auto"</span>,</span>
+<span id="cb19-2"><a href=""></a>      xlim, ylim, <span class="at">log =</span> <span class="st">""</span>, main, xlab, ylab, <span class="at">asp =</span> <span class="cn">NA</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
-<th>Default</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>x</code>, <code>y</code>, <code>data</code></td>
-<td>values and (optional) data frame</td>
-<td></td>
+<td>the variables, and the data frame containing them</td>
 </tr>
 <tr class="even">
-<td><code>facets</code></td>
-<td>facet formula: one-sided → <code>facet_wrap</code>, two-sided → <code>facet_grid</code></td>
-<td><code>NULL</code></td>
+<td><code>...</code></td>
+<td>further mappings, such as <code>color = class</code></td>
 </tr>
 <tr class="odd">
-<td><code>geom</code></td>
-<td>geoms as character vector</td>
-<td><code>"auto"</code>: point (x,y) / histogram (x)</td>
+<td><code>facets</code></td>
+<td>a facet formula: <code>~ g</code> means <code>facet_wrap()</code>, <code>rows ~ cols</code> means <code>facet_grid()</code></td>
 </tr>
 <tr class="even">
-<td><code>stat</code> / <code>position</code></td>
-<td>statistics / position adjustments (book era — removed in ggplot2 2.0)</td>
-<td><code>list(NULL)</code></td>
+<td><code>geom</code></td>
+<td>the geom(s) as text, e.g.&nbsp;<code>"point"</code>, <code>"histogram"</code>. By default <code>"point"</code> with x and y, <code>"histogram"</code> with x only</td>
 </tr>
 <tr class="odd">
 <td><code>xlim</code>, <code>ylim</code>, <code>log</code></td>
-<td>limits; <code>log</code> = <code>""</code>/<code>"x"</code>/<code>"y"</code>/<code>"xy"</code></td>
-<td></td>
+<td>axis ranges, and log scale for <code>"x"</code>, <code>"y"</code> or <code>"xy"</code></td>
 </tr>
 <tr class="even">
 <td><code>main</code>, <code>xlab</code>, <code>ylab</code>, <code>asp</code></td>
-<td>titles, labels, aspect</td>
-<td>deparsed expressions</td>
-</tr>
-<tr class="odd">
-<td><code>...</code></td>
-<td>other aesthetics passed to layers</td>
-<td></td>
+<td>title, axis labels, aspect ratio</td>
 </tr>
 </tbody>
 </table>
+<p>For example, <code>qplot(hours, score, data = d, color = class)</code> equals <code>ggplot(d, aes(hours, score, color = class)) + geom_point()</code>.</p>
 </section>
 <section id="ggplot-layers-the-verbose-flexible-way" class="slide level2">
 <h2>ggplot + Layers: the Verbose, Flexible Way</h2>
-<p>Beyond <code>qplot</code>: create the object with <code>ggplot(data, mapping=aes(...))</code>, then <strong>add layers and options with <code>+</code></strong>:</p>
+<p>The full form has two steps: create the plot object with <code>ggplot(data, mapping = aes(...))</code>, then <strong>add layers and settings with <code>+</code></strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a>plt <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="at">data=</span>d, <span class="at">mapping=</span><span class="fu">aes</span>(<span class="at">x=</span>a, <span class="at">y=</span>b)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span>
-<span id="cb18-2"><a href=""></a><span class="fu">summary</span>(plt)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>data: a, b, c [10x3]
-mapping:  x = ~a, y = ~b
-faceting:  &lt;empty&gt; 
------------------------------------
-geom_point: na.rm = FALSE
-stat_identity: na.rm = FALSE
-position_identity </code></pre>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>plt <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="at">data =</span> d, <span class="at">mapping =</span> <span class="fu">aes</span>(<span class="at">x =</span> hours, <span class="at">y =</span> score)) <span class="sc">+</span></span>
+<span id="cb20-2"><a href=""></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb20-3"><a href=""></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>) <span class="sc">+</span></span>
+<span id="cb20-4"><a href=""></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Study time and exam score"</span>, <span class="at">x =</span> <span class="st">"Hours"</span>, <span class="at">y =</span> <span class="st">"Score"</span>)</span>
+<span id="cb20-5"><a href=""></a>plt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
 </div>
-</div>
-<ul>
-<li><code>aes(x, y, ...)</code> declares the mappings (relatives: <code>aes_string</code>, <code>aes_auto</code> in the book’s era).</li>
-<li>A bare <code>ggplot(...)</code> has no layers — printing it once errored (“No layers in plot”); modern ggplot2 draws an empty panel.</li>
-<li>Book-era <code>layer("point")</code> added a layer by short-name; modern <code>layer()</code> needs explicit <code>geom</code>/<code>stat</code>/<code>position</code> — in practice, use <code>geom_*</code>.</li>
+<img data-src="ch15_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><ul>
+<li>Mappings in <code>ggplot()</code> apply to every layer. A mapping inside one geom applies only to that layer.</li>
+<li><code>ggplot()</code> alone, without layers, draws an empty panel.</li>
+<li><code>labs()</code> sets the title and axis labels. <code>theme()</code> changes the non-data elements.</li>
 </ul>
 </section>
 <section id="the-geom-vocabulary" class="slide level2">
@@ -530,73 +516,69 @@ position_identity </code></pre>
 </colgroup>
 <tbody>
 <tr class="odd">
-<td><code>geom_abline</code> line by slope+intercept</td>
-<td><code>geom_errorbar(h)</code> error bars</td>
+<td><code>geom_point</code> points</td>
+<td><code>geom_line</code> / <code>geom_path</code> lines</td>
+<td><code>geom_step</code> steps</td>
+</tr>
+<tr class="even">
+<td><code>geom_bar</code> / <code>geom_col</code> bars</td>
+<td><code>geom_histogram</code> histogram</td>
+<td><code>geom_freqpoly</code> frequency polygon</td>
+</tr>
+<tr class="odd">
+<td><code>geom_density</code> density curve</td>
+<td><code>geom_boxplot</code> box plots</td>
+<td><code>geom_violin</code> violin plots</td>
+</tr>
+<tr class="even">
+<td><code>geom_jitter</code> jittered points</td>
+<td><code>geom_smooth</code> trend line</td>
+<td><code>geom_quantile</code> quantile regression</td>
+</tr>
+<tr class="odd">
+<td><code>geom_area</code> area chart</td>
+<td><code>geom_ribbon</code> band around a line</td>
+<td><code>geom_errorbar</code> error bars</td>
+</tr>
+<tr class="even">
+<td><code>geom_hline</code> / <code>geom_vline</code> / <code>geom_abline</code> reference lines</td>
+<td><code>geom_segment</code> line pieces</td>
+<td><code>geom_rect</code> / <code>geom_tile</code> rectangles</td>
+</tr>
+<tr class="odd">
+<td><code>geom_text</code> / <code>geom_label</code> text</td>
+<td><code>geom_rug</code> rug</td>
 <td><code>geom_polygon</code> polygons</td>
 </tr>
 <tr class="even">
-<td><code>geom_area</code> area plot</td>
-<td><code>geom_freqpoly</code> frequency polygon</td>
-<td><code>geom_quantile</code> quantile-regression lines</td>
-</tr>
-<tr class="odd">
-<td><code>geom_bar</code> bars</td>
-<td><code>geom_hex</code> hexagonal binning</td>
-<td><code>geom_rect</code> rectangles</td>
-</tr>
-<tr class="even">
-<td><code>geom_bin2d</code> 2-D bin heatmap</td>
-<td><code>geom_histogram</code> histogram</td>
-<td><code>geom_ribbon</code> ribbons (à la Minard)</td>
-</tr>
-<tr class="odd">
-<td><code>geom_blank</code> nothing</td>
-<td><code>geom_hline</code> / <code>geom_vline</code> h/v lines</td>
-<td><code>geom_rug</code> rug</td>
-</tr>
-<tr class="even">
-<td><code>geom_boxplot</code> box plots</td>
-<td><code>geom_jitter</code> jittered points</td>
-<td><code>geom_segment</code> segments</td>
-</tr>
-<tr class="odd">
+<td><code>geom_bin_2d</code> / <code>geom_hex</code> 2-D counts</td>
+<td><code>geom_density_2d</code> 2-D density</td>
 <td><code>geom_contour</code> contours</td>
-<td><code>geom_line</code> / <code>geom_path</code> lines/paths</td>
-<td><code>geom_smooth</code> smoothed mean</td>
-</tr>
-<tr class="even">
-<td><code>geom_crossbar</code> boxless boxes</td>
-<td><code>geom_linerange</code> vertical intervals</td>
-<td><code>geom_step</code> steps</td>
 </tr>
 <tr class="odd">
-<td><code>geom_density(2d)</code> densities</td>
-<td><code>geom_point</code> / <code>geom_pointrange</code></td>
-<td><code>geom_text</code> text</td>
-</tr>
-<tr class="even">
-<td></td>
-<td></td>
-<td><code>geom_tile</code> tiles</td>
+<td><code>geom_pointrange</code> / <code>geom_linerange</code> / <code>geom_crossbar</code> intervals</td>
+<td><code>geom_qq</code> Q-Q plot</td>
+<td><code>geom_blank</code> nothing</td>
 </tr>
 </tbody>
 </table>
+<p>The full, current list is at <a href="https://ggplot2.tidyverse.org/reference/" class="uri">https://ggplot2.tidyverse.org/reference/</a>.</p>
 </section>
 <section id="stats-scales-coords-facets-positions" class="slide level2">
 <h2>stats, scales, coords, facets, positions</h2>
 <ul>
-<li><strong>stat_</strong>: <code>bin</code>, <code>bin2d</code>, <code>binhex</code>, <code>boxplot</code>, <code>contour</code>, <code>density</code>, <code>density2d</code>, <code>function</code>, <code>identity</code>, <code>qq</code>, <code>quantile</code>, <code>smooth</code>, <code>spoke</code>, <code>sum</code>, <code>summary</code>, <code>unique</code>, plus line helpers <code>abline</code>/<code>hline</code>/<code>vline</code> (modern ggplot2 folds these into geoms).</li>
-<li><strong>scale_</strong>: <code>alpha</code>, <code>brewer</code> (ColorBrewer), <code>continuous</code>, <code>date</code>/<code>datetime</code>, <code>discrete</code>, <code>gradient</code>/<code>gradient2</code>/<code>gradientn</code>, <code>grey</code>, <code>hue</code>, <code>identity</code>, <code>linetype</code>, <code>manual</code>, <code>shape</code>, <code>size</code> (today spelled e.g.&nbsp;<code>scale_color_brewer</code>, <code>scale_x_continuous</code>).</li>
-<li><strong>coord_</strong>: <code>cartesian</code>, <code>equal</code>, <code>flip</code>, <code>map</code>, <code>polar</code>, <code>trans</code>.</li>
-<li><strong>facet_</strong>: <code>facet_grid</code> (grid layout) and <code>facet_wrap</code> (wrapped 1-D list).</li>
-<li><strong>position_</strong>: <code>dodge</code>, <code>fill</code>, <code>identity</code>, <code>jitter</code>, <code>stack</code>.</li>
+<li><strong>stat_</strong>: <code>stat_bin()</code> (counts for histograms), <code>stat_count()</code>, <code>stat_boxplot()</code>, <code>stat_density()</code>, <code>stat_smooth()</code>, <code>stat_summary()</code>, <code>stat_function()</code> (draw a function), <code>stat_qq()</code>, <code>stat_identity()</code> (use the data as is). Each geom has a default stat.</li>
+<li><strong>scale_</strong>: names follow <code>scale_&lt;aesthetic&gt;_&lt;type&gt;</code>, for example <code>scale_x_log10()</code>, <code>scale_y_continuous()</code>, <code>scale_x_date()</code>, <code>scale_color_brewer()</code>, <code>scale_fill_gradient()</code>, <code>scale_color_manual()</code> and <code>scale_shape()</code>.</li>
+<li><strong>coord_</strong>: <code>coord_cartesian()</code> (zoom without dropping data), <code>coord_flip()</code>, <code>coord_fixed()</code> (fixed aspect ratio), <code>coord_polar()</code>, <code>coord_map()</code> and <code>coord_sf()</code> (maps).</li>
+<li><strong>facet_</strong>: <code>facet_wrap()</code> (one variable, wrapped into rows) and <code>facet_grid()</code> (a grid from one or two variables).</li>
+<li><strong>position_</strong>: <code>"identity"</code>, <code>"stack"</code>, <code>"dodge"</code>, <code>"fill"</code> (stack to 100%) and <code>"jitter"</code>.</li>
 </ul>
 </section>
 <section id="learning-more" class="slide level2">
 <h2>Learning More</h2>
 <ul>
-<li>Hadley Wickham’s book <em>ggplot2: Elegant Graphics for Data Analysis</em> — the definitive treatment.</li>
-<li>The official documentation site (now <a href="https://ggplot2.tidyverse.org" class="uri">https://ggplot2.tidyverse.org</a>) and the <em>R Graphics Cookbook</em>.</li>
+<li><em>ggplot2: Elegant Graphics for Data Analysis</em> (3rd ed.) by Wickham, Navarro and Pedersen, the course’s second textbook, free at <a href="https://ggplot2-book.org" class="uri">https://ggplot2-book.org</a>.</li>
+<li>The reference site <a href="https://ggplot2.tidyverse.org" class="uri">https://ggplot2.tidyverse.org</a> and the <em>R Graphics Cookbook</em> by Winston Chang.</li>
 </ul>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
@@ -607,7 +589,7 @@ position_identity </code></pre>
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Course note on API drift.</strong> Since the book: <code>opts()</code> → <code>theme()</code>; <code>qplot</code> is soft-deprecated in favor of <code>ggplot() + geom_*()</code>; scales are written <code>scale_&lt;aesthetic&gt;_&lt;type&gt;</code>. The grammar itself — data, mapping, geom, stat, scale, coord, facet, position — is unchanged, which is exactly the point of having a grammar.</p>
+<p><strong>ggplot2 has changed since the main textbook was written.</strong> <code>opts()</code> was replaced by <code>theme()</code>, <code>qplot()</code> is deprecated in favor of <code>ggplot() + geom_*()</code>, and scale functions are named <code>scale_&lt;aesthetic&gt;_&lt;type&gt;</code>. The grammar itself (data, mapping, geom, stat, scale, coordinates, facets, position) has stayed the same.</p>
 </div>
 </div>
 </div>
@@ -615,9 +597,9 @@ position_identity </code></pre>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 15 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

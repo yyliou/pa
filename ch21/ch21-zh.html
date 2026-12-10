@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-07-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>程式設計與應用</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,17 +211,18 @@
     </div>
 </div>
 
-  <p class="date">2026-07-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="預測類別" class="title-slide slide level1 center">
 <h1><strong>預測類別</strong></h1>
 
 </section>
-<section id="迴歸的類別表親" class="slide level2">
-<h2>迴歸的類別表親</h2>
-<p><strong>分類模型</strong>預測<em>類別</em>反應——垃圾信或正常信、患病或健康、屬於哪一類。工具與第二十章相互呼應，但反應變數是因子。本章的貫穿範例是 <strong>Spambase</strong>：4,601 封電子郵件、57 個數值特徵，各標記為垃圾信或否。</p>
-<p>我們從線性方法（邏輯斯迴歸、判別分析）走到樹與集成（bagging、boosting、隨機森林），再到神經網路與 SVM。</p>
+<section id="迴歸的類別版表親" class="slide level2">
+<h2>迴歸的類別版表親</h2>
+<p><strong>分類模型</strong>預測的是<strong>類別</strong>反應變數：顧客會不會流失、貸款會不會違約、消費者會選哪一種產品。流程和第二十章相同，只是反應變數是因子。</p>
+<p>貫穿本章的例子：MASS 套件的 <code>Pima.tr</code> 和 <code>Pima.te</code> 資料。資料記錄美國亞利桑那州皮馬族（Pima）女性的七項健康測量值（<code>npreg</code> 懷孕次數、<code>glu</code> 血糖、<code>bp</code> 血壓、<code>skin</code> 皮脂厚度、<code>bmi</code>、<code>ped</code> 糖尿病家族指標、<code>age</code> 年齡），以及是否罹患糖尿病（<code>type</code>：Yes 或 No）。我們用 <code>Pima.tr</code> 的 200 位女性估計模型，再用 <code>Pima.te</code> 的 332 位測試。</p>
+<p>本章從線性方法（邏輯斯迴歸、判別分析）開始，接著是樹與集成方法，最後是類神經網路、支援向量機和最近鄰法。</p>
 </section></section>
 <section>
 <section id="線性分類模型" class="title-slide slide level1 center">
@@ -230,41 +231,59 @@
 </section>
 <section id="邏輯斯迴歸" class="slide level2">
 <h2>邏輯斯迴歸</h2>
-<p><strong>二元</strong>反應的主力：<code>family=binomial</code> 的 <code>glm</code>，建模結果的對數勝算（log-odds）：</p>
+<p>對<strong>二元</strong>反應變數，標準的模型是 <code>family = binomial</code> 的 <code>glm()</code>。它把「Yes」的對數勝算（log-odds）建模成預測變數的線性函數：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>spam.model <span class="ot">&lt;-</span> <span class="fu">glm</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase, <span class="at">family=</span><span class="fu">binomial</span>(<span class="at">link=</span><span class="st">"logit"</span>))</span>
-<span id="cb1-2"><a href=""></a><span class="fu">summary</span>(spam.model)</span>
-<span id="cb1-3"><a href=""></a><span class="fu">predict</span>(spam.model, newdata, <span class="at">type=</span><span class="st">"response"</span>)   <span class="co"># 預測機率</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
+<span id="cb1-2"><a href=""></a>fit_glm <span class="ot">&lt;-</span> <span class="fu">glm</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr, <span class="at">family =</span> binomial)</span>
+<span id="cb1-3"><a href=""></a><span class="fu">round</span>(<span class="fu">coef</span>(<span class="fu">summary</span>(fit_glm)), <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>            Estimate Std. Error z value Pr(&gt;|z|)
+(Intercept)   -9.773      1.770  -5.520    0.000
+npreg          0.103      0.065   1.595    0.111
+glu            0.032      0.007   4.732    0.000
+bp            -0.005      0.019  -0.257    0.797
+skin          -0.002      0.022  -0.085    0.932
+bmi            0.084      0.043   1.953    0.051
+ped            1.820      0.666   2.735    0.006
+age            0.041      0.022   1.864    0.062</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>prob <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_glm, <span class="at">newdata =</span> Pima.te, <span class="at">type =</span> <span class="st">"response"</span>)  <span class="co"># 機率</span></span>
+<span id="cb3-2"><a href=""></a>pred <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(prob <span class="sc">&gt;</span> <span class="fl">0.5</span>, <span class="st">"Yes"</span>, <span class="st">"No"</span>)                          <span class="co"># 類別標籤</span></span>
+<span id="cb3-3"><a href=""></a><span class="fu">table</span>(<span class="at">predicted =</span> pred, <span class="at">actual =</span> Pima.te<span class="sc">$</span>type)                   <span class="co"># 混淆矩陣</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         actual
+predicted  No Yes
+      No  200  43
+      Yes  23  66</code></pre>
+</div>
 </div>
 <ul>
-<li><code>summary</code> 報告係數、z 值、p 值，外加<strong>虛無與殘差離差（deviance）</strong>及 <strong>AIC</strong>（不是 R²）。</li>
-<li><code>type="response"</code> 回傳機率；設門檻（如 0.5）轉成類別標籤。</li>
-<li>「Number of Fisher Scoring iterations」報告 IRLS 配適多快收斂。</li>
-<li>多類別延伸：<code>nnet::multinom</code>（多項對數線性模型），或有序結果用 <code>MASS::polr</code>。</li>
+<li>血糖（<code>glu</code>）和家族指標（<code>ped</code>）是最強的預測變數。</li>
+<li><code>type = "response"</code> 傳回機率，再用一個門檻（這裡是 0.5）轉成類別。在測試資料上，80% 的女性被正確分類（332 位中的 266 位）。</li>
+<li><code>summary()</code> 報告的是虛無與殘差<strong>離差</strong>（deviance）以及 <strong>AIC</strong>，而不是 R²。</li>
+<li>超過兩個類別：<code>nnet::multinom()</code>；有順序的類別：<code>MASS::polr()</code>。</li>
 </ul>
 </section>
 <section id="線性與彈性判別分析" class="slide level2">
 <h2>線性與彈性判別分析</h2>
-<p>判別分析找出最能<em>分隔</em>類別的（線性）預測變數組合——<code>MASS::lda</code>（二次邊界用 <code>qda</code>）：</p>
+<p><strong>線性判別分析</strong>（linear discriminant analysis，LDA）找出最能區分各類別的預測變數線性組合。<code>MASS::lda()</code> 估計它，<code>qda()</code> 則允許彎曲的（二次）邊界：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
-<span id="cb2-2"><a href=""></a>iris.lda <span class="ot">&lt;-</span> <span class="fu">lda</span>(Species <span class="sc">~</span> ., <span class="at">data=</span>iris)</span>
-<span id="cb2-3"><a href=""></a><span class="fu">predict</span>(iris.lda, iris)<span class="sc">$</span>class          <span class="co"># 預測類別</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>fit_lda <span class="ot">&lt;-</span> <span class="fu">lda</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr)</span>
+<span id="cb5-2"><a href=""></a>pred_lda <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_lda, Pima.te)<span class="sc">$</span>class</span>
+<span id="cb5-3"><a href=""></a><span class="fu">mean</span>(pred_lda <span class="sc">==</span> Pima.te<span class="sc">$</span>type)          <span class="co"># 正確分類的比例</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.7981928</code></pre>
 </div>
-<p>更豐富的變體在套件 <code>mda</code>：</p>
-<ul>
-<li><strong><code>fda</code></strong>——<em>彈性</em>判別分析（透過迴歸做非線性邊界）；</li>
-<li><strong><code>mda</code></strong>——<em>混合</em>判別分析（每類別為高斯混合）。</li>
-</ul>
-<p>LDA 假設各類別共變異數相等、預測變數大致常態；QDA 鬆綁共變異數相等的假設。</p>
+</div>
+<p>LDA 假設預測變數大致為常態分配，而且各類別的共變異數相同；QDA 放寬了共變異數相同的假設。<code>mda</code> 套件另外提供彈性判別分析（<code>fda()</code>）和混合判別分析（<code>mda()</code>），處理更複雜的邊界。</p>
 </section>
 <section id="對數線性模型" class="slide level2">
 <h2>對數線性模型</h2>
 <p>對列聯表中的計數，<strong>對數線性模型</strong>檢驗類別變數間的關聯——<code>stats::loglin(table, margin, ...)</code>（更友善的公式介面是 <code>MASS::loglm</code>）：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
-<span id="cb3-2"><a href=""></a><span class="fu">loglm</span>(<span class="sc">~</span> Sex <span class="sc">+</span> Class <span class="sc">+</span> Survived, <span class="at">data=</span>Titanic)   <span class="co"># 互相獨立</span></span>
-<span id="cb3-3"><a href=""></a><span class="fu">loglm</span>(<span class="sc">~</span> Sex<span class="sc">*</span>Class <span class="sc">+</span> Survived, <span class="at">data=</span>Titanic)     <span class="co"># Sex、Class 有關聯</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
+<span id="cb7-2"><a href=""></a><span class="fu">loglm</span>(<span class="sc">~</span> Sex <span class="sc">+</span> Class <span class="sc">+</span> Survived, <span class="at">data=</span>Titanic)   <span class="co"># 互相獨立</span></span>
+<span id="cb7-3"><a href=""></a><span class="fu">loglm</span>(<span class="sc">~</span> Sex<span class="sc">*</span>Class <span class="sc">+</span> Survived, <span class="at">data=</span>Titanic)     <span class="co"># Sex、Class 有關聯</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>loglin</code> 的引數：表格、要配適的邊際向量清單、可選的起始估計、<code>maxit</code>（IPF 演算法的迭代上限）。</p>
 </section></section>
@@ -275,74 +294,86 @@
 </section>
 <section id="分類樹rpart" class="slide level2">
 <h2>分類樹：rpart</h2>
-<p><code>rpart</code> 以<strong>遞迴分割</strong>建樹——反覆挑出最能分隔類別的特徵來切：</p>
+<p><code>rpart()</code> 用<strong>遞迴分割</strong>（recursive partitioning）長出一棵<strong>樹</strong>：它一再依照最能區分各類別的變數和切點把資料分開：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">library</span>(rpart)</span>
-<span id="cb4-2"><a href=""></a>spam.tree <span class="ot">&lt;-</span> <span class="fu">rpart</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase)</span>
-<span id="cb4-3"><a href=""></a>spam.tree                                  <span class="co"># 各分裂的文字描述</span></span>
-<span id="cb4-4"><a href=""></a><span class="fu">printcp</span>(spam.tree)                         <span class="co"># CP 表：複雜度 vs. 誤差</span></span>
-<span id="cb4-5"><a href=""></a><span class="fu">plot</span>(spam.tree); <span class="fu">text</span>(spam.tree)           <span class="co"># 畫出來</span></span>
-<span id="cb4-6"><a href=""></a>spam.tree.pruned <span class="ot">&lt;-</span> <span class="fu">prune</span>(spam.tree, <span class="at">cp=</span><span class="fl">0.01</span>)   <span class="co"># 修剪避免過度配適</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">library</span>(rpart)</span>
+<span id="cb8-2"><a href=""></a>fit_tree <span class="ot">&lt;-</span> <span class="fu">rpart</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr)</span>
+<span id="cb8-3"><a href=""></a><span class="fu">plot</span>(fit_tree, <span class="at">margin =</span> <span class="fl">0.1</span>); <span class="fu">text</span>(fit_tree, <span class="at">cex =</span> <span class="fl">0.7</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">mean</span>(<span class="fu">predict</span>(fit_tree, Pima.te, <span class="at">type =</span> <span class="st">"class"</span>) <span class="sc">==</span> Pima.te<span class="sc">$</span>type)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.7319277</code></pre>
 </div>
-<p><code>printcp</code>／<code>plotcp</code> 的輸出（CP、nsplit、rel error、xerror）指引<strong>修剪</strong>：選使交叉驗證誤差最小的複雜度參數。</p>
+</div>
+<img data-src="ch21-zh_files/figure-revealjs/unnamed-chunk-4-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>樹很容易閱讀：從上往下沿著分割走到一片葉子即可。大樹會<strong>過度配適</strong>訓練資料。<code>printcp(fit_tree)</code> 列出每種樹大小的交叉驗證誤差（<code>xerror</code>），<code>prune(fit_tree, cp = ...)</code> 則把樹修剪回誤差最小的大小。</p>
 </section>
 <section id="bagging-與-boosting" class="slide level2">
 <h2>Bagging 與 Boosting</h2>
-<p>單棵樹不穩定；樹的<strong>集成</strong>準得多：</p>
+<p>資料稍有變動，單一棵樹就可能大幅改變。由許多棵樹組成的<strong>集成</strong>（ensemble）比較穩定，通常也比較準確：</p>
 <ul>
-<li><strong>Bagging</strong>（拔靴聚合）——<code>ipred::bagging</code> 或 <code>adabag::bagging</code>：對拔靴樣本配多棵樹、平均／投票。降低變異。</li>
-<li><strong>Boosting</strong>——<code>ada::ada</code> 或 <code>adabag::boosting</code>（AdaBoost）、<code>gbm::gbm</code>（梯度提升）：<em>依序</em>配樹，每棵聚焦前一棵的錯誤。同時降低偏誤與變異。</li>
+<li><strong>Bagging</strong>（bootstrap aggregating），<code>ipred::bagging()</code> 或 <code>adabag::bagging()</code>：用拔靴樣本估計許多棵樹，再讓它們投票，主要用來降低變異。</li>
+<li><strong>Boosting</strong>，<code>adabag::boosting()</code> 和 <code>ada::ada()</code>（AdaBoost），或 <code>gbm::gbm()</code>（梯度提升）：<strong>一棵接一棵</strong>地估計樹，每一棵都專注在前面幾棵分錯的個案上。</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">library</span>(adabag)</span>
-<span id="cb5-2"><a href=""></a>spam.bag  <span class="ot">&lt;-</span> <span class="fu">bagging</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase)</span>
-<span id="cb5-3"><a href=""></a>spam.boost <span class="ot">&lt;-</span> <span class="fu">boosting</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase)</span>
-<span id="cb5-4"><a href=""></a><span class="fu">predict</span>(spam.boost, newdata)<span class="sc">$</span>class</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">library</span>(adabag)</span>
+<span id="cb11-2"><a href=""></a>fit_bag   <span class="ot">&lt;-</span> <span class="fu">bagging</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr)</span>
+<span id="cb11-3"><a href=""></a>fit_boost <span class="ot">&lt;-</span> <span class="fu">boosting</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr)</span>
+<span id="cb11-4"><a href=""></a><span class="fu">predict</span>(fit_boost, <span class="at">newdata =</span> Pima.te)<span class="sc">$</span>class</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>這些是極易平行的——每棵樹獨立配適（第二十六章）。</p>
+<p>bagging 集成中的每棵樹彼此獨立，所以可以平行估計（第二十六章）。</p>
 </section>
 <section id="隨機森林" class="slide level2">
 <h2>隨機森林</h2>
-<p><code>randomForest</code> 既對樹做 bagging、<em>又</em>在每個分裂隨機限制可考慮的特徵，使樹彼此去相關——通常是最強的現成分類器：</p>
+<p><code>randomForest()</code> 在 bagging 之外再加上第二種隨機性：每次分割時，只能從隨機挑選的一部分預測變數中選擇，讓各棵樹彼此較不相似：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">library</span>(randomForest)</span>
-<span id="cb6-2"><a href=""></a>spam.rf <span class="ot">&lt;-</span> <span class="fu">randomForest</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase, <span class="at">ntree=</span><span class="dv">500</span>)</span>
-<span id="cb6-3"><a href=""></a>spam.rf                                <span class="co"># OOB 誤差估計＋混淆矩陣</span></span>
-<span id="cb6-4"><a href=""></a><span class="fu">importance</span>(spam.rf)                    <span class="co"># 變數重要性</span></span>
-<span id="cb6-5"><a href=""></a><span class="fu">predict</span>(spam.rf, newdata)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">library</span>(randomForest)</span>
+<span id="cb12-2"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb12-3"><a href=""></a>fit_rf <span class="ot">&lt;-</span> <span class="fu">randomForest</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr, <span class="at">ntree =</span> <span class="dv">500</span>)</span>
+<span id="cb12-4"><a href=""></a>fit_rf                       <span class="co"># 袋外（OOB）誤差與混淆矩陣</span></span>
+<span id="cb12-5"><a href=""></a><span class="fu">importance</span>(fit_rf)           <span class="co"># 各預測變數的貢獻程度</span></span>
+<span id="cb12-6"><a href=""></a><span class="fu">predict</span>(fit_rf, <span class="at">newdata =</span> Pima.te)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>關鍵旋鈕：<code>ntree</code>（樹數）、<code>mtry</code>（每次分裂試的特徵數）。<strong>袋外（OOB）</strong>誤差是免費又誠實的準確度估計——不必另留測試集。</p>
+<p>主要的設定是 <code>ntree</code>（樹的數目）和 <code>mtry</code>（每次分割時可選的預測變數個數）。每棵樹都會留下約三分之一的資料沒有用到，預測這些被留下的個案就得到<strong>袋外</strong>（out-of-bag，OOB）誤差，這是不需要另外準備測試集的誠實準確度估計。</p>
 </section></section>
 <section>
 <section id="神經網路與-svm" class="title-slide slide level1 center">
 <h1>神經網路與 SVM</h1>
 
 </section>
-<section id="神經網路" class="slide level2">
-<h2>神經網路</h2>
-<p><code>nnet::nnet</code> 配適單一隱藏層的前饋網路：</p>
+<section id="類神經網路" class="slide level2">
+<h2>類神經網路</h2>
+<p><code>nnet::nnet()</code> 估計只有一個隱藏層的前饋式類神經網路：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">library</span>(nnet)</span>
-<span id="cb7-2"><a href=""></a>spam.nn <span class="ot">&lt;-</span> <span class="fu">nnet</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase, <span class="at">size=</span><span class="dv">10</span>, <span class="at">decay=</span><span class="fl">0.01</span>, <span class="at">maxit=</span><span class="dv">200</span>)</span>
-<span id="cb7-3"><a href=""></a><span class="fu">predict</span>(spam.nn, newdata, <span class="at">type=</span><span class="st">"class"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">library</span>(nnet)</span>
+<span id="cb13-2"><a href=""></a>fit_nn <span class="ot">&lt;-</span> <span class="fu">nnet</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr, <span class="at">size =</span> <span class="dv">5</span>, <span class="at">decay =</span> <span class="fl">0.01</span>, <span class="at">maxit =</span> <span class="dv">500</span>)</span>
+<span id="cb13-3"><a href=""></a><span class="fu">predict</span>(fit_nn, <span class="at">newdata =</span> Pima.te, <span class="at">type =</span> <span class="st">"class"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>size</code> 設隱藏單元數、<code>decay</code> 是權重正則化（抑制過度配適）、<code>maxit</code> 限制迭代。（現代深度學習住在 <code>keras</code>／<code>torch</code>，想法相同、規模放大。）</p>
+<p><code>size</code> 是隱藏單元的個數，<code>decay</code> 懲罰過大的權重以減少過度配適，<code>maxit</code> 限制疊代次數。請先把預測變數標準化（例如用 <code>scale()</code>），因為預測變數的範圍差異很大時，網路的訓練效果很差。多層的深度學習則使用 <code>torch</code>、<code>keras</code> 等套件。</p>
 </section>
 <section id="支援向量機" class="slide level2">
 <h2>支援向量機</h2>
-<p><code>e1071::svm</code> 找最大邊際的邊界，以核函數處理非線性：</p>
+<p><code>e1071::svm()</code> 尋找各類別之間間隔（margin）最寬的邊界；<strong>核函數</strong>（kernel）讓邊界可以是彎曲的：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">library</span>(e1071)</span>
-<span id="cb8-2"><a href=""></a>spam.svm <span class="ot">&lt;-</span> <span class="fu">svm</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase,</span>
-<span id="cb8-3"><a href=""></a>                <span class="at">type=</span><span class="st">"C-classification"</span>, <span class="at">kernel=</span><span class="st">"radial"</span>)</span>
-<span id="cb8-4"><a href=""></a><span class="fu">predict</span>(spam.svm, newdata)</span>
-<span id="cb8-5"><a href=""></a><span class="fu">naiveBayes</span>(is_spam <span class="sc">~</span> ., <span class="at">data=</span>spambase)   <span class="co"># 同套件還有單純貝氏</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">library</span>(e1071)</span>
+<span id="cb14-2"><a href=""></a>fit_svm <span class="ot">&lt;-</span> <span class="fu">svm</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr, <span class="at">kernel =</span> <span class="st">"radial"</span>)</span>
+<span id="cb14-3"><a href=""></a><span class="fu">predict</span>(fit_svm, <span class="at">newdata =</span> Pima.te)</span>
+<span id="cb14-4"><a href=""></a><span class="fu">naiveBayes</span>(type <span class="sc">~</span> ., <span class="at">data =</span> Pima.tr)     <span class="co"># 同一套件中的單純貝氏分類器</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>type="C-classification"</code> 是標準分類器；<code>kernel</code> 可為 <code>"linear"</code>、<code>"polynomial"</code>、<code>"radial"</code>（RBF）、<code>"sigmoid"</code>。用 <code>tune</code> 調 cost 與核參數。同套件的 <code>naiveBayes</code> 提供快速的機率式基準。</p>
+<p>反應變數是因子時，<code>svm()</code> 就做分類。<code>kernel</code> 可以是 <code>"linear"</code>、<code>"polynomial"</code>、<code>"radial"</code> 或 <code>"sigmoid"</code>，<code>tune()</code> 可以搜尋 <code>cost</code> 和 <code>gamma</code> 的適當值。同一套件的 <code>naiveBayes()</code> 是快速的機率型基準模型。</p>
 </section>
-<section id="k-最近鄰以及如何選模型" class="slide level2">
-<h2>k 最近鄰，以及如何選模型</h2>
-<p>最簡單的分類器——<code>class::knn(train, test, cl, k)</code>——以最近 <code>k</code> 個鄰居的多數決替每點標記；根本沒有「配適」模型。</p>
+<section id="k-最近鄰法以及如何選擇模型" class="slide level2">
+<h2>k 最近鄰法，以及如何選擇模型</h2>
+<p>最簡單的分類器 <code>class::knn(train, test, cl, k)</code>，以最接近的 <code>k</code> 筆訓練個案多數決，替每個新個案貼上標籤，事前不需要估計任何東西。請先把預測變數標準化，讓距離可以互相比較：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">library</span>(class)</span>
+<span id="cb15-2"><a href=""></a>train_x <span class="ot">&lt;-</span> <span class="fu">scale</span>(Pima.tr[, <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>])</span>
+<span id="cb15-3"><a href=""></a>test_x  <span class="ot">&lt;-</span> <span class="fu">scale</span>(Pima.te[, <span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>], <span class="at">center =</span> <span class="fu">attr</span>(train_x, <span class="st">"scaled:center"</span>),</span>
+<span id="cb15-4"><a href=""></a>                 <span class="at">scale =</span> <span class="fu">attr</span>(train_x, <span class="st">"scaled:scale"</span>))</span>
+<span id="cb15-5"><a href=""></a><span class="fu">mean</span>(<span class="fu">knn</span>(train_x, test_x, <span class="at">cl =</span> Pima.tr<span class="sc">$</span>type, <span class="at">k =</span> <span class="dv">15</span>) <span class="sc">==</span> Pima.te<span class="sc">$</span>type)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.7710843</code></pre>
+</div>
+</div>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -352,7 +383,7 @@
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>沒有萬用最佳解。</strong> 邏輯斯迴歸好解釋；LDA 要檢查的假設少；樹好讀；<strong>隨機森林與 boosting 通常在純準確度上勝出</strong>；SVM 在高維出色；kNN 是快速基準。用獨立測試集或交叉驗證誠實比較，並以<strong>混淆矩陣</strong>判斷、別只看整體準確度。</p>
+<p><strong>沒有永遠最好的方法。</strong> 在這 200 筆訓練資料上，邏輯斯迴歸和 LDA（正確率 80%）勝過分類樹（73%）和 kNN（77%）；資料量較大時，隨機森林等集成方法常常勝出。一定要用模型<strong>沒有</strong>訓練過的資料（測試集或交叉驗證）來比較，而且要看混淆矩陣，不能只看整體正確率：在這個例子裡，漏掉一位糖尿病患比誤判一位健康的人更嚴重。</p>
 </div>
 </div>
 </div>
@@ -360,9 +391,9 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權。</strong> 本講義改編自 Joseph Adler 著、O’Reilly Media 出版之 <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）。原著作者與出版社保留一切權利。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於商業營利。</p></li>
-<li><p><strong>標示出處。</strong> 任何重製、散布或使用本教材，皆須妥善標註原始出處。</p></li>
+<li><strong>來源。</strong> 本章的主題安排參考 Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）第 21 章，O’Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。</li>
+<li><strong>軟體與資料。</strong> R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 <code>?mtcars</code>。</li>
+<li><strong>使用規範。</strong> 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。</li>
 </ul>
 
 </section></section>

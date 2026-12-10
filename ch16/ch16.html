@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-02">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-02</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="first-analyses" class="title-slide slide level1 center">
@@ -220,134 +220,117 @@ Yu-You Liou (NTU)
 </section>
 <section id="summary-statistics-mean-min-max" class="slide level2">
 <h2>Summary Statistics: mean, min, max</h2>
-<p>The building blocks for everything that follows. With the <code>dow30</code> quote data from Chapter 12 (packaged in <code>nutshell</code>):</p>
+<p>Summary statistics are the starting point of every analysis. Daily maximum temperatures from <code>airquality</code> (°F):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/dow30.rda"</span>,</span>
-<span id="cb1-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb1-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb1-5"><a href=""></a><span class="fu">mean</span>(dow30<span class="sc">$</span>Open); <span class="fu">min</span>(dow30<span class="sc">$</span>Open); <span class="fu">max</span>(dow30<span class="sc">$</span>Open)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">mean</span>(airquality<span class="sc">$</span>Temp); <span class="fu">min</span>(airquality<span class="sc">$</span>Temp); <span class="fu">max</span>(airquality<span class="sc">$</span>Temp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 36.24574</code></pre>
+<pre><code>[1] 77.88235</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.99</code></pre>
+<pre><code>[1] 56</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 122.45</code></pre>
+<pre><code>[1] 97</code></pre>
 </div>
 </div>
-<p>Two arguments worth memorizing:</p>
+<p>Two arguments are worth remembering:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">mean</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="cn">NA</span>))                  <span class="co"># any NA poisons the result...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">mean</span>(airquality<span class="sc">$</span>Ozone)                   <span class="co"># one NA makes the result NA ...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] NA</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">mean</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="cn">NA</span>), <span class="at">na.rm=</span><span class="cn">TRUE</span>)      <span class="co"># ...unless you remove it</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">mean</span>(airquality<span class="sc">$</span>Ozone, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)     <span class="co"># ... unless missing values are removed</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 3</code></pre>
+<pre><code>[1] 42.12931</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">mean</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">0</span><span class="sc">:</span><span class="dv">100</span>, <span class="dv">2000</span>))                    <span class="co"># outliers drag the mean...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>income <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">32</span>, <span class="dv">35</span>, <span class="dv">38</span>, <span class="dv">40</span>, <span class="dv">41</span>, <span class="dv">45</span>, <span class="dv">47</span>, <span class="dv">50</span>, <span class="dv">52</span>, <span class="dv">900</span>)   <span class="co"># thousand NTD; one outlier</span></span>
+<span id="cb9-2"><a href=""></a><span class="fu">mean</span>(income)                             <span class="co"># pulled up by the outlier</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 68.43689</code></pre>
+<pre><code>[1] 128</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">mean</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">0</span><span class="sc">:</span><span class="dv">100</span>, <span class="dv">2000</span>), <span class="at">trim=</span><span class="fl">0.1</span>)          <span class="co"># ...trim filters that fraction</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">mean</span>(income, <span class="at">trim =</span> <span class="fl">0.1</span>)                 <span class="co"># drop the top and bottom 10% first</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 50</code></pre>
+<pre><code>[1] 43.5</code></pre>
 </div>
 </div>
 </section>
 <section id="range-quantile-fivenum-iqr" class="slide level2">
 <h2>range, quantile, fivenum, IQR</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">range</span>(dow30<span class="sc">$</span>Open)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">range</span>(airquality<span class="sc">$</span>Temp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1]   0.99 122.45</code></pre>
+<pre><code>[1] 56 97</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">quantile</span>(dow30<span class="sc">$</span>Open, <span class="at">probs=</span><span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span>, <span class="fl">1.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">quantile</span>(airquality<span class="sc">$</span>Temp, <span class="at">probs =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span>, <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>     0%     25%     50%     75%    100% 
-  0.990  19.655  30.155  51.680 122.450 </code></pre>
+<pre><code>  0%  25%  50%  75% 100% 
+  56   72   79   85   97 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">fivenum</span>(dow30<span class="sc">$</span>Open)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">fivenum</span>(airquality<span class="sc">$</span>Temp)     <span class="co"># Tukey's five-number summary</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1]   0.990  19.650  30.155  51.680 122.450</code></pre>
+<pre><code>[1] 56 72 79 85 97</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">IQR</span>(dow30<span class="sc">$</span>Open)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">IQR</span>(airquality<span class="sc">$</span>Temp)         <span class="co"># interquartile range: 75th minus 25th percentile</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 32.025</code></pre>
+<pre><code>[1] 13</code></pre>
 </div>
 </div>
-<p>All of these combine naturally with <code>apply</code>/<code>tapply</code> for per-group statistics (Chapter 12).</p>
+<p>Combine these with <code>tapply()</code> or <code>aggregate()</code> (Chapter 12) to compute them by group, for example by month.</p>
 </section>
 <section id="summary-and-str" class="slide level2">
 <h2>summary and str</h2>
-<p>The most convenient overview is generic <code>summary</code> — quartiles + mean for numerics, top counts for factors (nothing meaningful for plain character vectors):</p>
+<p>The generic <code>summary()</code> gives the quickest overview. Numeric columns get quartiles, the mean and the number of <code>NA</code>s, and factors get counts per level:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">summary</span>(dow30[, <span class="fu">c</span>(<span class="st">"Open"</span>, <span class="st">"Volume"</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">summary</span>(airquality[, <span class="fu">c</span>(<span class="st">"Ozone"</span>, <span class="st">"Temp"</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>      Open            Volume         
- Min.   :  0.99   Min.   :1.336e+06  
- 1st Qu.: 19.66   1st Qu.:1.111e+07  
- Median : 30.16   Median :1.822e+07  
- Mean   : 36.25   Mean   :5.226e+07  
- 3rd Qu.: 51.68   3rd Qu.:4.255e+07  
- Max.   :122.45   Max.   :2.672e+09  </code></pre>
+<pre><code>     Ozone             Temp      
+ Min.   :  1.00   Min.   :56.00  
+ 1st Qu.: 18.00   1st Qu.:72.00  
+ Median : 31.50   Median :79.00  
+ Mean   : 42.13   Mean   :77.88  
+ 3rd Qu.: 63.25   3rd Qu.:85.00  
+ Max.   :168.00   Max.   :97.00  
+ NA's   :37                      </code></pre>
 </div>
 </div>
-<p>The popular alternative <code>str</code> displays an object’s <em>structure</em>:</p>
+<p><code>str()</code> shows an object’s <strong>structure</strong>: its class, size, and the type and first values of every column:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">str</span>(dow30)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">str</span>(airquality)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>'data.frame':   7482 obs. of  8 variables:
- $ symbol   : Factor w/ 30 levels "MMM","AA","AXP",..: 1 1 1 1 1 1 1 1 1 1 ...
- $ Date     : Factor w/ 252 levels "2008-09-22","2008-09-23",..: 252 251 250 249 248 247 246 245 244 243 ...
- $ Open     : num  73.9 75.1 75.3 74.8 74.6 ...
- $ High     : num  74.7 75.2 75.5 75.5 74.9 ...
- $ Low      : num  73.9 74.5 74.5 74.5 74 ...
- $ Close    : num  74.5 74.6 74.9 75.4 74.7 ...
- $ Volume   : num  2560400 4387900 3371500 2722500 3566900 ...
- $ Adj.Close: num  74.5 74.6 74.9 75.4 74.7 ...</code></pre>
+<pre><code>'data.frame':   153 obs. of  6 variables:
+ $ Ozone  : int  41 36 12 18 NA 28 23 19 8 NA ...
+ $ Solar.R: int  190 118 149 313 NA NA 299 99 19 194 ...
+ $ Wind   : num  7.4 8 12.6 11.5 14.3 14.9 8.6 13.8 20.1 8.6 ...
+ $ Temp   : int  67 72 74 62 56 66 65 59 61 69 ...
+ $ Month  : int  5 5 5 5 5 5 5 5 5 5 ...
+ $ Day    : int  1 2 3 4 5 6 7 8 9 10 ...</code></pre>
 </div>
 </div>
 </section>
 <section id="stem-a-text-histogram" class="slide level2">
 <h2>stem: a Text Histogram</h2>
-<p><code>stem(x, scale=1, width=80, atom=1e-08)</code> draws a stem-and-leaf plot right in the console. Distances of <em>missed</em> NFL field goals, 2005:</p>
+<p><code>stem(x, scale = 1, width = 80, atom = 1e-08)</code> prints a <strong>stem-and-leaf plot</strong> in the console. The leading digits form the “stem” on the left, and each observation adds one “leaf” digit on the right. Fuel economy of the 32 cars in <code>mtcars</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb25-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/field.goals.rda"</span>,</span>
-<span id="cb25-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb25-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb25-5"><a href=""></a><span class="fu">stem</span>(<span class="fu">subset</span>(field.goals, play.type<span class="sc">==</span><span class="st">"FG no"</span>)<span class="sc">$</span>yards)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">stem</span>(mtcars<span class="sc">$</span>mpg)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
   The decimal point is at the |
 
-  20 | 0
-  22 | 
-  24 | 
-  26 | 00
-  28 | 0000000
-  30 | 0000000
-  32 | 00000000
-  34 | 000
-  36 | 0000
-  38 | 00000000000000
-  40 | 0000000000
-  42 | 0000000000000000
-  44 | 000000000000
-  46 | 000000000000000000
-  48 | 000000000000000000
-  50 | 000000000000
-  52 | 0000000000000000000
-  54 | 0000
-  56 | 000
-  58 | 00
-  60 | 00
-  62 | 0</code></pre>
+  10 | 44
+  12 | 3
+  14 | 3702258
+  16 | 438
+  18 | 17227
+  20 | 00445
+  22 | 88
+  24 | 4
+  26 | 03
+  28 | 
+  30 | 44
+  32 | 49</code></pre>
 </div>
 </div>
+<p>The first line, <code>10 | 44</code>, stands for two cars with 10.4 mpg. Unlike a histogram, the display keeps the actual values.</p>
 </section></section>
 <section>
 <section id="correlation-and-covariance" class="title-slide slide level1 center">
@@ -356,52 +339,66 @@ Yu-You Liou (NTU)
 </section>
 <section id="three-correlation-measures" class="slide level2">
 <h2>Three Correlation Measures</h2>
-<p>Correlation answers “when x rises, does y rise — and how tightly?”, measuring <strong>linear dependence</strong> on a −1…1 scale. Three statistics:</p>
+<p>A <strong>correlation</strong> measures how closely two variables move together, on a scale from −1 (perfectly opposite) through 0 (no relationship) to +1 (perfectly together). R offers three measures:</p>
 <ul>
-<li><strong>Pearson</strong> — Excel’s <code>CORREL</code>; rooted in normal-distribution theory, best for normal-ish data;</li>
-<li><strong>Spearman</strong> — nonparametric, no distributional assumptions (correlates the <em>ranks</em>);</li>
-<li><strong>Kendall’s tau</strong> — compares concordant vs.&nbsp;discordant <em>pairs of rankings</em>.</li>
+<li><strong>Pearson</strong>: measures linear association. It is the usual default and is sensitive to outliers;</li>
+<li><strong>Spearman</strong>: Pearson’s correlation computed on the <strong>ranks</strong> of the data. It captures any steadily increasing or decreasing relationship and resists outliers;</li>
+<li><strong>Kendall’s tau</strong>: also based on ranks. It compares how many pairs of observations are ordered the same way on both variables.</li>
 </ul>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">cor</span>(x, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">use =</span> <span class="st">"everything"</span>,</span>
 <span id="cb27-2"><a href=""></a>    <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"pearson"</span>, <span class="st">"kendall"</span>, <span class="st">"spearman"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>x</code>,<code>y</code> may be two vectors, or one data frame/matrix (→ a correlation <em>matrix</em>). <code>use</code> handles <code>NA</code>s: <code>"all.obs"</code> (error), <code>"everything"</code> (NA result), <code>"complete.obs"</code> / <code>"na.or.complete"</code> (drop incomplete rows), <code>"pairwise.complete.obs"</code> (drop per pair).</p>
+<p>Give two vectors, or one matrix or data frame (the result is then a <strong>correlation matrix</strong>). <code>use</code> decides what happens with <code>NA</code>: <code>"everything"</code> returns <code>NA</code>, <code>"complete.obs"</code> drops incomplete rows, and <code>"pairwise.complete.obs"</code> drops them pair by pair.</p>
 </section>
-<section id="example-weight-gain-and-birth-weight" class="slide level2">
-<h2>Example: Weight Gain and Birth Weight</h2>
-<p>Does the mother’s weight gain correlate with the baby’s weight? Clean first (valid values, single births, gestation &gt; 35 weeks), then look — 100k+ points need <code>smoothScatter</code>, not <code>plot</code>:</p>
+<section id="example-ozone-and-temperature" class="slide level2">
+<h2>Example: Ozone and Temperature</h2>
+<p>Are hot days also high-ozone days? <code>Ozone</code> has missing values, so specify <code>use</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb28-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/births2006.smpl.rda"</span>,</span>
-<span id="cb28-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb28-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb28-5"><a href=""></a>births2006.cln <span class="ot">&lt;-</span> births2006.smpl[</span>
-<span id="cb28-6"><a href=""></a>  <span class="sc">!</span><span class="fu">is.na</span>(births2006.smpl<span class="sc">$</span>WTGAIN) <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(births2006.smpl<span class="sc">$</span>DBWT) <span class="sc">&amp;</span></span>
-<span id="cb28-7"><a href=""></a>  births2006.smpl<span class="sc">$</span>DPLURAL <span class="sc">==</span> <span class="st">"1 Single"</span> <span class="sc">&amp;</span> births2006.smpl<span class="sc">$</span>ESTGEST<span class="sc">&gt;</span><span class="dv">35</span>,]</span>
-<span id="cb28-8"><a href=""></a><span class="fu">smoothScatter</span>(births2006.cln<span class="sc">$</span>WTGAIN, births2006.cln<span class="sc">$</span>DBWT)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">cor</span>(births2006.cln<span class="sc">$</span>WTGAIN, births2006.cln<span class="sc">$</span>DBWT)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="fu">cor</span>(airquality<span class="sc">$</span>Ozone, airquality<span class="sc">$</span>Temp)                          <span class="co"># NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.1751866</code></pre>
+<pre><code>[1] NA</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a><span class="fu">cor</span>(births2006.cln<span class="sc">$</span>WTGAIN, births2006.cln<span class="sc">$</span>DBWT, <span class="at">method=</span><span class="st">"spearman"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="fu">cor</span>(airquality<span class="sc">$</span>Ozone, airquality<span class="sc">$</span>Temp, <span class="at">use =</span> <span class="st">"complete.obs"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.1776192</code></pre>
+<pre><code>[1] 0.6983603</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="fu">cor</span>(airquality<span class="sc">$</span>Ozone, airquality<span class="sc">$</span>Temp, <span class="at">use =</span> <span class="st">"complete.obs"</span>,</span>
+<span id="cb32-2"><a href=""></a>    <span class="at">method =</span> <span class="st">"spearman"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.774043</code></pre>
 </div>
 </div>
-<img data-src="ch16_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>A modest correlation by either measure — the blob is angled, just barely. (The book used the full 3.2M-record file; our 10% sample gives near-identical values.)</p>
+<p>Both measures show a strong positive relationship (about 0.70 and 0.77). A correlation matrix compares several variables at once:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a><span class="fu">round</span>(<span class="fu">cor</span>(mtcars[, <span class="fu">c</span>(<span class="st">"mpg"</span>, <span class="st">"wt"</span>, <span class="st">"hp"</span>, <span class="st">"qsec"</span>)]), <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       mpg    wt    hp  qsec
+mpg   1.00 -0.87 -0.78  0.42
+wt   -0.87  1.00  0.66 -0.17
+hp   -0.78  0.66  1.00 -0.71
+qsec  0.42 -0.17 -0.71  1.00</code></pre>
+</div>
+</div>
+<p>Heavier and more powerful cars have lower mpg. Correlation alone does not show which variable affects which.</p>
 </section>
 <section id="covariance" class="slide level2">
 <h2>Covariance</h2>
-<p><strong>Covariance</strong> is the Pearson numerator — same arguments as <code>cor</code>:</p>
+<p><strong>Covariance</strong> is the unscaled version of Pearson’s correlation. Its size depends on the units of the variables, so it is harder to interpret. <code>cov()</code> takes the same arguments as <code>cor()</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a><span class="fu">cov</span>(births2006.cln<span class="sc">$</span>WTGAIN, births2006.cln<span class="sc">$</span>DBWT)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a><span class="fu">cov</span>(airquality<span class="sc">$</span>Ozone, airquality<span class="sc">$</span>Temp, <span class="at">use =</span> <span class="st">"complete.obs"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1176.469</code></pre>
+<pre><code>[1] 218.5212</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">cov2cor</span>(<span class="fu">cov</span>(mtcars[, <span class="fu">c</span>(<span class="st">"mpg"</span>, <span class="st">"wt"</span>, <span class="st">"hp"</span>)]))   <span class="co"># covariance matrix -&gt; correlations</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>           mpg         wt         hp
+mpg  1.0000000 -0.8676594 -0.7761684
+wt  -0.8676594  1.0000000  0.6587479
+hp  -0.7761684  0.6587479  1.0000000</code></pre>
 </div>
 </div>
-<p>Relatives: <code>cov2cor</code> converts a covariance matrix to a correlation matrix; <code>cov.wt(x, wt=, cor=, center=, method=c("unbiased","ML"))</code> computes <em>weighted</em> covariance.</p>
+<p><code>cov.wt(x, wt, cor = FALSE, center = TRUE, method = c("unbiased", "ML"))</code> computes a <strong>weighted</strong> covariance matrix.</p>
 </section></section>
 <section>
 <section id="principal-components-analysis" class="title-slide slide level1 center">
@@ -410,79 +407,57 @@ Yu-You Liou (NTU)
 </section>
 <section id="prcomp-and-princomp" class="slide level2 tight">
 <h2>prcomp and princomp</h2>
-<p><strong>PCA</strong> rewrites possibly-correlated variables as uncorrelated components. Two implementations: <code>prcomp</code> (preferred; formula method <code>prcomp(~..., data=, subset=, na.action=)</code>, default method with <code>retx</code>, <code>center=TRUE</code>, <code>scale.</code>, <code>tol</code>) and the S-PLUS-compatible <code>princomp</code> (eigendecomposition of the correlation/covariance matrix) — the book demonstrates the latter.</p>
-<p>Data: team batting statistics 2000–2008, extracted from the Baseball Databank by SQL (renamed to readable play names) and packaged as <code>team.batting.00to08</code>:</p>
+<p><strong>Principal components analysis (PCA)</strong> replaces several correlated variables with a smaller number of uncorrelated <strong>components</strong> that keep most of the variation. R has two functions: <code>prcomp()</code> (recommended; arguments include <code>center</code>, <code>scale.</code> and <code>retx</code>) and <code>princomp()</code> (kept for compatibility with S-PLUS).</p>
+<p><code>USArrests</code> gives, for each US state in 1973, arrests per 100,000 residents for assault, murder and rape, plus the share of the urban population. The variables have different units, so standardize them with <code>scale. = TRUE</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb35-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/team.batting.00to08.rda"</span>,</span>
-<span id="cb35-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb35-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb35-5"><a href=""></a>batting.pca <span class="ot">&lt;-</span> <span class="fu">princomp</span>(<span class="sc">~</span>singles<span class="sc">+</span>doubles<span class="sc">+</span>triples<span class="sc">+</span>homeruns<span class="sc">+</span></span>
-<span id="cb35-6"><a href=""></a>                          walks<span class="sc">+</span>hitbypitch<span class="sc">+</span>sacrificeflies<span class="sc">+</span></span>
-<span id="cb35-7"><a href=""></a>                          stolenbases<span class="sc">+</span>caughtstealing,</span>
-<span id="cb35-8"><a href=""></a>                        <span class="at">data=</span>team.batting<span class="fl">.00</span>to08)</span>
-<span id="cb35-9"><a href=""></a><span class="fu">summary</span>(batting.pca)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a>pca <span class="ot">&lt;-</span> <span class="fu">prcomp</span>(USArrests, <span class="at">scale. =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb40-2"><a href=""></a><span class="fu">summary</span>(pca)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Importance of components:
-                           Comp.1     Comp.2     Comp.3      Comp.4      Comp.5
-Standard deviation     74.9009809 61.8710858 31.8113983 27.98819003 23.78885885
-Proportion of Variance  0.4610727  0.3146081  0.0831687  0.06437897  0.04650949
-Cumulative Proportion   0.4610727  0.7756807  0.8588494  0.92322841  0.96973790
-                            Comp.6      Comp.7      Comp.8      Comp.9
-Standard deviation     12.88429066 9.150840397 8.283972499 7.060503344
-Proportion of Variance  0.01364317 0.006882026 0.005639904 0.004096998
-Cumulative Proportion   0.98338107 0.990263099 0.995903002 1.000000000</code></pre>
+                          PC1    PC2     PC3     PC4
+Standard deviation     1.5749 0.9949 0.59713 0.41645
+Proportion of Variance 0.6201 0.2474 0.08914 0.04336
+Cumulative Proportion  0.6201 0.8675 0.95664 1.00000</code></pre>
 </div>
 </div>
-<p>Two components already carry ~78% of the variance; four carry ~92%.</p>
+<p>The first two components together keep about 87% of the total variance.</p>
 </section>
 <section id="loadings" class="slide level2 tight">
 <h2>loadings</h2>
-<p><code>loadings</code> shows each variable’s contribution to each component:</p>
+<p>The <strong>loadings</strong> (in <code>prcomp()</code> output, the <code>rotation</code> matrix) show how much each variable contributes to each component:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a><span class="fu">loadings</span>(batting.pca)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a><span class="fu">round</span>(pca<span class="sc">$</span>rotation, <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>
-Loadings:
-               Comp.1 Comp.2 Comp.3 Comp.4 Comp.5 Comp.6 Comp.7 Comp.8 Comp.9
-singles         0.313  0.929  0.136         0.136                            
-doubles                       0.437  0.121 -0.877                0.100       
-triples                                                  -0.424 -0.775  0.449
-homeruns       -0.235         0.383  0.825  0.324                            
-walks          -0.914  0.328 -0.150 -0.182                                   
-hitbypitch                                         0.989                     
-sacrificeflies                                           -0.321 -0.330 -0.882
-stolenbases            0.131 -0.758  0.502 -0.307         0.232              
-caughtstealing               -0.208  0.104               -0.813  0.521  0.105
-
-               Comp.1 Comp.2 Comp.3 Comp.4 Comp.5 Comp.6 Comp.7 Comp.8 Comp.9
-SS loadings     1.000  1.000  1.000  1.000  1.000  1.000  1.000  1.000  1.000
-Proportion Var  0.111  0.111  0.111  0.111  0.111  0.111  0.111  0.111  0.111
-Cumulative Var  0.111  0.222  0.333  0.444  0.556  0.667  0.778  0.889  1.000</code></pre>
+<pre><code>           PC1   PC2   PC3   PC4
+Murder   -0.54 -0.42  0.34  0.65
+Assault  -0.58 -0.19  0.27 -0.74
+UrbanPop -0.28  0.87  0.38  0.13
+Rape     -0.54  0.17 -0.82  0.09</code></pre>
 </div>
 </div>
+<p>PC1 weights the three crime rates about equally. It measures the overall crime level. PC2 is dominated by <code>UrbanPop</code>, so it separates urban states from rural ones. The signs are arbitrary. Flipping all signs of a component does not change its meaning.</p>
 </section>
 <section id="scree-plot-and-biplot" class="slide level2 tight">
 <h2>Scree Plot and Biplot</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href=""></a><span class="fu">plot</span>(batting.pca)                                      <span class="co"># "scree" plot</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a><span class="fu">screeplot</span>(pca, <span class="at">type =</span> <span class="st">"lines"</span>)               <span class="co"># variance of each component</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="ch16_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center" width="960"></p>
+<p><img data-src="ch16_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center" width="960"></p>
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a><span class="fu">biplot</span>(batting.pca, <span class="at">cex=</span><span class="fl">0.5</span>, <span class="at">col=</span><span class="fu">c</span>(<span class="st">"gray50"</span>, <span class="st">"black"</span>)) <span class="co"># variables + observations</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href=""></a><span class="fu">biplot</span>(pca, <span class="at">cex =</span> <span class="fl">0.5</span>, <span class="at">col =</span> <span class="fu">c</span>(<span class="st">"gray40"</span>, <span class="st">"black"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="ch16_files/figure-revealjs/unnamed-chunk-12-2.png" class="quarto-figure quarto-figure-center" width="960"></p>
+<p><img data-src="ch16_files/figure-revealjs/unnamed-chunk-13-2.png" class="quarto-figure quarto-figure-center" width="960"></p>
 </figure>
 </div>
 </div>
 </div>
-<p>The biplot draws variable contributions to components 1–2 <em>and</em> the observations on one scale: singles and walks dominate the first two components. (This data returns for linear modeling in Chapter 20.)</p>
+<p>The <strong>scree plot</strong> shows how quickly the components’ variances fall, which helps decide how many components to keep. The <strong>biplot</strong> draws the states (points labeled by name) and the variables (arrows) in the plane of the first two components. States far along the crime arrows have high crime rates.</p>
 </section></section>
 <section>
 <section id="factor-analysis" class="title-slide slide level1 center">
@@ -491,12 +466,12 @@ Cumulative Var  0.111  0.222  0.333  0.444  0.556  0.667  0.778  0.889  1.000</c
 </section>
 <section id="factanal" class="slide level2">
 <h2>factanal</h2>
-<p>Some quantities are observable (test scores); some are not (intelligence). <strong>Factor analysis</strong> infers hidden factors from observed variables — <code>factanal</code> in <code>stats</code>:</p>
+<p>Some quantities cannot be observed directly, such as “verbal ability” or “customer satisfaction”. <strong>Factor analysis</strong> estimates such hidden <strong>factors</strong> from several observed variables, for example test scores or survey items. In R, use <code>factanal()</code> from the stats package:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href=""></a><span class="fu">factanal</span>(x, factors, <span class="at">data =</span> <span class="cn">NULL</span>, <span class="at">covmat =</span> <span class="cn">NULL</span>, <span class="at">n.obs =</span> <span class="cn">NA</span>,</span>
-<span id="cb41-2"><a href=""></a>         subset, na.action, <span class="at">start =</span> <span class="cn">NULL</span>,</span>
-<span id="cb41-3"><a href=""></a>         <span class="at">scores =</span> <span class="fu">c</span>(<span class="st">"none"</span>, <span class="st">"regression"</span>, <span class="st">"Bartlett"</span>),</span>
-<span id="cb41-4"><a href=""></a>         <span class="at">rotation =</span> <span class="st">"varimax"</span>, <span class="at">control =</span> <span class="cn">NULL</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">factanal</span>(x, factors, <span class="at">data =</span> <span class="cn">NULL</span>, <span class="at">covmat =</span> <span class="cn">NULL</span>, <span class="at">n.obs =</span> <span class="cn">NA</span>,</span>
+<span id="cb46-2"><a href=""></a>         subset, na.action, <span class="at">start =</span> <span class="cn">NULL</span>,</span>
+<span id="cb46-3"><a href=""></a>         <span class="at">scores =</span> <span class="fu">c</span>(<span class="st">"none"</span>, <span class="st">"regression"</span>, <span class="st">"Bartlett"</span>),</span>
+<span id="cb46-4"><a href=""></a>         <span class="at">rotation =</span> <span class="st">"varimax"</span>, <span class="at">control =</span> <span class="cn">NULL</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
 <colgroup>
@@ -506,36 +481,37 @@ Cumulative Var  0.111  0.222  0.333  0.444  0.556  0.667  0.778  0.889  1.000</c
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>x</code> / <code>data</code></td>
-<td>formula or numeric matrix (+ data frame for the formula)</td>
+<td><code>x</code>, <code>data</code></td>
+<td>a formula (with <code>data</code>) or a numeric matrix of observed variables</td>
 </tr>
 <tr class="even">
 <td><code>factors</code></td>
-<td>how many factors to fit</td>
+<td>the number of factors to estimate</td>
 </tr>
 <tr class="odd">
-<td><code>covmat</code> / <code>n.obs</code></td>
-<td>alternatively: a covariance matrix (or <code>cov.wt</code> output) + observation count</td>
+<td><code>covmat</code>, <code>n.obs</code></td>
+<td>instead of raw data, a covariance matrix and the number of observations</td>
 </tr>
 <tr class="even">
-<td><code>subset</code> / <code>na.action</code> / <code>start</code></td>
-<td>the usual suspects</td>
+<td><code>subset</code>, <code>na.action</code>, <code>start</code></td>
+<td>rows to use, handling of <code>NA</code>, starting values</td>
 </tr>
 <tr class="odd">
 <td><code>scores</code></td>
-<td><code>"none"</code>, <code>"regression"</code> (Thompson), <code>"Bartlett"</code> (weighted least squares)</td>
+<td>compute factor scores for each observation: <code>"none"</code>, <code>"regression"</code> or <code>"Bartlett"</code></td>
 </tr>
 <tr class="even">
 <td><code>rotation</code></td>
-<td>factor rotation function, default <code>"varimax"</code></td>
+<td>rotation that makes the factors easier to interpret. Default <code>"varimax"</code></td>
 </tr>
 </tbody>
 </table>
+<p>For example, <code>factanal(factors = 2, covmat = ability.cov)</code> analyzes six ability tests from R’s <code>ability.cov</code> data.</p>
 </section></section>
 <section>
 <section id="bootstrap-resampling" class="title-slide slide level1 center">
@@ -544,55 +520,64 @@ Cumulative Var  0.111  0.222  0.333  0.444  0.556  0.667  0.778  0.889  1.000</c
 </section>
 <section id="the-idea-and-boot" class="slide level2">
 <h2>The Idea, and boot</h2>
-<p>Is your statistic sensitive to a few outliers? What’s its sampling range? <strong>Bootstrapping</strong> answers for <em>any</em> statistic: repeatedly resample observations <strong>with replacement</strong>, recompute the statistic, study the spread — formally, an estimate of an estimator’s <strong>bias</strong>.</p>
+<p>How precise is a statistic, and is it biased? For the mean there are formulas. For a median, a ratio or a trimmed mean there often are none. <strong>Bootstrapping</strong> answers the question for almost any statistic: draw many new samples from the data <strong>with replacement</strong>, compute the statistic for each, and look at how the results vary. Their spread estimates the <strong>standard error</strong>, and the gap between their average and the original value estimates the <strong>bias</strong>.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a><span class="fu">library</span>(boot)</span>
-<span id="cb42-2"><a href=""></a><span class="fu">boot</span>(data, statistic, R, <span class="at">sim=</span><span class="st">"ordinary"</span>, <span class="at">stype=</span><span class="st">"i"</span>,</span>
-<span id="cb42-3"><a href=""></a>     <span class="at">strata=</span><span class="fu">rep</span>(<span class="dv">1</span>,n), <span class="at">L=</span><span class="cn">NULL</span>, <span class="at">m=</span><span class="dv">0</span>, <span class="at">weights=</span><span class="cn">NULL</span>,</span>
-<span id="cb42-4"><a href=""></a>     <span class="at">ran.gen=</span><span class="cf">function</span>(d, p) d, <span class="at">mle=</span><span class="cn">NULL</span>, <span class="at">simple=</span><span class="cn">FALSE</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href=""></a><span class="fu">library</span>(boot)</span>
+<span id="cb47-2"><a href=""></a><span class="fu">boot</span>(data, statistic, R, <span class="at">sim =</span> <span class="st">"ordinary"</span>, <span class="at">stype =</span> <span class="st">"i"</span>,</span>
+<span id="cb47-3"><a href=""></a>     <span class="at">strata =</span> <span class="fu">rep</span>(<span class="dv">1</span>, n), <span class="at">L =</span> <span class="cn">NULL</span>, <span class="at">m =</span> <span class="dv">0</span>, <span class="at">weights =</span> <span class="cn">NULL</span>,</span>
+<span id="cb47-4"><a href=""></a>     <span class="at">ran.gen =</span> <span class="cf">function</span>(d, p) d, <span class="at">mle =</span> <span class="cn">NULL</span>, <span class="at">simple =</span> <span class="cn">FALSE</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Key arguments: <code>data</code>; <code>statistic</code> — a <em>function of (data, selection)</em> where <code>stype</code> defines the second argument (<code>"i"</code> indices, <code>"f"</code> frequencies, <code>"w"</code> weights); <code>R</code> — number of replicates; <code>sim</code> — <code>"ordinary"</code>, <code>"parametric"</code>, <code>"balanced"</code>, <code>"permutation"</code>, <code>"antithetic"</code>; <code>strata</code> for multisample problems; <code>ran.gen</code>/<code>mle</code> for parametric simulation; <code>simple=TRUE</code> trades time for memory.</p>
+<ul>
+<li><code>statistic</code>: a function <code>function(data, i)</code> that computes the statistic from the rows <code>i</code> of a resample (<code>stype = "i"</code>: indices);</li>
+<li><code>R</code>: number of resamples, for example 1,000 or more;</li>
+<li><code>sim</code>: <code>"ordinary"</code> resampling, or <code>"parametric"</code>, <code>"balanced"</code>, <code>"permutation"</code>, <code>"antithetic"</code>;</li>
+<li><code>strata</code>: resample within groups. <code>ran.gen</code> and <code>mle</code> are for parametric bootstraps.</li>
+</ul>
 </section>
-<section id="example-how-biased-is-the-median" class="slide level2 tight">
-<h2>Example: How Biased Is the Median?</h2>
-<p>Media report <em>median</em> home prices. Bootstrapping June 2008 San Francisco sale prices:</p>
+<section id="example-bootstrapping-a-median" class="slide level2 tight">
+<h2>Example: Bootstrapping a Median</h2>
+<p>Ozone levels are skewed, so the median is a better summary than the mean. How precise is the sample median?</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb43-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/sanfrancisco.home.sales.rda"</span>,</span>
-<span id="cb43-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb43-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb43-5"><a href=""></a>home.sale.prices.june2008 <span class="ot">&lt;-</span> <span class="fu">subset</span>(sanfrancisco.home.sales,</span>
-<span id="cb43-6"><a href=""></a>  <span class="fu">format</span>(date, <span class="st">"%Y-%m"</span>)<span class="sc">==</span><span class="st">"2008-06"</span>)<span class="sc">$</span>price</span>
-<span id="cb43-7"><a href=""></a><span class="fu">library</span>(boot)</span>
-<span id="cb43-8"><a href=""></a>b <span class="ot">&lt;-</span> <span class="fu">boot</span>(<span class="at">data=</span>home.sale.prices.june2008,</span>
-<span id="cb43-9"><a href=""></a>          <span class="at">statistic=</span><span class="cf">function</span>(d, i) { <span class="fu">median</span>(d[i]) },</span>
-<span id="cb43-10"><a href=""></a>          <span class="at">R=</span><span class="dv">1000</span>)</span>
-<span id="cb43-11"><a href=""></a>b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href=""></a><span class="fu">library</span>(boot)</span>
+<span id="cb48-2"><a href=""></a>oz <span class="ot">&lt;-</span> <span class="fu">na.omit</span>(airquality<span class="sc">$</span>Ozone)</span>
+<span id="cb48-3"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb48-4"><a href=""></a>b <span class="ot">&lt;-</span> <span class="fu">boot</span>(<span class="at">data =</span> oz, <span class="at">statistic =</span> <span class="cf">function</span>(d, i) <span class="fu">median</span>(d[i]), <span class="at">R =</span> <span class="dv">1000</span>)</span>
+<span id="cb48-5"><a href=""></a>b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 ORDINARY NONPARAMETRIC BOOTSTRAP
 
 
 Call:
-boot(data = home.sale.prices.june2008, statistic = function(d, 
-    i) {
-    median(d[i])
-}, R = 1000)
+boot(data = oz, statistic = function(d, i) median(d[i]), R = 1000)
 
 
 Bootstrap Statistics :
     original  bias    std. error
-t1*   845000 -3990.5     22636.2</code></pre>
+t1*     31.5  -0.185    3.681824</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href=""></a><span class="fu">boot.ci</span>(b, <span class="at">type =</span> <span class="st">"perc"</span>)     <span class="co"># 95% percentile confidence interval</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+Based on 1000 bootstrap replicates
+
+CALL : 
+boot.ci(boot.out = b, type = "perc")
+
+Intervals : 
+Level     Percentile     
+95%   (23, 38 )  
+Calculations and Intervals on Original Scale</code></pre>
 </div>
 </div>
-<p>Verdict: the median is a very slightly biased estimator here — and now we also know its standard error, free of any normality assumption.</p>
+<p><code>original</code> is the sample median, <code>bias</code> the estimated bias and <code>std. error</code> the bootstrap standard error. The confidence interval needs no assumption that the data are normal.</p>
 </section>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 16 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

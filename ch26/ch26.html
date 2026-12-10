@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-07-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,17 +211,17 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-07-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="big-data-with-r" class="title-slide slide level1 center">
 <h1><strong>Big Data with R</strong></h1>
 
 </section>
-<section id="why-hadoop" class="slide level2">
-<h2>Why Hadoop</h2>
-<p>Some problems are too big for one machine. The fix: <strong>break the work into pieces, solve them in parallel, recombine</strong> — the laundry analogy: ten washers finish ten loads in the time one washer does one. Many statistical methods are naturally parallel — bagging, boosting, and random forests (Chapters 20–21) fit each tree independently.</p>
-<p>In the book’s era, <strong>Hadoop</strong> was the de facto standard for big data: store enormous data sets, run computations across a cluster, tolerate machine failures. This chapter shows how to drive Hadoop from R.</p>
+<section id="why-split-the-work" class="slide level2">
+<h2>Why Split the Work?</h2>
+<p>When a data set or a computation is too large for one computer, or one processor core, the usual answer is to <strong>split the work into independent pieces, process the pieces at the same time, and combine the results</strong>. Many statistical methods split naturally: each bootstrap replicate, each cross-validation fold, and each tree of a random forest (Chapter 21) can be computed separately.</p>
+<p><strong>Hadoop</strong>, first released in 2006, made this approach popular for very large data. It stores data across many machines, runs the computation on the machines that hold the data, and carries on when a machine fails. This chapter explains the main ideas and how R connects to them.</p>
 <div class="callout callout-warning callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -231,7 +231,7 @@ Yu-You Liou (NTU)
 <p><strong>Warning</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>A snapshot of 2012.</strong> Hadoop’s dominance has faded — today’s big-data work leans on <strong>Spark</strong> (R interface <code>sparklyr</code>), cloud data warehouses, and <code>arrow</code>/<code>duckdb</code> for larger-than-memory data on one machine. The <em>concepts</em> below — Map/Reduce, distributed storage — remain foundational, and several still power modern systems.</p>
+<p><strong>Tools change, ideas stay.</strong> Much large-scale work has since moved from Hadoop to <strong>Spark</strong> (R interface: <code>sparklyr</code>) and to cloud data warehouses. For data that are larger than memory but fit on one disk, <code>arrow</code> and <code>duckdb</code> often make a cluster unnecessary. The ideas below, Map/Reduce and distributed storage, are still inside these newer systems.</p>
 </div>
 </div>
 </div>
@@ -243,66 +243,87 @@ Yu-You Liou (NTU)
 </section>
 <section id="mapreduce" class="slide level2">
 <h2>Map/Reduce</h2>
-<p>Hadoop’s programming model splits every job into two steps:</p>
+<p>Hadoop’s programming model divides a job into two steps:</p>
 <ul>
-<li><strong>Map</strong> — process each record independently, emitting key–value pairs. (Parse each web-log line; emit <code>(location, 1)</code>.)</li>
-<li><strong>Reduce</strong> — gather all values for each key and combine them. (Sum the counts per location.)</li>
+<li><strong>Map</strong>: each machine reads its own part of the data and turns every record into <strong>key–value pairs</strong>, here (city, sales). The map steps do not depend on each other, so more machines make this step faster.</li>
+<li><strong>Reduce</strong>: the pairs are grouped by key, and one function combines the values for each key, here by adding them up.</li>
 </ul>
-<p>Because every map runs independently, the work spreads across as many machines as you have. Classic examples from the book: a <strong>web-traffic report</strong>, <strong>traffic by location</strong>, and <strong>predicting user behavior</strong> — all expressible as map then reduce.</p>
+<p>The same idea in plain R, with orders stored in three parts:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>part1 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">city =</span> <span class="fu">c</span>(<span class="st">"Taipei"</span>, <span class="st">"Tainan"</span>, <span class="st">"Taipei"</span>), <span class="at">amount =</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">80</span>, <span class="dv">60</span>))</span>
+<span id="cb1-2"><a href=""></a>part2 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">city =</span> <span class="fu">c</span>(<span class="st">"Taichung"</span>, <span class="st">"Taipei"</span>),         <span class="at">amount =</span> <span class="fu">c</span>(<span class="dv">200</span>, <span class="dv">40</span>))</span>
+<span id="cb1-3"><a href=""></a>part3 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">city =</span> <span class="fu">c</span>(<span class="st">"Tainan"</span>, <span class="st">"Taichung"</span>),         <span class="at">amount =</span> <span class="fu">c</span>(<span class="dv">90</span>, <span class="dv">30</span>))</span>
+<span id="cb1-4"><a href=""></a>parts <span class="ot">&lt;-</span> <span class="fu">list</span>(part1, part2, part3)              <span class="co"># as if on three machines</span></span>
+<span id="cb1-5"><a href=""></a>mapped <span class="ot">&lt;-</span> <span class="fu">lapply</span>(parts, <span class="cf">function</span>(p) <span class="fu">tapply</span>(p<span class="sc">$</span>amount, p<span class="sc">$</span>city, sum))   <span class="co"># map</span></span>
+<span id="cb1-6"><a href=""></a>pairs <span class="ot">&lt;-</span> <span class="fu">unlist</span>(mapped)                         <span class="co"># keys (cities) and values</span></span>
+<span id="cb1-7"><a href=""></a><span class="fu">tapply</span>(pairs, <span class="fu">names</span>(pairs), sum)                <span class="co"># reduce: total per city</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Taichung   Tainan   Taipei 
+     230      170      220 </code></pre>
+</div>
+</div>
 </section>
 <section id="the-two-pillars" class="slide level2">
 <h2>The Two Pillars</h2>
-<p>Beyond Map/Reduce, Hadoop provides:</p>
+<p>Map/Reduce relies on two other parts of Hadoop:</p>
 <ul>
-<li><strong>Distributed data storage — HDFS</strong> (Hadoop Distributed File System): splits files into blocks, replicates them across machines for fault tolerance, and presents one logical file system.</li>
-<li><strong>Cluster management</strong> — schedules jobs across servers, restarts failed tasks, moves computation to where the data lives.</li>
+<li><strong>HDFS</strong> (Hadoop Distributed File System) cuts each file into large blocks and spreads them over the machines. Every block is stored on several machines, three by default, so a broken disk loses no data. To the user it still looks like one file system.</li>
+<li><strong>YARN</strong>, the cluster manager, decides which machine runs which task, restarts tasks that fail, and sends the computation to the machines that already hold the data. Moving code is cheaper than moving large data.</li>
 </ul>
-<p>The framework itself is written in Java, but you need not write Java — R can drive it.</p>
+<p>Hadoop itself is written in Java, but you do not need Java: R can hand its functions to Hadoop, as the next slides show.</p>
 </section></section>
 <section>
-<section id="driving-hadoop-from-r" class="title-slide slide level1 center">
-<h1>Driving Hadoop from R</h1>
+<section id="from-one-machine-to-a-cluster" class="title-slide slide level1 center">
+<h1>From One Machine to a Cluster</h1>
 
 </section>
-<section id="three-routes" class="slide level2">
-<h2>Three Routes</h2>
-<p>The book describes three ways to use Hadoop from R:</p>
-<ul>
-<li><strong>RHadoop</strong> — the most mature, best-integrated set of R packages;</li>
-<li><strong>Segue</strong> — runs R <code>lapply</code>-style jobs on Amazon Elastic MapReduce;</li>
-<li><strong>Hadoop streaming</strong> — feed any R script to Hadoop as a mapper/reducer via standard input and output.</li>
-</ul>
-</section>
-<section id="rhadoop" class="slide level2">
-<h2>RHadoop</h2>
-<p>RHadoop is three packages:</p>
-<ul>
-<li><strong><code>rmr</code></strong> — the core: write Map/Reduce jobs <em>in R</em>, move data in and out;</li>
-<li><strong><code>rhdfs</code></strong> — manage files on HDFS from R (most ordinary file operations);</li>
-<li><strong><code>rhbase</code></strong> — interface to HBase, Hadoop’s database.</li>
-</ul>
-<p>Setup, then a job (<code>rmr</code> syntax, shown unevaluated — it needs a Hadoop cluster):</p>
+<section id="parallel-computing-on-one-computer" class="slide level2">
+<h2>Parallel Computing on One Computer</h2>
+<p>Before renting a cluster, use the cores you already have. The built-in <code>parallel</code> package runs pieces of work in several R processes at once:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(rmr2)</span>
-<span id="cb1-2"><a href=""></a><span class="co"># count deaths by sex: a map step and a reduce step, both R functions</span></span>
-<span id="cb1-3"><a href=""></a>result <span class="ot">&lt;-</span> <span class="fu">mapreduce</span>(</span>
-<span id="cb1-4"><a href=""></a>  <span class="at">input =</span> <span class="st">"deaths.csv"</span>,</span>
-<span id="cb1-5"><a href=""></a>  <span class="at">map    =</span> <span class="cf">function</span>(k, v) <span class="fu">keyval</span>(v<span class="sc">$</span>sex, <span class="dv">1</span>),</span>
-<span id="cb1-6"><a href=""></a>  <span class="at">reduce =</span> <span class="cf">function</span>(sex, counts) <span class="fu">keyval</span>(sex, <span class="fu">sum</span>(counts)))</span>
-<span id="cb1-7"><a href=""></a><span class="fu">from.dfs</span>(result)                 <span class="co"># pull results back into R</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">library</span>(parallel)</span>
+<span id="cb3-2"><a href=""></a>boot_median <span class="ot">&lt;-</span> <span class="cf">function</span>(i) <span class="fu">median</span>(<span class="fu">sample</span>(faithful<span class="sc">$</span>waiting, <span class="at">replace =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb3-3"><a href=""></a>cl <span class="ot">&lt;-</span> <span class="fu">makeCluster</span>(<span class="dv">2</span>)                        <span class="co"># start 2 worker R sessions</span></span>
+<span id="cb3-4"><a href=""></a><span class="fu">clusterSetRNGStream</span>(cl, <span class="dv">1</span>)                  <span class="co"># reproducible random numbers</span></span>
+<span id="cb3-5"><a href=""></a>medians <span class="ot">&lt;-</span> <span class="fu">parLapply</span>(cl, <span class="dv">1</span><span class="sc">:</span><span class="dv">1000</span>, boot_median)</span>
+<span id="cb3-6"><a href=""></a><span class="fu">stopCluster</span>(cl)                             <span class="co"># always shut the workers down</span></span>
+<span id="cb3-7"><a href=""></a><span class="fu">quantile</span>(<span class="fu">unlist</span>(medians), <span class="fu">c</span>(<span class="fl">0.025</span>, <span class="fl">0.975</span>))  <span class="co"># 95% bootstrap interval</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> 2.5% 97.5% 
+ 73.5  77.0 </code></pre>
 </div>
-<p>The book’s four-node example tallies US deaths by sex for 2009 — a job that runs in parallel across the cluster. <code>to.dfs</code>/<code>from.dfs</code> move data between R and HDFS.</p>
+</div>
+<p><code>parLapply()</code> works like <code>lapply()</code> but sends the pieces to the workers. <code>detectCores()</code> reports how many cores your computer has. On macOS and Linux, <code>mclapply(x, f, mc.cores = 2)</code> needs less setup, but it cannot run in parallel on Windows. The <code>future</code> and <code>furrr</code> packages use one interface for cores, clusters and cloud machines.</p>
 </section>
-<section id="hadoop-in-the-cloud" class="slide level2">
-<h2>Hadoop in the Cloud</h2>
-<p>You needn’t own a cluster — rent one. The book walks through <strong>Amazon Elastic MapReduce (EMR)</strong>: bootstrap a cluster, configure it from a template, run the job, tear it down — paying only for the minutes used. <strong>Segue</strong> wraps this so an R user can run a parallel <code>lapply</code> on EMR with almost no Hadoop knowledge.</p>
+<section id="hadoop-from-r" class="slide level2">
+<h2>Hadoop from R</h2>
+<p>There are two main ways to run R code on a Hadoop cluster:</p>
+<ul>
+<li><strong>RHadoop</strong>: the packages <code>rmr2</code> (Map/Reduce jobs written as R functions), <code>rhdfs</code> (files on HDFS) and <code>rhbase</code> (HBase, Hadoop’s database). They are no longer actively developed, but they show the model clearly.</li>
+<li><strong>Hadoop streaming</strong>: any R script that reads lines from standard input and writes lines to standard output can serve as the mapper or the reducer.</li>
+</ul>
+<p>The sales example as an <code>rmr2</code> job (not run here, because it needs a Hadoop installation):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="co"># Segue-style: a parallel lapply on a rented cluster (conceptual)</span></span>
-<span id="cb2-2"><a href=""></a><span class="fu">library</span>(segue)</span>
-<span id="cb2-3"><a href=""></a>cluster <span class="ot">&lt;-</span> <span class="fu">createCluster</span>(<span class="at">numInstances=</span><span class="dv">4</span>)</span>
-<span id="cb2-4"><a href=""></a>results <span class="ot">&lt;-</span> <span class="fu">emrlapply</span>(cluster, my.list, my.function)</span>
-<span id="cb2-5"><a href=""></a><span class="fu">stopCluster</span>(cluster)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">library</span>(rmr2)</span>
+<span id="cb5-2"><a href=""></a>orders <span class="ot">&lt;-</span> <span class="fu">to.dfs</span>(<span class="fu">do.call</span>(rbind, parts))          <span class="co"># copy the data into HDFS</span></span>
+<span id="cb5-3"><a href=""></a>job <span class="ot">&lt;-</span> <span class="fu">mapreduce</span>(<span class="at">input  =</span> orders,</span>
+<span id="cb5-4"><a href=""></a>                 <span class="at">map    =</span> <span class="cf">function</span>(k, v) <span class="fu">keyval</span>(v<span class="sc">$</span>city, v<span class="sc">$</span>amount),</span>
+<span id="cb5-5"><a href=""></a>                 <span class="at">reduce =</span> <span class="cf">function</span>(city, amounts) <span class="fu">keyval</span>(city, <span class="fu">sum</span>(amounts)))</span>
+<span id="cb5-6"><a href=""></a><span class="fu">from.dfs</span>(job)                                     <span class="co"># bring the result back into R</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</section>
+<section id="renting-a-cluster-and-spark" class="slide level2">
+<h2>Renting a Cluster, and Spark</h2>
+<p>You do not have to own a cluster. Cloud services such as <strong>Amazon EMR</strong> and <strong>Google Cloud Dataproc</strong> start a cluster in minutes, run the job, and charge for the time the machines run. Shut the cluster down when the job is done, because an idle cluster still costs money.</p>
+<p>Today the usual route from R is Spark through <code>sparklyr</code>. It translates <code>dplyr</code> code into Spark jobs, so the R code looks like ordinary data manipulation:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">library</span>(sparklyr); <span class="fu">library</span>(dplyr)</span>
+<span id="cb6-2"><a href=""></a>sc <span class="ot">&lt;-</span> <span class="fu">spark_connect</span>(<span class="at">master =</span> <span class="st">"local"</span>)     <span class="co"># practice on your own computer first</span></span>
+<span id="cb6-3"><a href=""></a>orders_tbl <span class="ot">&lt;-</span> <span class="fu">copy_to</span>(sc, <span class="fu">do.call</span>(rbind, parts), <span class="st">"orders"</span>)</span>
+<span id="cb6-4"><a href=""></a>orders_tbl <span class="sc">|&gt;</span> <span class="fu">group_by</span>(city) <span class="sc">|&gt;</span> <span class="fu">summarise</span>(<span class="at">total =</span> <span class="fu">sum</span>(amount)) <span class="sc">|&gt;</span> <span class="fu">collect</span>()</span>
+<span id="cb6-5"><a href=""></a><span class="fu">spark_disconnect</span>(sc)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>spark_install()</code> downloads a local copy of Spark for practice. On a real cluster only the <code>master</code> argument changes.</p>
 </section>
 <section id="putting-it-in-perspective" class="slide level2">
 <h2>Putting It in Perspective</h2>
@@ -315,18 +336,18 @@ Yu-You Liou (NTU)
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>The enduring lessons.</strong> Hadoop the product is fading, but its ideas are everywhere: (1) <strong>partition</strong> data and computation; (2) express work as <strong>map</strong> (independent, parallel) then <strong>reduce</strong> (combine); (3) <strong>move compute to the data</strong>, not the reverse; (4) <strong>rent</strong> elastic capacity in the cloud. Modern R reaches big data through <code>sparklyr</code>, <code>arrow</code>, <code>duckdb</code>, and <code>future</code>/<code>furrr</code> for parallelism — but you’ll recognize Map/Reduce inside all of them.</p>
+<p><strong>Lessons that outlast the tools.</strong> (1) <strong>Split</strong> data and computation into independent parts. (2) Write the work as <strong>map</strong> (independent, parallel) followed by <strong>reduce</strong> (combine). (3) <strong>Move the computation to the data</strong>, not the data to the computation. (4) <strong>Rent</strong> capacity when you need it and release it afterwards. You will find these ideas inside <code>parallel</code>, <code>future</code>, <code>sparklyr</code>, <code>arrow</code> and <code>duckdb</code>.</p>
 </div>
 </div>
 </div>
-<p>This chapter closes <em>R in a Nutshell</em> — from installing R (Chapter 1) to running it across a cluster. The throughline: the same language, the same objects, the same functions, scaling from one console to thousands of machines.</p>
+<p>This chapter ends the course: from installing R (Chapter 1) to spreading one computation over many cores or machines, with the same language, objects and functions throughout.</p>
 </section>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 26 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

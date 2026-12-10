@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="designing-experiments" class="title-slide slide level1 center">
@@ -220,50 +220,50 @@ Yu-You Liou (NTU)
 </section>
 <section id="how-much-data-do-you-need" class="slide level2">
 <h2>How Much Data Do You Need?</h2>
-<p>Before collecting data, two questions decide an experiment’s fate:</p>
+<p>Two questions should be answered <strong>before</strong> any data are collected:</p>
 <ul>
-<li>how much data is needed for a statistically significant result?</li>
-<li>given the data you <em>can</em> collect, how strong a result is even detectable?</li>
+<li>how many observations are needed to detect an effect of a given size?</li>
+<li>with the data you can afford to collect, how small an effect can you detect?</li>
 </ul>
-<p>R’s <code>power.*</code> family answers both. The vocabulary: <strong>significance level</strong> = Type I error probability (false positive); <strong>power</strong> = 1 − Type II error probability (1 − false negative). Each function computes whichever parameter you leave as <code>NULL</code>.</p>
+<p>R’s <code>power.*</code> functions answer both. The vocabulary: the <strong>significance level</strong> is the probability of a Type I error (declaring an effect that is not there). The <strong>power</strong> is 1 minus the probability of a Type II error, that is, the probability of detecting an effect that really exists. Each function computes the one quantity that you leave as <code>NULL</code>.</p>
 </section>
-<section id="a-worked-example-designing-a-drug-trial" class="slide level2 tight">
-<h2>A Worked Example: Designing a Drug Trial</h2>
-<p>Testing an antidepressant, with depression measured on the HAMD scale (0–48). Assume sd = 8.9 (from FDA materials), significance 0.05, desired power 0.95. With 25 subjects per arm, what group difference would be detectable?</p>
+<section id="a-worked-example-planning-an-ab-test" class="slide level2 tight">
+<h2>A Worked Example: Planning an A/B Test</h2>
+<p>An online shop wants to compare the average order value under two checkout designs. From past data the standard deviation of order values is about 400 NTD. The test uses a 5% significance level and should have 90% power. With 100 customers per design, what difference could be detected?</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">power.t.test</span>(<span class="at">power=</span>.<span class="dv">95</span>, <span class="at">sig.level=</span>.<span class="dv">05</span>, <span class="at">sd=</span><span class="fl">8.9</span>, <span class="at">n=</span><span class="dv">25</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">power.t.test</span>(<span class="at">n =</span> <span class="dv">100</span>, <span class="at">sd =</span> <span class="dv">400</span>, <span class="at">sig.level =</span> <span class="fl">0.05</span>, <span class="at">power =</span> <span class="fl">0.90</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
      Two-sample t test power calculation 
 
-              n = 25
-          delta = 9.26214
-             sd = 8.9
+              n = 100
+          delta = 184.2638
+             sd = 400
       sig.level = 0.05
-          power = 0.95
+          power = 0.9
     alternative = two.sided
 
 NOTE: n is number in *each* group</code></pre>
 </div>
 </div>
-<p>A difference of at least <strong>9.26</strong> HAMD points. Double the subjects:</p>
+<p>Only a difference of about <strong>184 NTD</strong> or more. The shop cares about a difference of 100 NTD, so how many customers are needed?</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">power.t.test</span>(<span class="at">power=</span>.<span class="dv">95</span>, <span class="at">sig.level=</span>.<span class="dv">05</span>, <span class="at">sd=</span><span class="fl">8.9</span>, <span class="at">n=</span><span class="dv">50</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">power.t.test</span>(<span class="at">delta =</span> <span class="dv">100</span>, <span class="at">sd =</span> <span class="dv">400</span>, <span class="at">sig.level =</span> <span class="fl">0.05</span>, <span class="at">power =</span> <span class="fl">0.90</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
      Two-sample t test power calculation 
 
-              n = 50
-          delta = 6.480487
-             sd = 8.9
+              n = 337.2008
+          delta = 100
+             sd = 400
       sig.level = 0.05
-          power = 0.95
+          power = 0.9
     alternative = two.sided
 
 NOTE: n is number in *each* group</code></pre>
 </div>
 </div>
-<p>Now <strong>6.48</strong> suffices. This is experiment design in action: trade sample size against detectable effect <em>before</em> spending a dollar on data collection.</p>
+<p>About <strong>338 customers per design</strong>. Such a calculation shows before the test starts whether it is worth running.</p>
 </section></section>
 <section>
 <section id="t-test-design" class="title-slide slide level1 center">
@@ -280,48 +280,52 @@ NOTE: n is number in *each* group</code></pre>
 <span id="cb5-5"><a href=""></a>             <span class="at">strict =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>n</code></td>
-<td>observations <em>per group</em></td>
+<td>number of observations <strong>per group</strong></td>
 </tr>
 <tr class="even">
 <td><code>delta</code></td>
-<td>true difference in means</td>
+<td>the true difference in means you want to detect</td>
 </tr>
 <tr class="odd">
 <td><code>sd</code></td>
-<td>true standard deviation</td>
+<td>the standard deviation within groups</td>
 </tr>
 <tr class="even">
 <td><code>sig.level</code></td>
-<td>significance level (Type I error probability)</td>
+<td>significance level, the risk of a false positive</td>
 </tr>
 <tr class="odd">
 <td><code>power</code></td>
-<td>1 − Type II error probability</td>
+<td>probability of detecting a true difference of size <code>delta</code></td>
 </tr>
 <tr class="even">
 <td><code>type</code></td>
-<td>two-sample / one-sample / paired</td>
+<td>two independent samples, one sample, or paired data</td>
 </tr>
 <tr class="odd">
 <td><code>alternative</code></td>
-<td>two-sided or one-sided</td>
+<td>two-sided or one-sided test</td>
 </tr>
 <tr class="even">
 <td><code>strict</code></td>
-<td>strict interpretation in the two-sided case</td>
+<td>in a two-sided test, also count rejections in the “wrong” direction</td>
 </tr>
 </tbody>
 </table>
-<p>Supply <strong>four</strong> of <code>n</code>, <code>delta</code>, <code>sd</code>, <code>sig.level</code>, <code>power</code>; leave the fifth <code>NULL</code> — that’s what gets computed.</p>
+<p>Give values for four of <code>n</code>, <code>delta</code>, <code>sd</code>, <code>sig.level</code> and <code>power</code>, and set the fifth to <code>NULL</code>. That fifth one is computed.</p>
 </section></section>
 <section>
 <section id="proportion-test-design" class="title-slide slide level1 center">
@@ -330,49 +334,42 @@ NOTE: n is number in *each* group</code></pre>
 </section>
 <section id="power.prop.test" class="slide level2">
 <h2>power.prop.test</h2>
-<p>For experiments measured with <code>prop.test</code>:</p>
+<p>The same idea for experiments analyzed with <code>prop.test()</code>:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">n =</span> <span class="cn">NULL</span>, <span class="at">p1 =</span> <span class="cn">NULL</span>, <span class="at">p2 =</span> <span class="cn">NULL</span>, <span class="at">sig.level =</span> <span class="fl">0.05</span>,</span>
 <span id="cb6-2"><a href=""></a>                <span class="at">power =</span> <span class="cn">NULL</span>,</span>
 <span id="cb6-3"><a href=""></a>                <span class="at">alternative =</span> <span class="fu">c</span>(<span class="st">"two.sided"</span>, <span class="st">"one.sided"</span>),</span>
 <span id="cb6-4"><a href=""></a>                <span class="at">strict =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>p1</code>/<code>p2</code> are the success probabilities in the two groups; the rest as before. Again: four of <code>n</code>, <code>p1</code>, <code>p2</code>, <code>sig.level</code>, <code>power</code> given, the <code>NULL</code> one computed.</p>
+<p><code>p1</code> and <code>p2</code> are the success probabilities in the two groups. The other arguments work as before: give four of <code>n</code>, <code>p1</code>, <code>p2</code>, <code>sig.level</code> and <code>power</code>, and the one left <code>NULL</code> is computed.</p>
 </section>
-<section id="are-situational-baseball-stats-nonsense" class="slide level2 tight">
-<h2>Are Situational Baseball Stats Nonsense?</h2>
-<p>ESPN flashes stats like “3-for-10 with two on and two out.” Suppose a batter hits .300 in some situation but .260 otherwise — how many situational at-bats make .300 significant (α = 0.05, power 0.95, one-sided)?</p>
+<section id="small-differences-in-rates-need-big-samples" class="slide level2 tight">
+<h2>Small Differences in Rates Need Big Samples</h2>
+<p>A shop’s conversion rate is 5%. A new design might raise it to 6%. How many visitors per design does a test with 80% power need?</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">p1=</span>.<span class="dv">260</span>, <span class="at">p2=</span>.<span class="dv">300</span>, <span class="at">sig.level=</span><span class="fl">0.05</span>,</span>
-<span id="cb7-2"><a href=""></a>                <span class="at">power=</span>.<span class="dv">95</span>, <span class="at">alternative=</span><span class="st">"one.sided"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">p1 =</span> <span class="fl">0.05</span>, <span class="at">p2 =</span> <span class="fl">0.06</span>, <span class="at">sig.level =</span> <span class="fl">0.05</span>, <span class="at">power =</span> <span class="fl">0.80</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
      Two-sample comparison of proportions power calculation 
 
-              n = 2724.482
-             p1 = 0.26
-             p2 = 0.3
+              n = 8157.731
+             p1 = 0.05
+             p2 = 0.06
       sig.level = 0.05
-          power = 0.95
-    alternative = one.sided
+          power = 0.8
+    alternative = two.sided
 
 NOTE: n is number in *each* group</code></pre>
 </div>
 </div>
-<p><strong>Over 2,724 at-bats</strong> — per group. Flip the question: with n = 10, what’s achievable?</p>
+<p>About <strong>8,160 visitors per design</strong>. Turn the question around: with 1,000 visitors per design, how likely is the test to detect the improvement?</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">n=</span><span class="dv">10</span>, <span class="at">p1=</span>.<span class="dv">260</span>, <span class="at">p2=</span>.<span class="dv">300</span>, <span class="at">power=</span>.<span class="dv">95</span>,</span>
-<span id="cb9-2"><a href=""></a>                <span class="at">sig.level=</span><span class="cn">NULL</span>, <span class="at">alternative=</span><span class="st">"one.sided"</span>)<span class="sc">$</span>sig.level</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">n =</span> <span class="dv">1000</span>, <span class="at">p1 =</span> <span class="fl">0.05</span>, <span class="at">p2 =</span> <span class="fl">0.06</span>, <span class="at">sig.level =</span> <span class="fl">0.05</span>)<span class="sc">$</span>power</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.9256439</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">n=</span><span class="dv">10</span>, <span class="at">p1=</span>.<span class="dv">260</span>, <span class="at">p2=</span>.<span class="dv">300</span>, <span class="at">power=</span><span class="cn">NULL</span>,</span>
-<span id="cb11-2"><a href=""></a>                <span class="at">sig.level=</span>.<span class="dv">05</span>, <span class="at">alternative=</span><span class="st">"one.sided"</span>)<span class="sc">$</span>power</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.07393654</code></pre>
+<pre><code>[1] 0.1636954</code></pre>
 </div>
 </div>
-<p>Significance level 0.93, or power 0.07. The book’s verdict: most situational statistics are nonsense — now you can prove it.</p>
+<p>Only about 16%. Most such tests would miss a real one-point improvement. Many small A/B tests in practice are too small to give a reliable answer.</p>
 </section></section>
 <section>
 <section id="anova-test-design" class="title-slide slide level1 center">
@@ -381,17 +378,17 @@ NOTE: n is number in *each* group</code></pre>
 </section>
 <section id="power.anova.test" class="slide level2 tight">
 <h2>power.anova.test</h2>
-<p>For multi-group designs analyzed with ANOVA:</p>
+<p>For designs with several groups that will be analyzed with ANOVA:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">power.anova.test</span>(<span class="at">groups =</span> <span class="cn">NULL</span>, <span class="at">n =</span> <span class="cn">NULL</span>,</span>
-<span id="cb13-2"><a href=""></a>                 <span class="at">between.var =</span> <span class="cn">NULL</span>, <span class="at">within.var =</span> <span class="cn">NULL</span>,</span>
-<span id="cb13-3"><a href=""></a>                 <span class="at">sig.level =</span> <span class="fl">0.05</span>, <span class="at">power =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">power.anova.test</span>(<span class="at">groups =</span> <span class="cn">NULL</span>, <span class="at">n =</span> <span class="cn">NULL</span>,</span>
+<span id="cb11-2"><a href=""></a>                 <span class="at">between.var =</span> <span class="cn">NULL</span>, <span class="at">within.var =</span> <span class="cn">NULL</span>,</span>
+<span id="cb11-3"><a href=""></a>                 <span class="at">sig.level =</span> <span class="fl">0.05</span>, <span class="at">power =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
@@ -404,32 +401,38 @@ NOTE: n is number in *each* group</code></pre>
 <td>observations per group</td>
 </tr>
 <tr class="odd">
-<td><code>between.var</code> / <code>within.var</code></td>
-<td>variance between / within groups</td>
+<td><code>between.var</code></td>
+<td>variance of the true group means</td>
 </tr>
 <tr class="even">
-<td><code>sig.level</code> / <code>power</code></td>
+<td><code>within.var</code></td>
+<td>variance within each group</td>
+</tr>
+<tr class="odd">
+<td><code>sig.level</code>, <code>power</code></td>
 <td>as before</td>
 </tr>
 </tbody>
 </table>
-<p>Here <strong>five</strong> of the six parameters are specified; the one left <code>NULL</code> is calculated.</p>
+<p>Specify <strong>five</strong> of the six and leave one <code>NULL</code>. Three store layouts are expected to produce mean daily sales of 100, 110 and 120 (thousand NTD), with a within-group standard deviation of 30:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">power.anova.test</span>(<span class="at">groups=</span><span class="dv">4</span>, <span class="at">between.var=</span><span class="dv">1</span>, <span class="at">within.var=</span><span class="dv">3</span>, <span class="at">power=</span>.<span class="dv">80</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">power.anova.test</span>(<span class="at">groups =</span> <span class="dv">3</span>, <span class="at">between.var =</span> <span class="fu">var</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">110</span>, <span class="dv">120</span>)),</span>
+<span id="cb12-2"><a href=""></a>                 <span class="at">within.var =</span> <span class="dv">30</span><span class="sc">^</span><span class="dv">2</span>, <span class="at">power =</span> <span class="fl">0.80</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
      Balanced one-way analysis of variance power calculation 
 
-         groups = 4
-              n = 11.92613
-    between.var = 1
-     within.var = 3
+         groups = 3
+              n = 44.37009
+    between.var = 100
+     within.var = 900
       sig.level = 0.05
           power = 0.8
 
 NOTE: n is number in each group</code></pre>
 </div>
 </div>
+<p>About 45 days per layout are needed.</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -439,7 +442,7 @@ NOTE: n is number in each group</code></pre>
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Habit for every empirical project:</strong> run the power calculation <em>before</em> the experiment. It converts wishful thinking (“we’ll see if it’s significant”) into design (“we need n per group to detect the effect we care about”).</p>
+<p><strong>A habit for every empirical project:</strong> run the power calculation before the experiment. It turns “let’s see whether it comes out significant” into a plan: “we need this many observations per group to detect the effect that matters to us”.</p>
 </div>
 </div>
 </div>
@@ -447,9 +450,9 @@ NOTE: n is number in each group</code></pre>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 19 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="where-names-live" class="title-slide slide level1 center">
@@ -220,13 +220,12 @@ Yu-You Liou (NTU)
 </section>
 <section id="environments-finally-defined" class="slide level2">
 <h2>Environments, Finally Defined</h2>
-<p>We have danced around environments since Chapter 3; time to define them. An <strong>environment</strong> is an R object containing:</p>
+<p>Earlier chapters mentioned environments several times. Here is the definition. An <strong>environment</strong> is an R object made of two parts:</p>
 <ul>
-<li>the set of <strong>symbols</strong> available in a given context,</li>
-<li>the <strong>objects</strong> associated with those symbols (together: the <strong>frame</strong>), and</li>
-<li>a pointer to a <strong>parent environment</strong>.</li>
+<li>a <strong>frame</strong>: a set of names (symbols), each bound to an object;</li>
+<li>a link to a <strong>parent environment</strong>.</li>
 </ul>
-<p>Every evaluation context has an environment. To resolve a symbol, R searches the current environment first, then <strong>recursively searches parent environments</strong> until it finds a match.</p>
+<p>Code always runs inside some environment. To find the object behind a name, R looks in the current environment first. If the name is not there, R moves to the parent, then to the parent’s parent, and so on, until it finds the name or runs out of environments.</p>
 </section></section>
 <section>
 <section id="symbols" class="title-slide slide level1 center">
@@ -235,51 +234,54 @@ Yu-You Liou (NTU)
 </section>
 <section id="resolution-happens-at-construction-time" class="slide level2">
 <h2>Resolution Happens at Construction Time</h2>
-<p>Defining a variable assigns a symbol to a value <em>in an environment</em>. When an object is built from symbols, R resolves them <strong>at construction time</strong>:</p>
+<p>When you build an object from names, R looks up their values <strong>at that moment</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span>; y <span class="ot">&lt;-</span> <span class="dv">2</span>; z <span class="ot">&lt;-</span> <span class="dv">3</span></span>
-<span id="cb1-2"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(x, y, z)</span>
-<span id="cb1-3"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">100</span>; qty <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb1-2"><a href=""></a>bill <span class="ot">&lt;-</span> <span class="fu">c</span>(price, qty)</span>
+<span id="cb1-3"><a href=""></a>bill</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3</code></pre>
+<pre><code>[1] 100   3</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">10</span>      <span class="co"># v was already built; changing x changes nothing</span></span>
-<span id="cb3-2"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">120</span>     <span class="co"># bill was already built, so it keeps the old value</span></span>
+<span id="cb3-2"><a href=""></a>bill</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3</code></pre>
+<pre><code>[1] 100   3</code></pre>
 </div>
 </div>
 </section>
 <section id="delaying-evaluation-quote-and-eval" class="slide level2">
 <h2>Delaying Evaluation: quote and eval</h2>
-<p>You can postpone symbol resolution by quoting the expression and evaluating it later — each <code>eval</code> resolves symbols <em>as of now</em>:</p>
+<p>To postpone the lookup, capture the expression with <code>quote()</code> and evaluate it later with <code>eval()</code>. Each <code>eval()</code> uses the values that the names have <strong>at that time</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span>; y <span class="ot">&lt;-</span> <span class="dv">2</span>; z <span class="ot">&lt;-</span> <span class="dv">3</span></span>
-<span id="cb5-2"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">quote</span>(<span class="fu">c</span>(x, y, z))</span>
-<span id="cb5-3"><a href=""></a><span class="fu">eval</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">100</span>; qty <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb5-2"><a href=""></a>bill_expr <span class="ot">&lt;-</span> <span class="fu">quote</span>(price <span class="sc">*</span> qty)</span>
+<span id="cb5-3"><a href=""></a><span class="fu">eval</span>(bill_expr)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3</code></pre>
+<pre><code>[1] 300</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">5</span></span>
-<span id="cb7-2"><a href=""></a><span class="fu">eval</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">150</span></span>
+<span id="cb7-2"><a href=""></a><span class="fu">eval</span>(bill_expr)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5 2 3</code></pre>
+<pre><code>[1] 450</code></pre>
 </div>
 </div>
 </section>
 <section id="promises-delayedassign" class="slide level2">
 <h2>Promises: delayedAssign</h2>
-<p>A <strong>promise</strong> delays evaluation until the variable is <em>first used</em>:</p>
+<p><code>delayedAssign()</code> creates a <strong>promise</strong>: a variable whose value is computed only when the variable is <strong>first used</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span>; y <span class="ot">&lt;-</span> <span class="dv">2</span>; z <span class="ot">&lt;-</span> <span class="dv">3</span></span>
-<span id="cb9-2"><a href=""></a><span class="fu">delayedAssign</span>(<span class="st">"v"</span>, <span class="fu">c</span>(x, y, z))</span>
-<span id="cb9-3"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">5</span></span>
-<span id="cb9-4"><a href=""></a>v          <span class="co"># evaluated now — with the current x</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">100</span>; qty <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb9-2"><a href=""></a><span class="fu">delayedAssign</span>(<span class="st">"total"</span>, price <span class="sc">*</span> qty)</span>
+<span id="cb9-3"><a href=""></a>price <span class="ot">&lt;-</span> <span class="dv">200</span></span>
+<span id="cb9-4"><a href=""></a>total          <span class="co"># computed now, with the current price</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5 2 3</code></pre>
+<pre><code>[1] 600</code></pre>
 </div>
 </div>
-<p>Packages use promises to expose objects without loading them into memory. Two caveats: you cannot test whether an object <em>is</em> a promise, nor recover the environment where one was created.</p>
+<ul>
+<li>Function arguments work the same way. An argument is computed only when the function first uses it, which is called <strong>lazy evaluation</strong>.</li>
+<li>Packages use promises to make data sets available without reading them into memory until they are needed.</li>
+</ul>
 </section></section>
 <section>
 <section id="working-with-environments" class="title-slide slide level1 center">
@@ -288,7 +290,7 @@ Yu-You Liou (NTU)
 </section>
 <section id="the-environment-toolbox" class="slide level2">
 <h2>The Environment Toolbox</h2>
-<p>Environments are objects (internally, hash tables of symbol mappings — an efficiency trick exploited in Chapter 24). The vocabulary:</p>
+<p>An environment is an object, and R provides functions for working with it:</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -297,99 +299,102 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Function</th>
-<th>Description</th>
+<th>Purpose</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>assign</code> / <code>get</code> / <code>exists</code></td>
-<td>bind, fetch, or test a name in an environment</td>
+<td><code>assign()</code>, <code>get()</code>, <code>exists()</code></td>
+<td>create, read or check a name in a given environment</td>
 </tr>
 <tr class="even">
-<td><code>objects</code></td>
-<td>all names defined in an environment</td>
+<td><code>ls()</code> (or <code>objects()</code>)</td>
+<td>list the names defined in an environment</td>
 </tr>
 <tr class="odd">
-<td><code>remove</code> (<code>rm</code>)</td>
-<td>drop objects from an environment</td>
+<td><code>rm()</code> (or <code>remove()</code>)</td>
+<td>delete objects from an environment</td>
 </tr>
 <tr class="even">
-<td><code>search</code></td>
-<td>names of attached packages — the chain of parent environments</td>
+<td><code>globalenv()</code> (also <code>.GlobalEnv</code>)</td>
+<td>your workspace</td>
 </tr>
 <tr class="odd">
-<td><code>searchpaths</code></td>
-<td>paths of attached packages</td>
+<td><code>environment()</code></td>
+<td>the environment of a function. With no argument, the current one</td>
 </tr>
 <tr class="even">
-<td><code>attach</code> / <code>detach</code></td>
-<td>add/remove a list, data frame, or data file to/from the search path</td>
+<td><code>new.env()</code></td>
+<td>create a new, empty environment</td>
 </tr>
 <tr class="odd">
-<td><code>emptyenv</code></td>
-<td>the empty environment — every chain ends here</td>
-</tr>
-<tr class="even">
-<td><code>parent.env</code></td>
+<td><code>parent.env()</code></td>
 <td>the parent of an environment</td>
 </tr>
-<tr class="odd">
-<td><code>baseenv</code></td>
-<td>the environment of the base package</td>
-</tr>
 <tr class="even">
-<td><code>globalenv</code> / <code>.GlobalEnv</code></td>
-<td>the user’s workspace</td>
+<td><code>baseenv()</code>, <code>emptyenv()</code></td>
+<td>the base package’s environment, and the empty environment at the end of every chain</td>
 </tr>
 <tr class="odd">
-<td><code>environment</code></td>
-<td>a function’s environment (no argument: the current one)</td>
+<td><code>search()</code>, <code>searchpaths()</code></td>
+<td>names and folders of the attached packages, in search order</td>
 </tr>
 <tr class="even">
-<td><code>new.env</code></td>
-<td>a fresh environment object</td>
+<td><code>attach()</code>, <code>detach()</code></td>
+<td>add a list or data frame to the search path, and remove it again</td>
 </tr>
 </tbody>
 </table>
+<p>Inside, R stores an environment as a hash table, which makes looking up a name fast. Chapter 24 uses this.</p>
 </section>
 <section id="objects-and-rm" class="slide level2">
 <h2>objects and rm</h2>
-<p>The two everyday calls — what’s here, and clean it up:</p>
+<p>The two everyday calls: what is in my workspace, and remove something:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">rm</span>(<span class="at">list =</span> <span class="fu">ls</span>())      <span class="co"># start with a clean slate</span></span>
-<span id="cb11-2"><a href=""></a>x <span class="ot">&lt;-</span> <span class="dv">1</span>; y <span class="ot">&lt;-</span> <span class="dv">2</span>; z <span class="ot">&lt;-</span> <span class="dv">3</span></span>
-<span id="cb11-3"><a href=""></a><span class="fu">objects</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">rm</span>(<span class="at">list =</span> <span class="fu">ls</span>())      <span class="co"># remove everything: start from a clean workspace</span></span>
+<span id="cb11-2"><a href=""></a>apples <span class="ot">&lt;-</span> <span class="dv">4</span>; pears <span class="ot">&lt;-</span> <span class="dv">7</span>; plums <span class="ot">&lt;-</span> <span class="dv">2</span></span>
+<span id="cb11-3"><a href=""></a><span class="fu">ls</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "x" "y" "z"</code></pre>
+<pre><code>[1] "apples" "pears"  "plums" </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">rm</span>(x)</span>
-<span id="cb13-2"><a href=""></a><span class="fu">objects</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">rm</span>(pears)</span>
+<span id="cb13-2"><a href=""></a><span class="fu">ls</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "y" "z"</code></pre>
+<pre><code>[1] "apples" "plums" </code></pre>
 </div>
 </div>
+<p><code>rm(list = ls())</code> deletes every object in the workspace without asking. Use it with care.</p>
 </section>
 <section id="the-global-environment" class="slide level2">
 <h2>The Global Environment</h2>
-<p>Each session gets a fresh environment for your objects: the <strong>global environment</strong>. Surprisingly, it is not the root of the tree — it is a <em>leaf</em>: <code>search()</code> lists it first, and walking the parents from <code>.GlobalEnv</code> climbs through the attached packages toward the root:</p>
+<p>Your objects live in the <strong>global environment</strong>. It is not the root of the chain but the start: its parent is the most recently attached package, whose parent is the next package, and so on down to <code>base</code> and finally the <strong>empty environment</strong>, which has no parent. <code>search()</code> lists this chain:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>e <span class="ot">&lt;-</span> .GlobalEnv</span>
-<span id="cb15-2"><a href=""></a><span class="cf">while</span> (<span class="fu">environmentName</span>(e) <span class="sc">!=</span> <span class="fu">environmentName</span>(<span class="fu">emptyenv</span>())) {</span>
-<span id="cb15-3"><a href=""></a>  <span class="fu">print</span>(<span class="fu">environmentName</span>(<span class="fu">parent.env</span>(e))); e <span class="ot">&lt;-</span> <span class="fu">parent.env</span>(e)</span>
-<span id="cb15-4"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">search</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "package:stats"
-[1] "package:graphics"
-[1] "package:grDevices"
-[1] "package:utils"
-[1] "package:datasets"
-[1] "package:methods"
-[1] "Autoloads"
-[1] "base"
-[1] "R_EmptyEnv"</code></pre>
+<pre><code>[1] ".GlobalEnv"        "package:stats"     "package:graphics" 
+[4] "package:grDevices" "package:utils"     "package:datasets" 
+[7] "package:methods"   "Autoloads"         "package:base"     </code></pre>
 </div>
 </div>
-<p>Attached packages line up as parents, ending at <code>base</code> and finally the <strong>empty environment</strong> — the one environment with no parent, to which all chains lead.</p>
+<p>The same chain, followed one parent at a time:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>env <span class="ot">&lt;-</span> <span class="fu">globalenv</span>()</span>
+<span id="cb17-2"><a href=""></a><span class="cf">while</span> (<span class="sc">!</span><span class="fu">identical</span>(env, <span class="fu">emptyenv</span>())) {</span>
+<span id="cb17-3"><a href=""></a>  <span class="fu">cat</span>(<span class="fu">environmentName</span>(env), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb17-4"><a href=""></a>  env <span class="ot">&lt;-</span> <span class="fu">parent.env</span>(env)</span>
+<span id="cb17-5"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>R_GlobalEnv 
+package:stats 
+package:graphics 
+package:grDevices 
+package:utils 
+package:datasets 
+package:methods 
+Autoloads 
+base </code></pre>
+</div>
+</div>
 </section></section>
 <section>
 <section id="environments-and-functions" class="title-slide slide level1 center">
@@ -398,19 +403,30 @@ Yu-You Liou (NTU)
 </section>
 <section id="a-function-call-creates-an-environment" class="slide level2">
 <h2>A Function Call Creates an Environment</h2>
-<p>Calling a function creates a new environment; the arguments are bound to symbols there. (In language lingo: R is <strong>lexically scoped</strong>.)</p>
+<p>Each call to a function creates a <strong>new environment</strong> for that call. The arguments and the variables created inside the function live there:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>env.demo <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b, c, d) { <span class="fu">print</span>(<span class="fu">objects</span>()) }</span>
-<span id="cb17-2"><a href=""></a><span class="fu">env.demo</span>(<span class="dv">1</span>, <span class="st">"truck"</span>, <span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>), pi)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a>show_names <span class="ot">&lt;-</span> <span class="cf">function</span>(price, qty, discount) {</span>
+<span id="cb19-2"><a href=""></a>  subtotal <span class="ot">&lt;-</span> price <span class="sc">*</span> qty</span>
+<span id="cb19-3"><a href=""></a>  <span class="fu">print</span>(<span class="fu">ls</span>())</span>
+<span id="cb19-4"><a href=""></a>}</span>
+<span id="cb19-5"><a href=""></a><span class="fu">show_names</span>(<span class="dv">100</span>, <span class="dv">3</span>, <span class="fl">0.1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "a" "b" "c" "d"</code></pre>
+<pre><code>[1] "discount" "price"    "qty"      "subtotal"</code></pre>
 </div>
 </div>
-<p>Only the arguments appear — everything else lives in parent environments. And note carefully: a function’s parent environment is <strong>where it was created</strong>, not where it is called. For functions you define at the console the two coincide; for functions from packages they differ.</p>
+<p>The parent of this new environment is the environment where the function was <strong>created</strong>, not the environment of the caller. This rule is called <strong>lexical scoping</strong>. A name that a function does not define is therefore looked up where the function was written:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>rate <span class="ot">&lt;-</span> <span class="fl">0.05</span></span>
+<span id="cb21-2"><a href=""></a>with_tax <span class="ot">&lt;-</span> <span class="cf">function</span>(p) p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> rate)   <span class="co"># rate is found in the global environment</span></span>
+<span id="cb21-3"><a href=""></a><span class="fu">with_tax</span>(<span class="dv">100</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 105</code></pre>
+</div>
+</div>
 </section>
 <section id="the-call-stack" class="slide level2">
 <h2>The Call Stack</h2>
-<p>R also maintains a <strong>stack</strong> of calling environments (a stack: add and remove only at the top — push and pop, like cafeteria trays). Each call pushes an environment; each return pops one.</p>
+<p>While functions call other functions, R keeps a <strong>stack</strong> of the active calls. Each new call is placed on top, and it is removed when it returns: last in, first out. These functions inspect the stack:</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -419,144 +435,160 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Function</th>
-<th>Description</th>
+<th>Returns</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>sys.call</code></td>
-<td>the current function call, as a language object</td>
+<td><code>sys.call()</code></td>
+<td>the current call, as a language object</td>
 </tr>
 <tr class="even">
-<td><code>sys.frame</code></td>
-<td>the calling environment</td>
+<td><code>sys.function()</code></td>
+<td>the function being run</td>
 </tr>
 <tr class="odd">
-<td><code>sys.nframe</code></td>
-<td>number of the current frame (0 at the console)</td>
+<td><code>sys.frame()</code>, <code>sys.frames()</code></td>
+<td>the environment of one call, or of all active calls</td>
 </tr>
 <tr class="even">
-<td><code>sys.function</code></td>
-<td>the function being evaluated</td>
+<td><code>sys.nframe()</code></td>
+<td>how deep the current call is (0 at the console)</td>
 </tr>
 <tr class="odd">
-<td><code>sys.parent</code></td>
-<td>number of the parent frame</td>
+<td><code>sys.parent()</code>, <code>sys.parents()</code></td>
+<td>the position of the calling frame(s)</td>
 </tr>
 <tr class="even">
-<td><code>sys.calls</code> / <code>sys.frames</code> / <code>sys.parents</code></td>
-<td>calls, environments, parents for the whole stack</td>
+<td><code>sys.calls()</code>, <code>sys.status()</code></td>
+<td>all active calls, or calls, parents and frames together</td>
 </tr>
 <tr class="odd">
-<td><code>sys.on.exit</code></td>
-<td>the <code>on.exit</code> expression of the current frame</td>
+<td><code>sys.on.exit()</code></td>
+<td>the clean-up code registered with <code>on.exit()</code></td>
 </tr>
 <tr class="even">
-<td><code>sys.status</code></td>
-<td><code>sys.calls</code> + <code>sys.parents</code> + <code>sys.frames</code> in one list</td>
-</tr>
-<tr class="odd">
-<td><code>parent.frame</code></td>
-<td><code>sys.frame(sys.parent(n))</code> — the parent frame</td>
+<td><code>parent.frame()</code></td>
+<td>the environment of the caller</td>
 </tr>
 </tbody>
 </table>
-<p>Why care? A package function sometimes needs a symbol’s meaning <strong>in the calling context</strong>. Modeling functions do exactly this: a formula contains symbol names but no data, and when you omit the <code>data</code> argument, the function hunts for the variables in the calling environment.</p>
+<p>Why would code need its caller’s environment? Modeling functions are an example. A formula such as <code>y ~ x</code> names variables but holds no data. If you leave out the <code>data</code> argument, the function looks for <code>y</code> and <code>x</code> in the environment that called it.</p>
 </section>
 <section id="evaluating-in-another-environment-eval" class="slide level2">
 <h2>Evaluating in Another Environment: eval</h2>
-<p><code>eval</code> evaluates an expression in an arbitrary environment:</p>
+<p><code>eval()</code> evaluates an expression in an environment of your choice:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">eval</span>(expr, <span class="at">envir =</span> <span class="fu">parent.frame</span>(),</span>
-<span id="cb19-2"><a href=""></a>     <span class="at">enclos =</span> <span class="cf">if</span> (<span class="fu">is.list</span>(envir) <span class="sc">||</span> <span class="fu">is.pairlist</span>(envir))</span>
-<span id="cb19-3"><a href=""></a>                <span class="fu">parent.frame</span>() <span class="cf">else</span> <span class="fu">baseenv</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">eval</span>(expr, <span class="at">envir =</span> <span class="fu">parent.frame</span>(),</span>
+<span id="cb23-2"><a href=""></a>     <span class="at">enclos =</span> <span class="cf">if</span> (<span class="fu">is.list</span>(envir) <span class="sc">||</span> <span class="fu">is.pairlist</span>(envir))</span>
+<span id="cb23-3"><a href=""></a>                <span class="fu">parent.frame</span>() <span class="cf">else</span> <span class="fu">baseenv</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The book’s example: a timing wrapper that records the start time, evaluates its argument <strong>in the caller’s frame</strong>, and prints the elapsed time:</p>
+<p>Here is a small timing tool. It captures the expression it receives without running it (<code>substitute()</code>), runs it <strong>in the caller’s environment</strong> (<code>eval.parent()</code>), and prints the elapsed time:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a>timethis <span class="ot">&lt;-</span> <span class="cf">function</span>(...) {</span>
-<span id="cb20-2"><a href=""></a>  start.time <span class="ot">&lt;-</span> <span class="fu">Sys.time</span>()</span>
-<span id="cb20-3"><a href=""></a>  <span class="fu">eval</span>(..., <span class="fu">sys.frame</span>(<span class="fu">sys.parent</span>(<span class="fu">sys.parent</span>())))</span>
-<span id="cb20-4"><a href=""></a>  end.time <span class="ot">&lt;-</span> <span class="fu">Sys.time</span>()</span>
-<span id="cb20-5"><a href=""></a>  <span class="fu">print</span>(end.time <span class="sc">-</span> start.time)</span>
-<span id="cb20-6"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a>time_it <span class="ot">&lt;-</span> <span class="cf">function</span>(expr) {</span>
+<span id="cb24-2"><a href=""></a>  start <span class="ot">&lt;-</span> <span class="fu">Sys.time</span>()</span>
+<span id="cb24-3"><a href=""></a>  result <span class="ot">&lt;-</span> <span class="fu">eval.parent</span>(<span class="fu">substitute</span>(expr))</span>
+<span id="cb24-4"><a href=""></a>  <span class="fu">print</span>(<span class="fu">Sys.time</span>() <span class="sc">-</span> start)</span>
+<span id="cb24-5"><a href=""></a>  <span class="fu">invisible</span>(result)</span>
+<span id="cb24-6"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="the-timing-demo" class="slide level2">
 <h2>The Timing Demo</h2>
-<p>Time an inefficient function that grows a vector element by element (console transcript):</p>
+<p>Two ways of filling a vector with squares. The first grows the vector step by step, and the second creates it at full length first:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>create.vector.of.ones <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
-<span id="cb21-2"><a href=""></a>  return.vector <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
-<span id="cb21-3"><a href=""></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) {</span>
-<span id="cb21-4"><a href=""></a>    return.vector[i] <span class="ot">&lt;-</span> <span class="dv">1</span></span>
-<span id="cb21-5"><a href=""></a>  }</span>
-<span id="cb21-6"><a href=""></a>  return.vector</span>
-<span id="cb21-7"><a href=""></a>}</span>
-<span id="cb21-8"><a href=""></a><span class="fu">timethis</span>(returned.vector <span class="ot">&lt;-</span> <span class="fu">create.vector.of.ones</span>(<span class="dv">10000</span>))</span>
-<span id="cb21-9"><a href=""></a><span class="do">## Time difference of 1.485959 secs</span></span>
-<span id="cb21-10"><a href=""></a><span class="fu">length</span>(returned.vector)</span>
-<span id="cb21-11"><a href=""></a><span class="do">## [1] 10000</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>grow <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { v <span class="ot">&lt;-</span> <span class="fu">c</span>(); <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) v[i] <span class="ot">&lt;-</span> i<span class="sc">^</span><span class="dv">2</span>; v }</span>
+<span id="cb25-2"><a href=""></a>prealloc <span class="ot">&lt;-</span> <span class="cf">function</span>(n) { v <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n); <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) v[i] <span class="ot">&lt;-</span> i<span class="sc">^</span><span class="dv">2</span>; v }</span>
+<span id="cb25-3"><a href=""></a><span class="fu">time_it</span>(a <span class="ot">&lt;-</span> <span class="fu">grow</span>(<span class="fl">1e5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Time difference of 0.02207279 secs</code></pre>
 </div>
-<p>The timing is nice; the <em>point</em> is the last line — the assignment happened <strong>in the calling environment</strong>, so <code>returned.vector</code> exists there afterward. (Aside: pre-allocating with <code>length(return.vector) &lt;- n</code> before the loop cuts the time from ~1.5 s to ~0.04 s — a preview of Chapter 24.)</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">time_it</span>(b <span class="ot">&lt;-</span> <span class="fu">prealloc</span>(<span class="fl">1e5</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Time difference of 0.005111456 secs</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">identical</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<ul>
+<li>The times depend on your computer. Creating the vector at full length is usually faster (Chapter 24).</li>
+<li>More important for this chapter: <code>a</code> and <code>b</code> exist in the <strong>global environment</strong> afterwards. The assignments ran in the caller’s environment, not inside <code>time_it()</code>.</li>
+</ul>
 </section>
 <section id="shorthands-evalq-eval.parent-local" class="slide level2">
 <h2>Shorthands: evalq, eval.parent, local</h2>
-<p>Three convenient wrappers around <code>eval</code>:</p>
+<p>Three convenient wrappers around <code>eval()</code>:</p>
 <ul>
-<li><code>evalq(expr, ...)</code> ≡ <code>eval(quote(expr), ...)</code> — quote for me;</li>
-<li><code>eval.parent(expr, n)</code> ≡ <code>eval(expr, parent.frame(n))</code> — evaluate in the caller;</li>
-<li><code>local(expr)</code> ≡ <code>eval(quote(expr), envir=new.env())</code> — evaluate in a fresh environment.</li>
+<li><code>evalq(expr, envir)</code> is short for <code>eval(quote(expr), envir)</code>;</li>
+<li><code>eval.parent(expr, n = 1)</code> is short for <code>eval(expr, parent.frame(n))</code> and evaluates in the caller’s environment;</li>
+<li><code>local(expr)</code> evaluates <code>expr</code> in a brand-new environment, so temporary variables do not clutter the workspace.</li>
 </ul>
-<p><code>eval.parent</code> shortens the timing function nicely:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a>timethis.b <span class="ot">&lt;-</span> <span class="cf">function</span>(...) {</span>
-<span id="cb22-2"><a href=""></a>  start.time <span class="ot">&lt;-</span> <span class="fu">Sys.time</span>()</span>
-<span id="cb22-3"><a href=""></a>  <span class="fu">eval.parent</span>(...)</span>
-<span id="cb22-4"><a href=""></a>  end.time <span class="ot">&lt;-</span> <span class="fu">Sys.time</span>()</span>
-<span id="cb22-5"><a href=""></a>  <span class="fu">print</span>(end.time <span class="sc">-</span> start.time)</span>
-<span id="cb22-6"><a href=""></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a>area <span class="ot">&lt;-</span> <span class="fu">local</span>({</span>
+<span id="cb31-2"><a href=""></a>  width <span class="ot">&lt;-</span> <span class="dv">4</span></span>
+<span id="cb31-3"><a href=""></a>  height <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb31-4"><a href=""></a>  width <span class="sc">*</span> height</span>
+<span id="cb31-5"><a href=""></a>})</span>
+<span id="cb31-6"><a href=""></a>area</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 20</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a><span class="fu">exists</span>(<span class="st">"width"</span>)    <span class="co"># the helper variables stayed inside local()</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
 </div>
 </section>
 <section id="data-as-environment-with-and-within" class="slide level2">
 <h2>Data as Environment: with and within</h2>
-<p>Treating a data frame or list as an environment lets you use its element names like symbols:</p>
+<p>A list or data frame can act as an environment. Its element names can then be used directly as variable names:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>example.list <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">a=</span><span class="dv">1</span>, <span class="at">b=</span><span class="dv">2</span>, <span class="at">c=</span><span class="dv">3</span>)</span>
-<span id="cb23-2"><a href=""></a>a <span class="sc">+</span> b <span class="sc">+</span> c                          <span class="co"># not in the workspace...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>room <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">width =</span> <span class="dv">4</span>, <span class="at">depth =</span> <span class="dv">6</span>, <span class="at">height =</span> <span class="dv">3</span>)</span>
+<span id="cb35-2"><a href=""></a>width <span class="sc">*</span> depth                     <span class="co"># error: not in the workspace</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error:
-! 找不到物件 'a'</code></pre>
+<pre><code>Error in eval(expr, envir, enclos): object 'width' not found</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">with</span>(example.list, a <span class="sc">+</span> b <span class="sc">+</span> c)      <span class="co"># ...but with() finds them</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a><span class="fu">with</span>(room, width <span class="sc">*</span> depth)         <span class="co"># with() looks inside room</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 6</code></pre>
+<pre><code>[1] 24</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">within</span>(example.list, d <span class="ot">&lt;-</span> a <span class="sc">+</span> b <span class="sc">+</span> c)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href=""></a><span class="fu">within</span>(room, floor_area <span class="ot">&lt;-</span> width <span class="sc">*</span> depth)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>$a
-[1] 1
+<pre><code>$width
+[1] 4
 
-$b
-[1] 2
+$depth
+[1] 6
 
-$c
+$height
 [1] 3
 
-$d
-[1] 6</code></pre>
+$floor_area
+[1] 24</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href=""></a><span class="fu">with</span>(mtcars, <span class="fu">mean</span>(mpg[cyl <span class="sc">==</span> <span class="dv">4</span>])) <span class="co"># also handy with data frames</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 26.66364</code></pre>
 </div>
 </div>
-<p><code>with(data, expr)</code> evaluates and returns the <strong>result</strong>; <code>within(data, expr)</code> modifies and returns the <strong>data</strong>.</p>
+<p><code>with(data, expr)</code> returns the <strong>result</strong> of <code>expr</code>. <code>within(data, expr)</code> returns a <strong>modified copy of the data</strong>.</p>
 </section>
 <section id="attach-and-detach" class="slide level2">
 <h2>attach and detach</h2>
-<p><code>attach</code> adds the objects of a “database” — a list, data frame, or saved data file — to the search path; <code>detach</code> removes them:</p>
+<p><code>attach()</code> puts a list, data frame or saved data file on the search path, so its elements can be used by name. <code>detach()</code> removes it again:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">attach</span>(what, <span class="at">pos =</span> <span class="dv">2</span>, <span class="at">name =</span> <span class="fu">deparse</span>(<span class="fu">substitute</span>(what)),</span>
-<span id="cb29-2"><a href=""></a>       <span class="at">warn.conflicts =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb29-3"><a href=""></a><span class="fu">detach</span>(name, <span class="at">pos =</span> <span class="dv">2</span>, <span class="at">unload =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href=""></a><span class="fu">attach</span>(what, <span class="at">pos =</span> <span class="dv">2</span>L, <span class="at">name =</span> <span class="fu">deparse1</span>(<span class="fu">substitute</span>(what), <span class="at">backtick =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb43-2"><a href=""></a>       <span class="at">warn.conflicts =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb43-3"><a href=""></a><span class="fu">detach</span>(name, <span class="at">pos =</span> <span class="dv">2</span>L, <span class="at">unload =</span> <span class="cn">FALSE</span>, <span class="at">character.only =</span> <span class="cn">FALSE</span>, <span class="at">force =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>pos</code> is the search-path position, <code>name</code> labels the attached database (used again by <code>detach</code>), <code>warn.conflicts</code> warns about masked names, and <code>unload</code> controls namespace unloading.</p>
+<ul>
+<li><code>pos</code>: where on the search path to insert it (2 means right after the global environment);</li>
+<li><code>name</code>: the label shown by <code>search()</code>, which <code>detach()</code> can use later;</li>
+<li><code>warn.conflicts</code>: report names that are now hidden (masked);</li>
+<li><code>unload</code>: for packages, also unload the package’s namespace.</li>
+</ul>
 <div class="callout callout-warning callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -566,7 +598,7 @@ $d
 <p><strong>Warning</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>Use attach sparingly.</strong> With several data frames sharing column names, it becomes genuinely hard to tell which object a name refers to. Prefer <code>transform</code> to change columns and <code>with</code> to evaluate expressions against a data frame.</p>
+<p><strong>Prefer <code>with()</code> to <code>attach()</code>.</strong> When several attached data frames share column names, it becomes hard to tell which one a name refers to, and a forgotten <code>attach()</code> can affect later code. <code>with()</code> limits the effect to one expression.</p>
 </div>
 </div>
 </div>
@@ -578,105 +610,124 @@ $d
 </section>
 <section id="errors-and-warnings" class="slide level2">
 <h2>Errors and Warnings</h2>
-<p>Invalid expressions produce <strong>errors</strong>; questionable ones produce <strong>warnings</strong>:</p>
+<p>Code that cannot run produces an <strong>error</strong> and stops. Code that runs but looks suspicious produces a <strong>warning</strong> and continues:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="dv">12</span> <span class="sc">/</span> <span class="st">"hat"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a><span class="st">"5"</span> <span class="sc">+</span> <span class="dv">1</span>                 <span class="co"># error: text cannot be added to a number</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `12 / "hat"`:
-! 二元運算子中有非數值引數</code></pre>
+<pre><code>Error in "5" + 1: non-numeric argument to binary operator</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="cf">if</span> (<span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>)) <span class="cn">TRUE</span> <span class="cf">else</span> <span class="cn">FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-error">
-<pre><code>Error in `if (c(TRUE, FALSE)) ...`:
-! 條件的長度 &gt; 1</code></pre>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">as.numeric</span>(<span class="st">"abc"</span>)       <span class="co"># warning: the result is NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: NAs introduced by coercion</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] NA</code></pre>
 </div>
 </div>
-<p>(The second was merely a warning in the book’s era; modern R promotes it to an error.) Why discuss exceptions in the environments chapter? Because when an exception occurs, the interpreter may abandon the current function and <strong>signal the exception in the calling environment</strong> — exception handling and environments are intertwined.</p>
+<p>Why discuss errors in a chapter on environments? When an error occurs, R stops the current function and passes the error up to the <strong>calling environment</strong>, and from there up the call stack. Handling errors therefore depends on the stack of environments.</p>
 </section>
 <section id="signaling-stop-warning-message" class="slide level2">
 <h2>Signaling: stop, warning, message</h2>
-<p>Three levels of telling the user something, from fatal to informative:</p>
+<p>Your own functions can report problems at three levels, from serious to informative:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a>doWork <span class="ot">&lt;-</span> <span class="cf">function</span>(filename) {</span>
-<span id="cb34-2"><a href=""></a>  <span class="cf">if</span> (<span class="fu">file.exists</span>(filename)) <span class="fu">read.delim</span>(filename)</span>
-<span id="cb34-3"><a href=""></a>  <span class="cf">else</span> <span class="fu">stop</span>(<span class="st">"Could not open the file: "</span>, filename)</span>
-<span id="cb34-4"><a href=""></a>}</span>
-<span id="cb34-5"><a href=""></a><span class="fu">doWork</span>(<span class="st">"file that doesn't exist"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href=""></a>read_sales <span class="ot">&lt;-</span> <span class="cf">function</span>(path) {</span>
+<span id="cb49-2"><a href=""></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(path)) <span class="fu">stop</span>(<span class="st">"File not found: "</span>, path)</span>
+<span id="cb49-3"><a href=""></a>  <span class="fu">read.csv</span>(path)</span>
+<span id="cb49-4"><a href=""></a>}</span>
+<span id="cb49-5"><a href=""></a><span class="fu">read_sales</span>(<span class="st">"no_such_file.csv"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `doWork()`:
-! Could not open the file: file that doesn't exist</code></pre>
+<pre><code>Error in read_sales("no_such_file.csv"): File not found: no_such_file.csv</code></pre>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a>doNoWork <span class="ot">&lt;-</span> <span class="cf">function</span>(filename) {</span>
-<span id="cb36-2"><a href=""></a>  <span class="cf">if</span> (<span class="fu">file.exists</span>(filename)) <span class="st">"la la la"</span></span>
-<span id="cb36-3"><a href=""></a>  <span class="cf">else</span> <span class="fu">warning</span>(<span class="st">"File does not exist: "</span>, filename)</span>
-<span id="cb36-4"><a href=""></a>}</span>
-<span id="cb36-5"><a href=""></a><span class="fu">doNoWork</span>(<span class="st">"another file that doesn't exist"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href=""></a>check_price <span class="ot">&lt;-</span> <span class="cf">function</span>(p) {</span>
+<span id="cb51-2"><a href=""></a>  <span class="cf">if</span> (p <span class="sc">&lt;</span> <span class="dv">0</span>) <span class="fu">warning</span>(<span class="st">"Negative price: "</span>, p)</span>
+<span id="cb51-3"><a href=""></a>  p</span>
+<span id="cb51-4"><a href=""></a>}</span>
+<span id="cb51-5"><a href=""></a><span class="fu">check_price</span>(<span class="sc">-</span><span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
-<pre><code>Warning in doNoWork("another file that doesn't exist"): File does not exist:
-another file that doesn't exist</code></pre>
+<pre><code>Warning in check_price(-5): Negative price: -5</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] -5</code></pre>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a>doNothing <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
-<span id="cb38-2"><a href=""></a>  <span class="fu">message</span>(<span class="st">"This function does nothing."</span>)</span>
-<span id="cb38-3"><a href=""></a>}</span>
-<span id="cb38-4"><a href=""></a><span class="fu">doNothing</span>(<span class="st">"another input value"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href=""></a>greet <span class="ot">&lt;-</span> <span class="cf">function</span>(name) {</span>
+<span id="cb54-2"><a href=""></a>  <span class="fu">message</span>(<span class="st">"Hello, "</span>, name)</span>
+<span id="cb54-3"><a href=""></a>  <span class="fu">invisible</span>(<span class="cn">NULL</span>)</span>
+<span id="cb54-4"><a href=""></a>}</span>
+<span id="cb54-5"><a href=""></a><span class="fu">greet</span>(<span class="st">"Mia"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
-<pre><code>This function does nothing.</code></pre>
+<pre><code>Hello, Mia</code></pre>
 </div>
 </div>
-<p>In your own programs: <code>stop</code> on errors that invalidate the work; <code>warning</code> for problems the caller should know about; <code>message</code> for chatter.</p>
+<p>Use <code>stop()</code> when the work cannot continue, <code>warning()</code> when the result may be wrong, and <code>message()</code> for progress notes.</p>
 </section>
 <section id="catching-try" class="slide level2">
 <h2>Catching: try</h2>
-<p>Suppose <code>foo</code> calls <code>bar</code>, <code>bar</code> sometimes fails (can’t open a file, say), and <code>foo</code> wants to <em>survive</em> and try something else. The simple tool is <code>try</code>, which hides most of the machinery:</p>
+<p>Sometimes a failing step should not stop the whole program. For example, one of 50 files is damaged and the other 49 should still be read. <code>try()</code> evaluates an expression. If the expression fails, <code>try()</code> hands back an object of class <code>"try-error"</code> and the program keeps going:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a>res <span class="ot">&lt;-</span> <span class="fu">try</span>({x <span class="ot">&lt;-</span> <span class="dv">1</span>}, <span class="at">silent=</span><span class="cn">TRUE</span>)</span>
-<span id="cb40-2"><a href=""></a>res</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href=""></a>res <span class="ot">&lt;-</span> <span class="fu">try</span>(<span class="fu">log</span>(<span class="dv">10</span>), <span class="at">silent =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb56-2"><a href=""></a>res</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1</code></pre>
+<pre><code>[1] 2.302585</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a>res <span class="ot">&lt;-</span> <span class="fu">try</span>({<span class="fu">open</span>(<span class="st">"file that doesn't exist"</span>)}, <span class="at">silent=</span><span class="cn">TRUE</span>)</span>
-<span id="cb42-2"><a href=""></a>res</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href=""></a>res <span class="ot">&lt;-</span> <span class="fu">try</span>(<span class="fu">log</span>(<span class="st">"ten"</span>), <span class="at">silent =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb58-2"><a href=""></a>res</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "Error in UseMethod(\"open\") : \n  沒有適用的方法可將 'open' 套用到 \"character\" 類別的物件\n"
+<pre><code>[1] "Error in log(\"ten\") : non-numeric argument to mathematical function\n"
 attr(,"class")
 [1] "try-error"
 attr(,"condition")
-&lt;simpleError in UseMethod("open"): 沒有適用的方法可將 'open' 套用到 "character" 類別的物件&gt;</code></pre>
+&lt;simpleError in log("ten"): non-numeric argument to mathematical function&gt;</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a><span class="fu">class</span>(res)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">class</span>(res)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "try-error"</code></pre>
 </div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a><span class="fu">inherits</span>(res, <span class="st">"try-error"</span>)   <span class="co"># test for failure</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
 </div>
-<p><code>try(expr, silent)</code> evaluates <code>expr</code>; on failure it returns an object of class <code>"try-error"</code> (and prints the message unless <code>silent=TRUE</code>).</p>
+</div>
+<p>With <code>silent = FALSE</code> (the default), the error message is printed as well.</p>
 </section>
 <section id="catching-trycatch" class="slide level2">
 <h2>Catching: tryCatch</h2>
-<p>The capable tool is <code>tryCatch</code>, taking an expression, a set of <strong>handlers</strong>, and a final expression:</p>
+<p><code>tryCatch()</code> gives full control. You supply the expression, one <strong>handler</strong> function per kind of condition, and optionally a <code>finally</code> expression that always runs at the end:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">tryCatch</span>(expression, handler1, handler2, ..., <span class="at">finally=</span>finalexpr)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href=""></a><span class="fu">tryCatch</span>(expr, <span class="at">error =</span> <span class="cf">function</span>(e) ..., <span class="at">warning =</span> <span class="cf">function</span>(w) ...,</span>
+<span id="cb64-2"><a href=""></a>         <span class="at">finally =</span> ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Evaluation order: R evaluates <code>expression</code>; if a <strong>condition</strong> (error or warning) arises, R picks the handler whose argument matches the condition’s class; afterward <code>finally</code> is evaluated — with the handlers no longer active. A taste:</p>
+<p>If a warning or error occurs, R calls the matching handler and returns its value. <code>finally</code> runs whether or not anything went wrong:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href=""></a><span class="fu">tryCatch</span>({</span>
-<span id="cb47-2"><a href=""></a>  <span class="fu">log</span>(<span class="sc">-</span><span class="dv">1</span>)</span>
-<span id="cb47-3"><a href=""></a>}, <span class="at">warning =</span> <span class="cf">function</span>(w) <span class="st">"caught a warning"</span>,</span>
-<span id="cb47-4"><a href=""></a>   <span class="at">finally =</span> <span class="fu">message</span>(<span class="st">"done either way"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href=""></a>safe_log <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb65-2"><a href=""></a>  <span class="fu">tryCatch</span>(<span class="fu">log</span>(x),</span>
+<span id="cb65-3"><a href=""></a>    <span class="at">warning =</span> <span class="cf">function</span>(w) { <span class="fu">message</span>(<span class="st">"Warning caught: "</span>, <span class="fu">conditionMessage</span>(w)); <span class="cn">NA</span> },</span>
+<span id="cb65-4"><a href=""></a>    <span class="at">error   =</span> <span class="cf">function</span>(e) { <span class="fu">message</span>(<span class="st">"Error caught: "</span>, <span class="fu">conditionMessage</span>(e)); <span class="cn">NA</span> },</span>
+<span id="cb65-5"><a href=""></a>    <span class="at">finally =</span> <span class="fu">message</span>(<span class="st">"done"</span>))</span>
+<span id="cb65-6"><a href=""></a>}</span>
+<span id="cb65-7"><a href=""></a><span class="fu">safe_log</span>(<span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "caught a warning"</code></pre>
+<pre><code>[1] 2.302585</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href=""></a><span class="fu">safe_log</span>(<span class="sc">-</span><span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] NA</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href=""></a><span class="fu">safe_log</span>(<span class="st">"ten"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] NA</code></pre>
 </div>
 </div>
 </section>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 8 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

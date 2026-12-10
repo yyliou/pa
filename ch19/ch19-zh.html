@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>程式設計與應用</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,59 +211,59 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="設計實驗" class="title-slide slide level1 center">
 <h1><strong>設計實驗</strong></h1>
 
 </section>
-<section id="你需要多少資料" class="slide level2">
-<h2>你需要多少資料？</h2>
-<p>收資料之前，兩個問題決定實驗的命運：</p>
+<section id="需要多少資料" class="slide level2">
+<h2>需要多少資料？</h2>
+<p>蒐集資料<strong>之前</strong>，應該先回答兩個問題：</p>
 <ul>
-<li>要多少資料才能得到統計顯著的結果？</li>
-<li>給定你<em>收得到</em>的資料量，偵測得到多強的效果？</li>
+<li>要偵測到某個大小的效果，需要多少觀察值？</li>
+<li>用負擔得起的資料量，能偵測到多小的效果？</li>
 </ul>
-<p>R 的 <code>power.*</code> 家族兩者都能回答。詞彙：<strong>顯著水準</strong> ＝ 型一錯誤機率（偽陽性）；<strong>檢定力（power）</strong> ＝ 1 − 型二錯誤機率（1 − 偽陰性）。每個函式都會計算你留成 <code>NULL</code> 的那個參數。</p>
+<p>R 的 <code>power.*</code> 系列函式可以回答這兩個問題。先認識幾個詞：<strong>顯著水準</strong>是犯型一錯誤（宣稱有效果，其實沒有）的機率；<strong>檢定力</strong>（power）是 1 減去犯型二錯誤的機率，也就是真的有效果時能偵測出來的機率。每個函式都會計算你設為 <code>NULL</code> 的那一個量。</p>
 </section>
-<section id="實作範例設計藥物試驗" class="slide level2 tight">
-<h2>實作範例：設計藥物試驗</h2>
-<p>測試抗憂鬱藥，以 HAMD 量表（0–48）度量憂鬱程度。假設標準差 8.9（出自 FDA 資料）、顯著水準 0.05、目標檢定力 0.95。每組 25 名受試者時，偵測得到多大的組間差異？</p>
+<section id="實作例子規劃-ab-測試" class="slide level2 tight">
+<h2>實作例子：規劃 A/B 測試</h2>
+<p>一家網路商店想比較兩種結帳設計下的平均訂單金額。根據過去的資料，訂單金額的標準差約為 400 元。檢定採用 5% 的顯著水準，希望有 90% 的檢定力。如果每種設計各有 100 位顧客，能偵測到多大的差異？</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">power.t.test</span>(<span class="at">power=</span>.<span class="dv">95</span>, <span class="at">sig.level=</span>.<span class="dv">05</span>, <span class="at">sd=</span><span class="fl">8.9</span>, <span class="at">n=</span><span class="dv">25</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">power.t.test</span>(<span class="at">n =</span> <span class="dv">100</span>, <span class="at">sd =</span> <span class="dv">400</span>, <span class="at">sig.level =</span> <span class="fl">0.05</span>, <span class="at">power =</span> <span class="fl">0.90</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
      Two-sample t test power calculation 
 
-              n = 25
-          delta = 9.26214
-             sd = 8.9
+              n = 100
+          delta = 184.2638
+             sd = 400
       sig.level = 0.05
-          power = 0.95
+          power = 0.9
     alternative = two.sided
 
 NOTE: n is number in *each* group</code></pre>
 </div>
 </div>
-<p>至少 <strong>9.26</strong> 分的 HAMD 差距。受試者加倍：</p>
+<p>只能偵測到約 <strong>184 元</strong>以上的差異。商店在意的是 100 元的差異，那需要多少位顧客？</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">power.t.test</span>(<span class="at">power=</span>.<span class="dv">95</span>, <span class="at">sig.level=</span>.<span class="dv">05</span>, <span class="at">sd=</span><span class="fl">8.9</span>, <span class="at">n=</span><span class="dv">50</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">power.t.test</span>(<span class="at">delta =</span> <span class="dv">100</span>, <span class="at">sd =</span> <span class="dv">400</span>, <span class="at">sig.level =</span> <span class="fl">0.05</span>, <span class="at">power =</span> <span class="fl">0.90</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
      Two-sample t test power calculation 
 
-              n = 50
-          delta = 6.480487
-             sd = 8.9
+              n = 337.2008
+          delta = 100
+             sd = 400
       sig.level = 0.05
-          power = 0.95
+          power = 0.9
     alternative = two.sided
 
 NOTE: n is number in *each* group</code></pre>
 </div>
 </div>
-<p><strong>6.48</strong> 分就夠了。這就是實驗設計的實況：在花一毛錢收資料<em>之前</em>，先在樣本數與可偵測效果之間權衡。</p>
+<p>每種設計大約需要 <strong>338 位顧客</strong>。這樣的計算能在測試開始之前，就告訴你這個測試值不值得做。</p>
 </section></section>
 <section>
 <section id="t-檢定設計" class="title-slide slide level1 center">
@@ -283,45 +283,45 @@ NOTE: n is number in *each* group</code></pre>
 <thead>
 <tr class="header">
 <th>引數</th>
-<th>說明</th>
+<th>意義</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>n</code></td>
-<td><em>每組</em>觀測數</td>
+<td><strong>每組</strong>的觀察值個數</td>
 </tr>
 <tr class="even">
 <td><code>delta</code></td>
-<td>真實的平均差</td>
+<td>想偵測的真實平均數差異</td>
 </tr>
 <tr class="odd">
 <td><code>sd</code></td>
-<td>真實標準差</td>
+<td>組內的標準差</td>
 </tr>
 <tr class="even">
 <td><code>sig.level</code></td>
-<td>顯著水準（型一錯誤機率）</td>
+<td>顯著水準，即誤判有效果的風險</td>
 </tr>
 <tr class="odd">
 <td><code>power</code></td>
-<td>1 − 型二錯誤機率</td>
+<td>真實差異為 <code>delta</code> 時偵測得到的機率</td>
 </tr>
 <tr class="even">
 <td><code>type</code></td>
-<td>雙樣本／單樣本／成對</td>
+<td>兩個獨立樣本、單一樣本或成對資料</td>
 </tr>
 <tr class="odd">
 <td><code>alternative</code></td>
-<td>雙尾或單尾</td>
+<td>雙尾或單尾檢定</td>
 </tr>
 <tr class="even">
 <td><code>strict</code></td>
-<td>雙尾時採嚴格詮釋</td>
+<td>雙尾檢定時，是否也計入「錯誤」方向上的拒絕</td>
 </tr>
 </tbody>
 </table>
-<p><code>n</code>、<code>delta</code>、<code>sd</code>、<code>sig.level</code>、<code>power</code> 五者<strong>給四個</strong>；留 <code>NULL</code> 的第五個就是被計算的對象。</p>
+<p>在 <code>n</code>、<code>delta</code>、<code>sd</code>、<code>sig.level</code> 和 <code>power</code> 中給定四個，把第五個設為 <code>NULL</code>，函式就會計算這第五個。</p>
 </section></section>
 <section>
 <section id="比例檢定設計" class="title-slide slide level1 center">
@@ -330,49 +330,42 @@ NOTE: n is number in *each* group</code></pre>
 </section>
 <section id="power.prop.test" class="slide level2">
 <h2>power.prop.test</h2>
-<p>供以 <code>prop.test</code> 度量的實驗使用：</p>
+<p>同樣的概念，用於以 <code>prop.test()</code> 分析的實驗：</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">n =</span> <span class="cn">NULL</span>, <span class="at">p1 =</span> <span class="cn">NULL</span>, <span class="at">p2 =</span> <span class="cn">NULL</span>, <span class="at">sig.level =</span> <span class="fl">0.05</span>,</span>
 <span id="cb6-2"><a href=""></a>                <span class="at">power =</span> <span class="cn">NULL</span>,</span>
 <span id="cb6-3"><a href=""></a>                <span class="at">alternative =</span> <span class="fu">c</span>(<span class="st">"two.sided"</span>, <span class="st">"one.sided"</span>),</span>
 <span id="cb6-4"><a href=""></a>                <span class="at">strict =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>p1</code>／<code>p2</code> 是兩組的成功機率；其餘同前。一樣：<code>n</code>、<code>p1</code>、<code>p2</code>、<code>sig.level</code>、<code>power</code> 給四個、算 <code>NULL</code> 的那個。</p>
+<p><code>p1</code> 和 <code>p2</code> 是兩組的成功機率，其他引數的用法和前面相同：在 <code>n</code>、<code>p1</code>、<code>p2</code>、<code>sig.level</code> 和 <code>power</code> 中給定四個，設為 <code>NULL</code> 的那一個會被計算出來。</p>
 </section>
-<section id="棒球的情境數據是不是鬼扯" class="slide level2 tight">
-<h2>棒球的情境數據是不是鬼扯？</h2>
-<p>ESPN 愛閃「兩出局二壘有人時 10 打數 3 安打」這種數據。假設某打者在某情境打 .300、其他情境打 .260——要多少情境打數才能讓 .300 顯著（α ＝ 0.05、檢定力 0.95、單尾）？</p>
+<section id="比率的小差異需要大樣本" class="slide level2 tight">
+<h2>比率的小差異需要大樣本</h2>
+<p>一家商店的轉換率是 5%，新設計或許能提高到 6%。要有 80% 檢定力的測試，每種設計需要多少位訪客？</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">p1=</span>.<span class="dv">260</span>, <span class="at">p2=</span>.<span class="dv">300</span>, <span class="at">sig.level=</span><span class="fl">0.05</span>,</span>
-<span id="cb7-2"><a href=""></a>                <span class="at">power=</span>.<span class="dv">95</span>, <span class="at">alternative=</span><span class="st">"one.sided"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">p1 =</span> <span class="fl">0.05</span>, <span class="at">p2 =</span> <span class="fl">0.06</span>, <span class="at">sig.level =</span> <span class="fl">0.05</span>, <span class="at">power =</span> <span class="fl">0.80</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
      Two-sample comparison of proportions power calculation 
 
-              n = 2724.482
-             p1 = 0.26
-             p2 = 0.3
+              n = 8157.731
+             p1 = 0.05
+             p2 = 0.06
       sig.level = 0.05
-          power = 0.95
-    alternative = one.sided
+          power = 0.8
+    alternative = two.sided
 
 NOTE: n is number in *each* group</code></pre>
 </div>
 </div>
-<p><strong>超過 2,724 個打數</strong>——還是每組。反過來問：n ＝ 10 時能做到什麼？</p>
+<p>每種設計大約需要 <strong>8,160 位訪客</strong>。反過來問：如果每種設計只有 1,000 位訪客，測試偵測到這個改善的機率有多高？</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">n=</span><span class="dv">10</span>, <span class="at">p1=</span>.<span class="dv">260</span>, <span class="at">p2=</span>.<span class="dv">300</span>, <span class="at">power=</span>.<span class="dv">95</span>,</span>
-<span id="cb9-2"><a href=""></a>                <span class="at">sig.level=</span><span class="cn">NULL</span>, <span class="at">alternative=</span><span class="st">"one.sided"</span>)<span class="sc">$</span>sig.level</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">n =</span> <span class="dv">1000</span>, <span class="at">p1 =</span> <span class="fl">0.05</span>, <span class="at">p2 =</span> <span class="fl">0.06</span>, <span class="at">sig.level =</span> <span class="fl">0.05</span>)<span class="sc">$</span>power</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.9256439</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">power.prop.test</span>(<span class="at">n=</span><span class="dv">10</span>, <span class="at">p1=</span>.<span class="dv">260</span>, <span class="at">p2=</span>.<span class="dv">300</span>, <span class="at">power=</span><span class="cn">NULL</span>,</span>
-<span id="cb11-2"><a href=""></a>                <span class="at">sig.level=</span>.<span class="dv">05</span>, <span class="at">alternative=</span><span class="st">"one.sided"</span>)<span class="sc">$</span>power</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.07393654</code></pre>
+<pre><code>[1] 0.1636954</code></pre>
 </div>
 </div>
-<p>顯著水準 0.93，或檢定力 0.07。書中判決：多數情境數據是鬼扯——現在你能證明了。</p>
+<p>只有大約 16%：大部分這樣的測試都會錯過一個真實存在、一個百分點的改善。實務上許多小型 A/B 測試的樣本都太小，給不出可靠的答案。</p>
 </section></section>
 <section>
 <section id="anova-檢定設計" class="title-slide slide level1 center">
@@ -381,17 +374,17 @@ NOTE: n is number in *each* group</code></pre>
 </section>
 <section id="power.anova.test" class="slide level2 tight">
 <h2>power.anova.test</h2>
-<p>供以 ANOVA 分析的多組設計使用：</p>
+<p>用於多組、將以 ANOVA 分析的實驗設計：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">power.anova.test</span>(<span class="at">groups =</span> <span class="cn">NULL</span>, <span class="at">n =</span> <span class="cn">NULL</span>,</span>
-<span id="cb13-2"><a href=""></a>                 <span class="at">between.var =</span> <span class="cn">NULL</span>, <span class="at">within.var =</span> <span class="cn">NULL</span>,</span>
-<span id="cb13-3"><a href=""></a>                 <span class="at">sig.level =</span> <span class="fl">0.05</span>, <span class="at">power =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">power.anova.test</span>(<span class="at">groups =</span> <span class="cn">NULL</span>, <span class="at">n =</span> <span class="cn">NULL</span>,</span>
+<span id="cb11-2"><a href=""></a>                 <span class="at">between.var =</span> <span class="cn">NULL</span>, <span class="at">within.var =</span> <span class="cn">NULL</span>,</span>
+<span id="cb11-3"><a href=""></a>                 <span class="at">sig.level =</span> <span class="fl">0.05</span>, <span class="at">power =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>引數</th>
-<th>說明</th>
+<th>意義</th>
 </tr>
 </thead>
 <tbody>
@@ -401,35 +394,41 @@ NOTE: n is number in *each* group</code></pre>
 </tr>
 <tr class="even">
 <td><code>n</code></td>
-<td>每組觀測數</td>
+<td>每組的觀察值個數</td>
 </tr>
 <tr class="odd">
-<td><code>between.var</code>／<code>within.var</code></td>
-<td>組間／組內變異數</td>
+<td><code>between.var</code></td>
+<td>各組真實平均數的變異數</td>
 </tr>
 <tr class="even">
-<td><code>sig.level</code>／<code>power</code></td>
+<td><code>within.var</code></td>
+<td>每一組內的變異數</td>
+</tr>
+<tr class="odd">
+<td><code>sig.level</code>、<code>power</code></td>
 <td>同前</td>
 </tr>
 </tbody>
 </table>
-<p>這裡六個參數要<strong>給五個</strong>；留 <code>NULL</code> 的那個被計算。</p>
+<p>六個參數中指定<strong>五個</strong>，留一個為 <code>NULL</code>。預期三種店面陳列的平均日營收分別為 100、110、120（千元），組內標準差為 30：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">power.anova.test</span>(<span class="at">groups=</span><span class="dv">4</span>, <span class="at">between.var=</span><span class="dv">1</span>, <span class="at">within.var=</span><span class="dv">3</span>, <span class="at">power=</span>.<span class="dv">80</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">power.anova.test</span>(<span class="at">groups =</span> <span class="dv">3</span>, <span class="at">between.var =</span> <span class="fu">var</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">110</span>, <span class="dv">120</span>)),</span>
+<span id="cb12-2"><a href=""></a>                 <span class="at">within.var =</span> <span class="dv">30</span><span class="sc">^</span><span class="dv">2</span>, <span class="at">power =</span> <span class="fl">0.80</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
      Balanced one-way analysis of variance power calculation 
 
-         groups = 4
-              n = 11.92613
-    between.var = 1
-     within.var = 3
+         groups = 3
+              n = 44.37009
+    between.var = 100
+     within.var = 900
       sig.level = 0.05
           power = 0.8
 
 NOTE: n is number in each group</code></pre>
 </div>
 </div>
+<p>每種陳列大約需要 45 天的資料。</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -439,7 +438,7 @@ NOTE: n is number in each group</code></pre>
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>每個實證專案都該養成的習慣：</strong> 實驗<em>之前</em>先跑檢定力計算。它把一廂情願（「做完看看顯不顯著」）變成設計（「要偵測我們在乎的效果，每組需要 n 筆」）。</p>
+<p><strong>每個實證專案都該養成的習慣：</strong>在實驗之前先做檢定力計算。它把「看看會不會顯著」變成一個計畫：「要偵測到我們在意的效果，每組需要這麼多觀察值」。</p>
 </div>
 </div>
 </div>
@@ -447,9 +446,9 @@ NOTE: n is number in each group</code></pre>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權。</strong> 本講義改編自 Joseph Adler 著、O’Reilly Media 出版之 <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）。原著作者與出版社保留一切權利。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於商業營利。</p></li>
-<li><p><strong>標示出處。</strong> 任何重製、散布或使用本教材，皆須妥善標註原始出處。</p></li>
+<li><strong>來源。</strong> 本章的主題安排參考 Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）第 19 章，O’Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。</li>
+<li><strong>軟體與資料。</strong> R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 <code>?mtcars</code>。</li>
+<li><strong>使用規範。</strong> 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。</li>
 </ul>
 
 </section></section>

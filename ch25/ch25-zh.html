@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-07-20">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>程式設計與應用</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,16 +211,16 @@
     </div>
 </div>
 
-  <p class="date">2026-07-20</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="r-與生物資訊" class="title-slide slide level1 center">
 <h1><strong>R 與生物資訊</strong></h1>
 
 </section>
-<section id="bioconductor-是什麼" class="slide level2">
-<h2>Bioconductor 是什麼</h2>
-<p>全書大半與領域無關；本章是例外，聚焦<strong>生物資訊</strong>。<strong>Bioconductor</strong> 是一個開源的 R 套件專案，用於分析高通量基因體資料——微陣列、次世代定序等。它有自己的發布週期、自己的儲存庫（與 CRAN 分開），以及讓數百個套件互通的共用資料結構。</p>
+<section id="什麼是-bioconductor" class="slide level2">
+<h2>什麼是 Bioconductor</h2>
+<p>本章轉向一個應用領域：<strong>生物資訊</strong>。<strong>Bioconductor</strong>（bioconductor.org）是一套開放原始碼的 R 套件集合，用來分析基因體資料，例如基因表現微陣列，以及 DNA 或 RNA 定序資料。它有自己的套件儲存庫，和 CRAN 分開，每年發行兩次，每一版都對應一個 R 版本。這些套件共用相同的資料類別，所以一個套件的輸出可以直接交給另一個套件使用。</p>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -230,10 +230,10 @@
 <p><strong>Note</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>安裝方式與 CRAN 不同。</strong> Bioconductor 套件用自家安裝程式——以往是 <code>biocLite</code>，現在是 <code>BiocManager</code>：</p>
+<p><strong>安裝方式和 CRAN 不同。</strong> Bioconductor 套件要用 <code>BiocManager</code> 套件安裝，它會挑選和你的 R 相符的版本：</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">install.packages</span>(<span class="st">"BiocManager"</span>)</span>
-<span id="cb1-2"><a href=""></a>BiocManager<span class="sc">::</span><span class="fu">install</span>(<span class="fu">c</span>(<span class="st">"affy"</span>, <span class="st">"GEOquery"</span>, <span class="st">"limma"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-2"><a href=""></a>BiocManager<span class="sc">::</span><span class="fu">install</span>(<span class="fu">c</span>(<span class="st">"affy"</span>, <span class="st">"affydata"</span>, <span class="st">"GEOquery"</span>, <span class="st">"limma"</span>, <span class="st">"ALL"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -244,59 +244,52 @@
 <h1>實作範例</h1>
 
 </section>
-<section id="載入原始表現量資料" class="slide level2">
-<h2>載入原始表現量資料</h2>
-<p>範例分析一份乳癌微陣列研究（GEO 編號 GSE2034，Affymetrix HG-U133A 平台）。Affymetrix 原始資料存在 <strong><code>.CEL</code></strong> 檔，用 <code>affy</code> 套件的 <code>ReadAffy</code> 批次讀入：</p>
+<section id="讀入原始表現資料" class="slide level2">
+<h2>讀入原始表現資料</h2>
+<p>一片 Affymetrix 微陣列可以測量一個樣本中數千個基因的活性。每片陣列的原始測量值存在一個 <strong><code>.CEL</code> 檔</strong>中，<code>affy</code> 套件的 <code>ReadAffy()</code> 可以一次讀入資料夾裡所有的 CEL 檔。想不下載資料就先練習，<code>affydata</code> 套件附有 <code>Dilution</code>，是四片陣列的原始資料：</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">library</span>(affy)</span>
-<span id="cb2-2"><a href=""></a>GSE2034 <span class="ot">&lt;-</span> <span class="fu">ReadAffy</span>()                          <span class="co"># 讀工作目錄下所有 .CEL</span></span>
-<span id="cb2-3"><a href=""></a><span class="co"># 或明確指名：</span></span>
-<span id="cb2-4"><a href=""></a>GSE2034.smpl <span class="ot">&lt;-</span> <span class="fu">ReadAffy</span>(<span class="at">filenames=</span><span class="fu">paste0</span>(<span class="st">"GSM"</span>, <span class="dv">36777</span><span class="sc">:</span><span class="dv">36800</span>, <span class="st">".CEL"</span>))</span>
-<span id="cb2-5"><a href=""></a>GSE2034                                         <span class="co"># 一個 AffyBatch 物件</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-2"><a href=""></a><span class="fu">library</span>(affydata)</span>
+<span id="cb2-3"><a href=""></a><span class="fu">data</span>(Dilution)                              <span class="co"># 4 片陣列，已經讀入</span></span>
+<span id="cb2-4"><a href=""></a>Dilution                                    <span class="co"># 一個 AffyBatch 物件</span></span>
+<span id="cb2-5"><a href=""></a>raw <span class="ot">&lt;-</span> <span class="fu">ReadAffy</span>(<span class="at">celfile.path =</span> <span class="st">"cel_files"</span>) <span class="co"># 你自己的 CEL 檔</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>ReadAffy</code> 回傳一個 <strong><code>AffyBatch</code></strong>——未處理的探針層級強度，外加把探針對應到 HG-U133A 上 22,283 個探針集的晶片定義（<code>cdf</code>）。</p>
+<p>結果是一個 <strong><code>AffyBatch</code></strong>：每片陣列上每個探針的原始強度。另有一個晶片描述檔（CDF）記錄哪些探針屬於哪個<strong>探針組</strong>（probe set），一個探針組測量一個轉錄本。</p>
 </section>
 <section id="從原始資料到表現量" class="slide level2">
 <h2>從原始資料到表現量</h2>
-<p>原始強度必須先<strong>品管、背景校正、正規化、依探針集彙總、取對數</strong>，才能分析：</p>
+<p>原始強度在不同陣列之間還不能直接比較，必須先經過<strong>品質檢查、背景校正、標準化、依探針組彙總，以及對數轉換</strong>：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">library</span>(simpleaffy)</span>
-<span id="cb3-2"><a href=""></a><span class="fu">qc</span>(GSE2034)                          <span class="co"># 品管報告</span></span>
-<span id="cb3-3"><a href=""></a></span>
-<span id="cb3-4"><a href=""></a><span class="co"># 一步完成正規化＋彙總（有多種方法）：</span></span>
-<span id="cb3-5"><a href=""></a>eset <span class="ot">&lt;-</span> <span class="fu">rma</span>(GSE2034)                 <span class="co"># robust multi-array average -&gt; ExpressionSet</span></span>
-<span id="cb3-6"><a href=""></a><span class="co"># 或：vsnrma(GSE2034)、expresso(GSE2034, ...)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a><span class="fu">boxplot</span>(Dilution)      <span class="co"># 各陣列的強度分配應該相近</span></span>
+<span id="cb3-2"><a href=""></a><span class="fu">hist</span>(Dilution)         <span class="co"># 密度曲線，每片陣列一條</span></span>
+<span id="cb3-3"><a href=""></a>eset <span class="ot">&lt;-</span> <span class="fu">rma</span>(Dilution)  <span class="co"># 背景校正、標準化、彙總、log2：一次完成</span></span>
+<span id="cb3-4"><a href=""></a>eset                   <span class="co"># 一個 ExpressionSet</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>rma</code>（及親戚 <code>vsnrma</code>、<code>expresso</code>）把 AffyBatch 收斂成一個 <strong><code>ExpressionSet</code></strong>——Bioconductor 的核心容器。</p>
+<p><code>rma()</code>（robust multi-array average）是最常用的一步完成方法；<code>expresso()</code> 讓你分別選擇每個步驟，<code>arrayQualityMetrics</code> 套件則會產生完整的品質報告。結果是一個 <strong><code>ExpressionSet</code></strong>，也就是下一節介紹的標準容器。</p>
 </section>
-<section id="從-geo-載入已處理資料" class="slide level2">
-<h2>從 GEO 載入已處理資料</h2>
-<p>處理好的表現量集往往已公開——<code>GEOquery::getGEO</code> 直接下載：</p>
+<section id="從-geo-讀入處理好的資料" class="slide level2">
+<h2>從 GEO 讀入處理好的資料</h2>
+<p>許多研究會把處理好的資料存放在 NCBI 的<strong>基因表現資料庫</strong>（Gene Expression Omnibus，GEO）。<code>GEOquery</code> 套件的 <code>getGEO()</code> 可以依登錄號下載一個資料系列。例子：GSE19804（Lu et al., 2010），台灣 60 位不吸菸女性的肺腫瘤組織與配對的正常組織，以 HG-U133 Plus 2.0 陣列（平台 GPL570）測量：</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">library</span>(GEOquery)</span>
-<span id="cb4-2"><a href=""></a>GSE2034.geo <span class="ot">&lt;-</span> <span class="fu">getGEO</span>(<span class="st">"GSE2034"</span>)     <span class="co"># 一個 ExpressionSet 串列</span></span>
-<span id="cb4-3"><a href=""></a><span class="fu">class</span>(GSE2034.geo[[<span class="dv">1</span>]])</span>
-<span id="cb4-4"><a href=""></a><span class="do">## [1] "ExpressionSet"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a href=""></a>lung_list <span class="ot">&lt;-</span> <span class="fu">getGEO</span>(<span class="st">"GSE19804"</span>)   <span class="co"># 一個串列，每個平台一個 ExpressionSet</span></span>
+<span id="cb4-3"><a href=""></a>lung <span class="ot">&lt;-</span> lung_list[[<span class="dv">1</span>]]</span>
+<span id="cb4-4"><a href=""></a><span class="fu">dim</span>(<span class="fu">exprs</span>(lung))                   <span class="co"># 探針組 x 樣本（120）</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>不需要 <code>.CEL</code> 檔——分析可以從單一下載開始。</p>
+<p>不需要 CEL 檔：分析可以直接從處理好的數值開始。如果想自己做前處理，可以用 <code>getGEOSuppFiles()</code> 下載原始 CEL 檔。</p>
 </section></section>
 <section>
 <section id="expressionset" class="title-slide slide level1 center">
 <h1>ExpressionSet</h1>
 
 </section>
-<section id="核心資料結構的解剖" class="slide level2">
-<h2>核心資料結構的解剖</h2>
-<p><strong><code>ExpressionSet</code></strong> 把一個實驗所需的一切打包，並附存取函式：</p>
+<section id="核心資料結構的組成" class="slide level2">
+<h2>核心資料結構的組成</h2>
+<p>一個 <strong><code>ExpressionSet</code></strong> 把同一個實驗的各個部分放在一起，每個部分都有自己的存取函式：</p>
 <table class="caption-top">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
 <thead>
 <tr class="header">
-<th>組件</th>
+<th>組成部分</th>
 <th>存取函式</th>
 <th>內容</th>
 </tr>
@@ -305,57 +298,62 @@
 <tr class="odd">
 <td>表現量矩陣</td>
 <td><code>exprs()</code></td>
-<td>基因（列）× 樣本（欄）</td>
+<td>探針組（列）× 樣本（欄）</td>
 </tr>
 <tr class="even">
 <td>表型資料</td>
-<td><code>pData()</code>／<code>phenoData()</code></td>
-<td>每<em>樣本</em>的詮釋資料（處置、結果……）</td>
+<td><code>pData()</code> / <code>phenoData()</code></td>
+<td>每個<em>樣本</em>一列：處置、結果……</td>
 </tr>
 <tr class="odd">
 <td>特徵資料</td>
-<td><code>fData()</code>／<code>featureData()</code></td>
-<td>每<em>基因</em>的註解</td>
+<td><code>fData()</code> / <code>featureData()</code></td>
+<td>每個<em>探針組</em>一列：基因註解</td>
 </tr>
 <tr class="even">
 <td>實驗資訊</td>
 <td><code>experimentData()</code></td>
-<td>研究層級描述</td>
+<td>研究的說明</td>
 </tr>
 <tr class="odd">
 <td>註解</td>
 <td><code>annotation()</code></td>
-<td>平台，例如 <code>"GPL96"</code></td>
+<td>陣列種類，例如 <code>"hgu95av2"</code></td>
 </tr>
 </tbody>
 </table>
+<p>例子：<code>ALL</code> 資料套件，一項有 128 位病人的白血病研究：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">dim</span>(<span class="fu">exprs</span>(eset))            <span class="co"># 基因 x 樣本</span></span>
-<span id="cb5-2"><a href=""></a><span class="fu">head</span>(<span class="fu">pData</span>(eset))           <span class="co"># 樣本詮釋資料</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">library</span>(ALL); <span class="fu">data</span>(ALL)</span>
+<span id="cb5-2"><a href=""></a><span class="fu">dim</span>(<span class="fu">exprs</span>(ALL))                                  <span class="co"># 12,625 個探針組 x 128 位病人</span></span>
+<span id="cb5-3"><a href=""></a><span class="fu">head</span>(<span class="fu">pData</span>(ALL)[, <span class="fu">c</span>(<span class="st">"sex"</span>, <span class="st">"age"</span>, <span class="st">"BT"</span>, <span class="st">"mol.biol"</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="對齊表型資料" class="slide level2">
 <h2>對齊表型資料</h2>
-<p>真實研究需要把臨床／表型資料連結到表現量矩陣。替換或合併 <code>pData</code>：</p>
+<p>臨床資訊常常放在另一個檔案中。把它附加到 <code>ExpressionSet</code> 之前，要先讓它的列順序和表現量矩陣中的<strong>樣本順序相同</strong>。請依樣本編號比對，不要依位置對應：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="co"># 建好表型資料再掛上</span></span>
-<span id="cb6-2"><a href=""></a><span class="fu">pData</span>(eset) <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">"AnnotatedDataFrame"</span>, <span class="at">data=</span>clinical.df)</span>
-<span id="cb6-3"><a href=""></a><span class="co"># 或把 GEO 表型與自己的合併：</span></span>
-<span id="cb6-4"><a href=""></a>merged <span class="ot">&lt;-</span> <span class="fu">merge</span>(<span class="fu">pData</span>(GSE2034.geo[[<span class="dv">1</span>]]), my.clinical, <span class="at">by=</span><span class="st">"sample"</span>)</span>
-<span id="cb6-5"><a href=""></a><span class="fu">pData</span>(GSE2034.geo[[<span class="dv">1</span>]]) <span class="ot">&lt;-</span> merged</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>clinical <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"clinical.csv"</span>)         <span class="co"># 每個樣本一列，含 sample_id 欄</span></span>
+<span id="cb6-2"><a href=""></a>clinical <span class="ot">&lt;-</span> clinical[<span class="fu">match</span>(<span class="fu">sampleNames</span>(eset), clinical<span class="sc">$</span>sample_id), ]</span>
+<span id="cb6-3"><a href=""></a><span class="fu">stopifnot</span>(<span class="fu">identical</span>(clinical<span class="sc">$</span>sample_id, <span class="fu">sampleNames</span>(eset)))   <span class="co"># 檢查順序</span></span>
+<span id="cb6-4"><a href=""></a><span class="fu">rownames</span>(clinical) <span class="ot">&lt;-</span> clinical<span class="sc">$</span>sample_id</span>
+<span id="cb6-5"><a href=""></a><span class="fu">pData</span>(eset) <span class="ot">&lt;-</span> clinical</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>在兩個來源之間對齊樣本是麻煩所在——書中花了不少功夫讓列的順序對得上。</p>
+<p><code>match()</code> 依照 <code>sampleNames(eset)</code> 的順序重新排列臨床資料表。如果有樣本缺漏或順序不對，<code>stopifnot()</code> 會停下來並報錯。這裡若沒有察覺對錯了，每片陣列都會被配上錯誤的結果。</p>
 </section>
-<section id="下游差異表現" class="slide level2">
-<h2>下游：差異表現</h2>
-<p>有了表型對齊的 <code>ExpressionSet</code>，標準的下一步是找出<strong>差異表現基因</strong>——套件 <code>limma</code>（微陣列線性模型）：</p>
+<section id="後續分析差異表現" class="slide level2">
+<h2>後續分析：差異表現</h2>
+<p>表現量和表型資料放進同一個物件之後，常見的下一步是找出<strong>差異表現基因</strong>，也就是在不同組別之間表現量有差異的基因。<code>limma</code> 套件對每個探針組各估計一個線性模型：</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">library</span>(limma)</span>
-<span id="cb7-2"><a href=""></a>design <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> <span class="fu">pData</span>(eset)<span class="sc">$</span>outcome)</span>
-<span id="cb7-3"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">lmFit</span>(eset, design)           <span class="co"># 每個基因配一個線性模型</span></span>
-<span id="cb7-4"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">eBayes</span>(fit)                   <span class="co"># 經驗貝氏調節</span></span>
-<span id="cb7-5"><a href=""></a><span class="fu">topTable</span>(fit, <span class="at">number=</span><span class="dv">20</span>)             <span class="co"># 前 20 個差異表現基因</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-2"><a href=""></a>bcell <span class="ot">&lt;-</span> ALL[, ALL<span class="sc">$</span>BT <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"B"</span>, <span class="st">"B1"</span>, <span class="st">"B2"</span>, <span class="st">"B3"</span>, <span class="st">"B4"</span>) <span class="sc">&amp;</span></span>
+<span id="cb7-3"><a href=""></a>               ALL<span class="sc">$</span>mol.biol <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"BCR/ABL"</span>, <span class="st">"NEG"</span>)]</span>
+<span id="cb7-4"><a href=""></a>group <span class="ot">&lt;-</span> <span class="fu">factor</span>(bcell<span class="sc">$</span>mol.biol, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"NEG"</span>, <span class="st">"BCR/ABL"</span>))</span>
+<span id="cb7-5"><a href=""></a>design <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> group)</span>
+<span id="cb7-6"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">eBayes</span>(<span class="fu">lmFit</span>(bcell, design))   <span class="co"># 調節式 t 檢定，每個探針組一個</span></span>
+<span id="cb7-7"><a href=""></a><span class="fu">topTable</span>(fit, <span class="at">coef =</span> <span class="dv">2</span>, <span class="at">number =</span> <span class="dv">10</span>)  <span class="co"># BCR/ABL 病人差異最大的 10 個基因</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p><code>eBayes()</code> 借用數千個基因的資訊來穩定每個基因的變異數估計；<code>topTable()</code> 報告調整後的 p 值，考慮了同時檢定這麼多基因的問題。</p>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -365,7 +363,7 @@
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>為什麼要獨立的生態系？</strong> 基因體資料龐大、結構化（基因 × 樣本 × 註解）、方法繁多。Bioconductor 的共用 <code>ExpressionSet</code>（及後繼者如 <code>SummarizedExperiment</code>）讓正規化、檢定、註解、視覺化等數十個套件能彼此接合。你學的 R 直接通用；只有資料結構與安裝程式是特殊的。</p>
+<p><strong>為什麼要有獨立的生態系？</strong> 基因體資料量大而且有結構：特徵 × 樣本，再加上註解。<code>ExpressionSet</code> 和用於定序計數資料的 <code>SummarizedExperiment</code>（<code>DESeq2</code>、<code>edgeR</code> 都使用它）這類共用容器，讓標準化、檢定、註解和繪圖的套件可以互相搭配。其他部分都是你已經學會的 R。</p>
 </div>
 </div>
 </div>
@@ -373,9 +371,9 @@
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權。</strong> 本講義改編自 Joseph Adler 著、O’Reilly Media 出版之 <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）。原著作者與出版社保留一切權利。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於商業營利。</p></li>
-<li><p><strong>標示出處。</strong> 任何重製、散布或使用本教材，皆須妥善標註原始出處。</p></li>
+<li><strong>來源。</strong> 本章的主題安排參考 Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）第 25 章，O’Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。</li>
+<li><strong>軟體與資料。</strong> R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 <code>?mtcars</code>。</li>
+<li><strong>使用規範。</strong> 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。</li>
 </ul>
 
 </section></section>

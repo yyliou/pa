@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>程式設計與應用</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="套件系統" class="title-slide slide level1 center">
@@ -220,25 +220,25 @@
 </section>
 <section id="什麼是套件" class="slide level2">
 <h2>什麼是套件？</h2>
-<p><strong>套件（package）</strong>是一組打包在一起、彼此相關的函式、說明檔與資料檔——R 分享功能的基本單位。</p>
+<p><strong>套件</strong>（package）是把一組 R 函式、說明文件，以及（通常還有）範例資料打包在一起發布的單位。R 就是靠套件持續擴充的：幾乎每一種新方法都是以套件的形式送到使用者手上。</p>
 <ul>
-<li>其他語言的粗略對應：Perl 的 module、C/C++ 的 library、Java 的 class。（C 程式設計師注意：在 R 裡，「library」指的是<em>套件存放的地方</em>，不是套件本身。）</li>
-<li>套件內容通常主題一致：<code>stats</code> 套件收錄統計分析函式。</li>
-<li>生態系大得驚人：繪圖套件、統計檢定、最新的機器學習——還有各行業的專用工具：微陣列資料分析、信用風險建模、社會科學……</li>
-<li>有些套件隨 R 附贈；數以千計的套件放在公開儲存庫；你也能自己做。本章三者都談。</li>
+<li>R 本身附帶一些套件，例如 <code>stats</code> 收錄統計函式，<code>graphics</code> 收錄基本繪圖函式。</li>
+<li>網路上還有數以千計的套件，從資料匯入、繪圖，到財務、行銷分析和基因體學都有。</li>
+<li>你也可以自己寫套件，用來整理和分享程式碼。</li>
+<li>初學者容易混淆的一個詞：R 的 <strong>library</strong> 指的是存放已安裝套件的<em>資料夾</em>，而不是套件本身。</li>
 </ul>
 </section>
-<section id="函式庫以及套件為何要載入" class="slide level2">
-<h2>函式庫，以及套件為何要載入</h2>
-<p>使用任何套件之前有兩個步驟：</p>
+<section id="library以及為什麼套件要先載入" class="slide level2">
+<h2>Library，以及為什麼套件要先載入</h2>
+<p>使用套件有兩個步驟：</p>
 <ol type="1">
-<li>先<strong>安裝</strong>到本機的<strong>函式庫（library）</strong>（預設一個系統層級函式庫，可自行增加）；</li>
-<li>再<strong>載入</strong>到目前的工作階段。</li>
+<li><strong>安裝</strong>一次：把套件複製到電腦上的 library 資料夾；</li>
+<li>每次開新的 R 工作階段都要用 <code>library()</code> <strong>載入</strong>。</li>
 </ol>
-<p>為什麼堅持手動載入、不乾脆全部載入？</p>
+<p>R 不會自動載入所有已安裝的套件，原因有二：</p>
 <ul>
-<li><strong>說明系統的速度：</strong> 每多載入一個套件，說明搜尋就更慢（書的作者寫書時載了數十個套件，親身領教）。</li>
-<li><strong>名稱衝突：</strong> 兩個套件可能定義同名物件——你以為呼叫的是這個 <code>fit</code>，實際跑的是那個，產生詭異難解的結果。只載入需要的套件，把風險降到最低。</li>
+<li><strong>速度與記憶體。</strong>一般的安裝會有好幾百個套件，全部載入會讓 R 啟動很慢。</li>
+<li><strong>名稱衝突。</strong>兩個套件可能用同一個名稱命名不同的函式。兩者都載入時，後載入的會遮蔽（<strong>mask</strong>）先載入的，R 也會印出訊息告訴你。只載入需要的套件，就能減少這類意外。</li>
 </ul>
 </section></section>
 <section>
@@ -248,109 +248,106 @@
 </section>
 <section id="哪些已載入哪些可用" class="slide level2">
 <h2>哪些已載入、哪些可用</h2>
-<p>三個快速檢查指令：</p>
+<p>三個快速檢查的方法：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">getOption</span>(<span class="st">"defaultPackages"</span>)   <span class="co"># 啟動時載入的（不含永遠載入的 base）</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">getOption</span>(<span class="st">"defaultPackages"</span>)   <span class="co"># 啟動時附加的套件（不含 base）</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "datasets"  "utils"     "grDevices" "graphics"  "stats"     "methods"  </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>(<span class="fu">.packages</span>())                  <span class="co"># 目前已載入的（注意外層括號）</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>(<span class="fu">.packages</span>())                  <span class="co"># 目前已附加的套件</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "stats"     "graphics"  "grDevices" "utils"     "datasets"  "methods"  
 [7] "base"     </code></pre>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>(<span class="fu">.packages</span>(<span class="at">all.available=</span><span class="cn">TRUE</span>))  <span class="co"># 函式庫中安裝的全部套件</span></span>
-<span id="cb5-2"><a href=""></a><span class="fu">library</span>()                        <span class="co"># 同樣的資訊，以視窗顯示</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>(<span class="fu">.packages</span>(<span class="at">all.available =</span> <span class="cn">TRUE</span>))  <span class="co"># library 裡所有已安裝的套件</span></span>
+<span id="cb5-2"><a href=""></a><span class="fu">library</span>()                          <span class="co"># 同一份清單，顯示在另一個視窗</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ul>
-<li>預設清單裡看不到 <code>base</code>，因為它實作語言的核心功能，<em>永遠</em>處於載入狀態。</li>
+<li>第一份清單沒有 <code>base</code>，因為它包含語言的核心，永遠都會附加。</li>
+<li><code>(.packages())</code> 外層的括號是為了讓結果印出來。</li>
 </ul>
 </section>
 <section id="內附套件一基礎建設" class="slide level2">
 <h2>內附套件（一）：基礎建設</h2>
-<p>R 出廠就附帶一批精選套件。第一類實作語言與環境本身：</p>
+<p>每一份 R 都包含<strong>基本套件</strong>（base packages），標 ✓ 的會在 R 啟動時附加：</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>套件</th>
-<th>預設載入</th>
-<th>用途</th>
+<th>啟動時附加</th>
+<th>提供的功能</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>base</code></td>
 <td>✓</td>
-<td>語言核心：算術、輸入輸出、程式設計支援</td>
+<td>語言核心：算術、輸入輸出、流程控制</td>
 </tr>
 <tr class="even">
 <td><code>utils</code></td>
 <td>✓</td>
-<td>工具集：套件管理、檔案讀寫、編輯</td>
+<td>日常工具，包括安裝套件和 <code>head()</code></td>
 </tr>
 <tr class="odd">
 <td><code>methods</code></td>
 <td>✓</td>
-<td>正式（S4）類別與方法</td>
+<td>正式（S4）類別與方法（第十章）</td>
 </tr>
 <tr class="even">
 <td><code>stats</code></td>
 <td>✓</td>
-<td>統計檢定、機率分布、建模工具</td>
+<td>統計檢定、機率分配、模型</td>
 </tr>
 <tr class="odd">
 <td><code>graphics</code></td>
 <td>✓</td>
-<td>基礎繪圖函式</td>
+<td>基本繪圖（第十三章）</td>
 </tr>
 <tr class="even">
 <td><code>grDevices</code></td>
 <td>✓</td>
-<td>基礎與 grid 繪圖的裝置支援</td>
+<td>PDF、PNG 等輸出裝置與色彩工具</td>
 </tr>
 <tr class="odd">
 <td><code>datasets</code></td>
 <td>✓</td>
-<td>著名的範例資料集</td>
+<td><code>mtcars</code>、<code>airquality</code> 等範例資料集</td>
 </tr>
 <tr class="even">
 <td><code>grid</code></td>
 <td></td>
-<td>建構精緻圖形的底層引擎</td>
+<td>lattice 和 ggplot2 底層使用的繪圖系統</td>
 </tr>
 <tr class="odd">
 <td><code>compiler</code></td>
 <td></td>
-<td>R 的位元組碼編譯器</td>
+<td>讓 R 函式執行更快的位元組碼編譯器</td>
 </tr>
 <tr class="even">
 <td><code>parallel</code></td>
 <td></td>
-<td>平行運算與平行亂數生成</td>
+<td>在多個 CPU 核心上平行運算</td>
 </tr>
 <tr class="odd">
 <td><code>tools</code></td>
 <td></td>
-<td>套件開發工具</td>
+<td>給套件開發者的工具</td>
 </tr>
 <tr class="even">
 <td><code>tcltk</code></td>
 <td></td>
-<td>Tcl/Tk 介面，跨平台 UI 工具</td>
-</tr>
-<tr class="odd">
-<td><code>codetools</code></td>
-<td></td>
-<td>程式碼分析工具</td>
+<td>建立簡單視窗和對話框的介面</td>
 </tr>
 </tbody>
 </table>
+<p>基本套件另外還有 <code>splines</code> 和 <code>stats4</code>。</p>
 </section>
-<section id="內附套件二統計與建模" class="slide level2">
+<section id="內附套件二統計與建模" class="slide level2 tight">
 <h2>內附套件（二）：統計與建模</h2>
-<p>第二類提供廣泛使用的統計方法——很多分析根本不必再裝別的：</p>
+<p>R 也會安裝一組常用方法的<strong>推薦套件</strong>（recommended packages）。它們已經安裝好，但使用前要先用 <code>library()</code> 載入：</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -359,69 +356,53 @@
 <thead>
 <tr class="header">
 <th>套件</th>
-<th>用途</th>
+<th>典型用途</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>MASS</code></td>
-<td>Venables 與 Ripley 著《Modern Applied Statistics with S》的函式與資料——統計工具寶庫</td>
-</tr>
-<tr class="even">
-<td><code>cluster</code></td>
-<td>集群分析演算法</td>
-</tr>
-<tr class="odd">
-<td><code>class</code></td>
-<td>分類：最近鄰、自組織映射、學習向量量化</td>
-</tr>
-<tr class="even">
-<td><code>nnet</code></td>
-<td>前饋神經網路、多項對數線性模型</td>
-</tr>
-<tr class="odd">
-<td><code>rpart</code></td>
-<td>遞迴分割與迴歸樹</td>
-</tr>
-<tr class="even">
-<td><code>survival</code></td>
-<td>存活分析</td>
-</tr>
-<tr class="odd">
-<td><code>nlme</code></td>
-<td>線性與非線性混合效果模型</td>
-</tr>
-<tr class="even">
-<td><code>mgcv</code></td>
-<td>廣義可加（混合）模型</td>
-</tr>
-<tr class="odd">
-<td><code>splines</code></td>
-<td>迴歸樣條</td>
-</tr>
-<tr class="even">
-<td><code>boot</code></td>
-<td>拔靴法重抽樣</td>
-</tr>
-<tr class="odd">
-<td><code>KernSmooth</code></td>
-<td>核平滑</td>
-</tr>
-<tr class="even">
-<td><code>spatial</code></td>
-<td>克利金法、點型態分析</td>
-</tr>
-<tr class="odd">
-<td><code>foreign</code></td>
-<td>讀取 Stata、SAS、SPSS 檔案</td>
+<td>Venables 與 Ripley 所著《Modern Applied Statistics with S》的函式與資料</td>
 </tr>
 <tr class="even">
 <td><code>lattice</code></td>
-<td>Trellis 圖形——比預設更漂亮</td>
+<td>多面板（Trellis）圖形（第十四章）</td>
 </tr>
 <tr class="odd">
-<td><code>stats4</code></td>
-<td>以 S4 類別／方法呈現的統計函式</td>
+<td><code>Matrix</code></td>
+<td>大型矩陣與稀疏矩陣</td>
+</tr>
+<tr class="even">
+<td><code>nlme</code>、<code>mgcv</code></td>
+<td>混合效果模型、廣義可加模型</td>
+</tr>
+<tr class="odd">
+<td><code>survival</code></td>
+<td>存活（事件發生時間）分析</td>
+</tr>
+<tr class="even">
+<td><code>rpart</code></td>
+<td>分類樹與迴歸樹</td>
+</tr>
+<tr class="odd">
+<td><code>nnet</code></td>
+<td>簡單的神經網路、多項 logit 模型</td>
+</tr>
+<tr class="even">
+<td><code>class</code>、<code>cluster</code></td>
+<td>最近鄰分類、集群分析</td>
+</tr>
+<tr class="odd">
+<td><code>boot</code></td>
+<td>拔靴法重抽樣</td>
+</tr>
+<tr class="even">
+<td><code>KernSmooth</code>、<code>spatial</code></td>
+<td>核平滑、空間統計</td>
+</tr>
+<tr class="odd">
+<td><code>foreign</code></td>
+<td>讀取 Stata、SPSS、SAS 等軟體的檔案</td>
 </tr>
 </tbody>
 </table>
@@ -433,29 +414,32 @@
 </section>
 <section id="library-指令" class="slide level2">
 <h2><code>library()</code> 指令</h2>
-<p>呼叫未載入套件的函式，R 會拒絕：</p>
+<p><code>MASS</code> 隨 R 安裝，但沒有附加。套件還沒載入就呼叫它的函式，會失敗：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">rpart</span>(Kyphosis <span class="sc">~</span> Age <span class="sc">+</span> Number <span class="sc">+</span> Start, <span class="at">data =</span> kyphosis)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">fractions</span>(<span class="fl">0.75</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `rpart()`:
-! 沒有這個函式 "rpart"</code></pre>
+<pre><code>Error in fractions(0.75): could not find function "fractions"</code></pre>
 </div>
 </div>
-<p>先載入套件，一切順利：</p>
+<p>載入套件之後，同一個呼叫就能執行：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">library</span>(rpart)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
+<span id="cb8-2"><a href=""></a><span class="fu">fractions</span>(<span class="fl">0.75</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 3/4</code></pre>
+</div>
 </div>
 <ul>
-<li>還有個近親指令 <code>require()</code>，引數略有不同（套件缺少時回傳 <code>FALSE</code> 而非報錯）——詳見說明檔。</li>
-<li>GUI 也提供選單式載入——但<strong>腳本裡務必照樣寫上 <code>library()</code></strong>，否則換台機器執行就會失敗。</li>
+<li><code>require()</code> 也能載入套件。套件不存在時，它會傳回 <code>FALSE</code> 並給出警告，而不是以錯誤中止。</li>
+<li>選單也能載入套件，但<strong>一定要把 <code>library()</code> 這一行寫進程式檔</strong>，否則換一台電腦或開新的工作階段時，程式就會出錯。</li>
 </ul>
 </section>
-<section id="各平台的-gui-載入方式" class="slide level2">
-<h2>各平台的 GUI 載入方式</h2>
+<section id="各平台用-gui-載入套件" class="slide level2">
+<h2>各平台用 GUI 載入套件</h2>
 <ul>
-<li><strong>Windows／Linux GUI：</strong> 在 <em>Packages</em> 選單選 <em>Load package</em>，視窗會列出可載入的套件。</li>
-<li><strong>macOS：</strong> 更講究——在 <em>Packages &amp; Data</em> 選單選 <em>Package Manager</em>。套件管理員顯示哪些已載入、點一下即可載入，還能瀏覽各套件的說明檔。</li>
-<li>RStudio 使用者：<em>Packages</em> 窗格用勾選框做同一件事——而且會把 <code>library()</code> 指令寫到主控台，方便你複製進腳本。</li>
+<li><strong>Windows（RGui）：</strong> <em>Packages</em> → <em>Load package…</em>，再從清單中挑選套件。</li>
+<li><strong>macOS（R.app）：</strong> <em>Packages &amp; Data</em> → <em>Package Manager</em>。視窗會顯示哪些套件已載入，勾選方框就能載入。</li>
+<li><strong>RStudio：</strong> <em>Packages</em> 窗格列出已安裝的套件。勾選方框會載入套件，並在主控台印出對應的 <code>library()</code> 指令，方便複製到程式檔。</li>
 </ul>
 </section></section>
 <section>
@@ -463,80 +447,83 @@
 <h1>探索套件儲存庫</h1>
 
 </section>
-<section id="cranbioconductorr-forge" class="slide level2">
-<h2>CRAN、Bioconductor、R-Forge</h2>
-<p>線上有數以千計的套件；兩大來源：</p>
+<section id="cranbioconductorgithub" class="slide level2">
+<h2>CRAN、Bioconductor、GitHub</h2>
+<p>套件發布在<strong>套件庫</strong>（repository）裡：</p>
 <ul>
-<li><strong>CRAN</strong>（Comprehensive R Archive Network）——由 R 基金會主持，全球鏡像（挑近的鏡像站：你快、伺服器也輕鬆）。書中統計 2009 年 2 月有 1,698 個套件；如今已超過兩萬。懂 Perl 的話：CRAN 就是 R 的 CPAN。</li>
-<li><strong>Bioconductor</strong>——分析基因體資料的開源專案，工具以 R 打造、以 R 套件形式從自家管道發布（多數<em>不在</em> CRAN 上）。</li>
-<li><strong>R-Forge</strong>——進行中專案的協作開發站；可能挖到寶，但請細讀免責聲明——許多專案尚未完工。</li>
+<li><strong>CRAN</strong>（Comprehensive R Archive Network，R 綜合典藏網）由 R 專案維運，收錄超過 20,000 個套件，每個套件都要先通過自動檢查才會被接受。<code>install.packages()</code> 預設就是從 CRAN 安裝。</li>
+<li><strong>Bioconductor</strong>：另一個獨立的套件庫，專門收錄基因體學等生物資料分析的套件（第二十五章）。</li>
+<li><strong>GitHub</strong> 等網站：開發者在這裡發布尚未（或還沒）上 CRAN 的套件與新版本。</li>
 </ul>
-<p>R 能從任意儲存庫安裝，但實務上幾乎所有專案都發布在 CRAN（甚至有書用 CRAN 散布範例程式與資料）。現代的例外：放在 <strong>GitHub</strong> 上的開發版——稍後介紹。</p>
+<p>做課堂作業時，除非有明確理由，否則請從 CRAN 安裝。CRAN 上的版本經過檢查，也最穩定。</p>
 </section>
 <section id="在網路上找套件" class="slide level2">
 <h2>在網路上找套件</h2>
-<p>R 自己的 GUI 擅長安裝、不擅長<em>搜尋</em>。開瀏覽器吧：</p>
+<p>R 的安裝視窗適合安裝，卻不太適合搜尋。找套件請改用瀏覽器：</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
-<th>儲存庫</th>
+<th>資源</th>
 <th>網址</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>CRAN</td>
-<td><a href="https://cran.r-project.org/web/packages/" class="uri">https://cran.r-project.org/web/packages/</a>（權威清單；請改用本地鏡像）</td>
+<td>CRAN 套件清單</td>
+<td><a href="https://cran.r-project.org/web/packages/" class="uri">https://cran.r-project.org/web/packages/</a></td>
+</tr>
+<tr class="even">
+<td>CRAN Task Views（依領域分類，例如 Finance、Econometrics）</td>
+<td><a href="https://cran.r-project.org/web/views/" class="uri">https://cran.r-project.org/web/views/</a></td>
+</tr>
+<tr class="odd">
+<td>R-universe（同時搜尋 CRAN、Bioconductor 和 GitHub）</td>
+<td><a href="https://r-universe.dev" class="uri">https://r-universe.dev</a></td>
 </tr>
 <tr class="even">
 <td>Bioconductor</td>
 <td><a href="https://www.bioconductor.org/packages/release/BiocViews.html" class="uri">https://www.bioconductor.org/packages/release/BiocViews.html</a></td>
 </tr>
-<tr class="odd">
-<td>R-Forge</td>
-<td><a href="https://r-forge.r-project.org/" class="uri">https://r-forge.r-project.org/</a></td>
-</tr>
 </tbody>
 </table>
-<p>搜尋引擎也行：書中的訣竅是搜 <strong>「R package」＋應用名稱</strong>。書中實例：搜 <em>“R package multivariate additive regression splines”</em> 找到含 <code>mars</code> 函式的 <code>mda</code> 套件——雖然作者後來發現 <code>earth</code> 套件做這個演算法更好。（今天還有 <a href="https://r-universe.dev" class="uri">https://r-universe.dev</a> 與 CRAN Task Views，找套件容易多了。）</p>
+<p>也可以用搜尋引擎：搜尋 <strong>“R package”</strong> 加上你需要的方法，例如 <em>“R package conjoint analysis”</em>。接著比較找到的套件：最近有更新、文件完整、使用者多，都是好的跡象。</p>
 </section></section>
 <section>
 <section id="安裝套件" class="title-slide slide level1 center">
 <h1>安裝套件</h1>
 
 </section>
-<section id="windows-與-linux-gui" class="slide level2">
-<h2>Windows 與 Linux GUI</h2>
-<p>透過 Windows GUI 安裝：</p>
+<section id="windows-與-linux-的-gui" class="slide level2">
+<h2>Windows 與 Linux 的 GUI</h2>
+<p>用 Windows 選單安裝：</p>
 <ol type="1">
-<li><em>（可選）</em> 預設從「CRAN」與「CRAN (extra)」類別抓取；想加別的，在 <em>Packages</em> 選單選 <em>Select repositories</em>（可複選）。</li>
-<li>在 <em>Packages</em> 選單選 <em>Install package(s)</em>。</li>
-<li>本次工作階段第一次安裝？R 會請你挑<strong>鏡像站</strong>——選地理位置近的。</li>
-<li>點選想裝的套件、按 OK；R 下載並安裝。</li>
+<li>選 <em>Packages</em> → <em>Install package(s)…</em>。</li>
+<li>在一個工作階段裡第一次安裝時，R 會要你選擇 <strong>CRAN 鏡像站</strong>，選「0-Cloud」或任何鄰近的鏡像站。</li>
+<li>在清單中選取套件，按 OK。R 會下載並安裝它，連同它需要的其他套件一起安裝。</li>
+<li><em>（選用）</em> <em>Packages</em> → <em>Select repositories…</em> 可以加入其他套件庫，例如 Bioconductor。</li>
 </ol>
-<p>權限問題與第一章如出一轍：管理員帳號暢行無阻；一般帳號可能得把 R 裝在自己的目錄，或以管理員身分執行 R 才能加裝套件。</p>
+<p>安裝套件需要 library 資料夾的寫入權限。如果沒有系統管理員權限，R 會詢問是否在你的使用者資料夾建立個人 library，請選擇同意。</p>
 </section>
-<section id="macos-gui" class="slide level2">
-<h2>macOS GUI</h2>
-<p>macOS 的安裝介面資訊較多，但也較令人困惑：</p>
+<section id="macos-的-gui" class="slide level2">
+<h2>macOS 的 GUI</h2>
+<p>在 Mac 上，安裝程式是一個獨立的視窗：</p>
 <ol type="1">
-<li>在 <em>Packages &amp; Data</em> 選單選 <em>Package Installer</em>。</li>
-<li><em>（可選）</em> 視窗左上角的選單選擇套件類別——初始為「CRAN (binaries)」。</li>
-<li>按 <strong>Get List</strong> 顯示可安裝的套件。</li>
-<li>搜尋框可過濾清單——但要<em>先</em>按過 Get List 才有結果。</li>
-<li>勾選想裝的套件，按 <strong>Install Selected</strong>。</li>
+<li>選 <em>Packages &amp; Data</em> → <em>Package Installer</em>。</li>
+<li>確認上方的套件庫選單是 CRAN (binaries)。</li>
+<li>按 <strong>Get List</strong> 載入套件清單。搜尋框要在這一步之後才能使用。</li>
+<li>選取一個或多個套件，按 <strong>Install Selected</strong>。</li>
 </ol>
-<p>書中兩個提醒：R 預設<strong>安裝到系統層級</strong>供所有使用者共用（權限不足就改選其他位置）；而且這個介面<strong>不會</strong>自動安裝相依套件——載入時缺少相依套件會報錯。</p>
+<p>如果某個套件需要的其他套件沒有安裝，載入時就會出錯。從主控台用 <code>install.packages()</code> 安裝（下一頁）會自動抓取這些相依套件。</p>
 </section>
 <section id="從-r-主控台安裝" class="slide level2">
 <h2>從 R 主控台安裝</h2>
-<p>主控台路線到處通用——也是該寫進腳本的那一種。書中範例：一次安裝 <code>tree</code> 與 <code>maptree</code>：</p>
+<p>主控台的方法在每個平台都能用，也是程式檔裡該用的方法。一次可以安裝好幾個套件：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">"tree"</span>, <span class="st">"maptree"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">"ggplot2"</span>, <span class="st">"readxl"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>R 會逐一回報下載進度，並把套件裝進預設函式庫（位置存於 <code>.Library</code>）。想移除，要同時指名套件<em>與</em>安裝時的函式庫：</p>
+<p>R 會下載每個套件和它們需要的套件，安裝到 <code>.libPaths()</code> 列出的第一個 library。要移除套件：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">remove.packages</span>(<span class="fu">c</span>(<span class="st">"tree"</span>, <span class="st">"maptree"</span>), .Library)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">remove.packages</span>(<span class="st">"readxl"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
@@ -547,144 +534,98 @@
 <p><strong>Note</strong></p>
 </div>
 <div class="callout-content">
-<p>現代的 <code>install.packages()</code> 會<strong>自動解析並安裝相依套件</strong>——這是書出版之後悄悄變好的地方之一。</p>
+<p>套件只要<strong>安裝一次</strong>，但<strong>每個工作階段</strong>都要用 <code>library()</code> 載入。繳交的程式檔裡不要留著 <code>install.packages()</code>，否則每次執行都會重新安裝一次。</p>
 </div>
 </div>
 </div>
 </section>
-<section id="套件管理詞彙表" class="slide level2">
-<h2>套件管理詞彙表</h2>
-<p>主控台指令全家福：</p>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>指令</th>
-<th>說明</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>installed.packages</code></td>
-<td>已安裝套件的資訊矩陣</td>
-</tr>
-<tr class="even">
-<td><code>available.packages</code></td>
-<td>儲存庫中所有可安裝的套件</td>
-</tr>
-<tr class="odd">
-<td><code>old.packages</code></td>
-<td>已安裝且有新版可用的套件</td>
-</tr>
-<tr class="even">
-<td><code>new.packages</code></td>
-<td>儲存庫有、本機尚未安裝的套件</td>
-</tr>
-<tr class="odd">
-<td><code>download.packages</code></td>
-<td>把套件下載到本機目錄</td>
-</tr>
-<tr class="even">
-<td><code>install.packages</code></td>
-<td>從儲存庫安裝套件</td>
-</tr>
-<tr class="odd">
-<td><code>remove.packages</code></td>
-<td>移除已安裝的套件</td>
-</tr>
-<tr class="even">
-<td><code>update.packages</code></td>
-<td>把已安裝套件更新到最新版</td>
-</tr>
-<tr class="odd">
-<td><code>setRepositories</code></td>
-<td>設定套件儲存庫清單</td>
-</tr>
-</tbody>
-</table>
-<p>學期開始時跑一次 <code>update.packages()</code>，工具箱常保最新。</p>
+<section id="套件管理的指令一覽" class="slide level2">
+<h2>套件管理的指令一覽</h2>
+<p>每一項套件管理工作，在主控台都有對應的函式：</p>
+<ul>
+<li><strong>我有哪些？</strong> <code>installed.packages()</code> 描述已安裝的套件；<code>old.packages()</code> 列出有新版可更新的套件。</li>
+<li><strong>我能裝哪些？</strong> <code>available.packages()</code> 列出套件庫裡的套件；<code>new.packages()</code> 列出還沒安裝的套件。</li>
+<li><strong>安裝、更新、移除：</strong> <code>install.packages()</code>、<code>update.packages()</code>、<code>remove.packages()</code>。</li>
+<li><strong>只下載：</strong> <code>download.packages()</code> 只儲存套件檔、不安裝。</li>
+<li><strong>選擇來源：</strong> <code>setRepositories()</code> 設定 R 要搜尋哪些套件庫。</li>
+</ul>
+<p>學期初執行一次 <code>update.packages()</code>，就能讓套件保持最新。</p>
 </section>
 <section id="從系統命令列安裝" class="slide level2">
 <h2>從系統命令列安裝</h2>
-<p>自己下載了套件檔？不必開 R shell，用 <code>R CMD INSTALL</code> 直接裝。書中以 <code>aplpack</code>（“Another PLotting PACKage”）為例：</p>
+<p>已經下載好的套件檔（例如 <code>.tar.gz</code> 原始碼檔），可以不打開 R 直接安裝：在終端機或命令提示字元執行 <code>R CMD INSTALL</code>：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href=""></a><span class="ex">$</span> R CMD INSTALL aplpack_1.1.1.tgz</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href=""></a><span class="ex">$</span> R CMD INSTALL mytools_1.0.tar.gz</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>成功會回報：</p>
-<pre><code>* Installing to library '/Library/Frameworks/R.framework/Resources/library'
-* Installing *binary* package 'aplpack' ...
-* DONE (aplpack)</code></pre>
+<p>R 會印出安裝進度，成功時最後會顯示 <code>DONE (mytools)</code>。從原始碼安裝可能需要編譯器：Windows 要裝 Rtools，macOS 要裝 Xcode 命令列工具。</p>
 </section>
-<section id="從其他儲存庫安裝devtools" class="slide level2">
-<h2>從其他儲存庫安裝：devtools</h2>
-<p>不是所有東西都在 CRAN。<strong>devtools</strong> 套件能從 git 儲存庫與其他網址安裝——書中的例子是 Hadley Wickham 放在 GitHub 上的 ggplot2 開發版：</p>
+<section id="從其他套件庫安裝github" class="slide level2">
+<h2>從其他套件庫安裝：GitHub</h2>
+<p>只放在 GitHub 上的套件，或 CRAN 套件的開發版本，可以用 <code>remotes</code> 套件安裝，套件庫寫成 <code>"擁有者/套件庫名稱"</code>：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="co"># 第一次需要：</span></span>
-<span id="cb13-2"><a href=""></a><span class="fu">install.packages</span>(<span class="st">"devtools"</span>)</span>
-<span id="cb13-3"><a href=""></a></span>
-<span id="cb13-4"><a href=""></a><span class="fu">library</span>(devtools)</span>
-<span id="cb13-5"><a href=""></a><span class="fu">install_github</span>(<span class="st">"tidyverse/ggplot2"</span>)   <span class="co"># 現代寫法：owner/repo</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">install.packages</span>(<span class="st">"remotes"</span>)              <span class="co"># 只有第一次需要</span></span>
+<span id="cb13-2"><a href=""></a>remotes<span class="sc">::</span><span class="fu">install_github</span>(<span class="st">"tidyverse/readxl"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>（書中寫的是 <code>install_github("ggplot2")</code>；這個函式現在要求 <code>owner/repo</code> 格式。更輕量的 <code>remotes</code> 套件如今提供同樣的 <code>install_github()</code>。）</p>
+<ul>
+<li><code>pkg::fun()</code> 會呼叫套件 <code>pkg</code> 裡的 <code>fun()</code>，而不必附加整個套件。</li>
+<li><code>devtools::install_github()</code> 的功能相同；較新的 <code>pak</code> 套件（<code>pak::pak("tidyverse/readxl")</code>）速度更快。</li>
+<li>開發版本可能有錯誤，做作業時請優先使用 CRAN 版本。</li>
+</ul>
 </section></section>
 <section>
 <section id="自製套件" class="title-slide slide level1 center">
 <h1>自製套件</h1>
 
 </section>
-<section id="為什麼自己做套件" class="slide level2">
-<h2>為什麼自己做套件？</h2>
-<p>想<strong>和別人分享程式或資料</strong>，或單純想把自己的工作打包成可重用、有文件的形式，做套件就對了。書的作者身體力行：書中資料集就包成 <code>nutshell</code> 套件，正是用以下方法做的。</p>
-<p>簡易路線有三站：建立目錄骨架、編輯詮釋資料、建置與檢查。</p>
+<section id="為什麼要自己做套件" class="slide level2">
+<h2>為什麼要自己做套件？</h2>
+<p>套件是分享 R 程式碼和資料的標準方式，也很適合整理自己的工作：函式、說明文件、資料和測試放在一起，一個指令就能安裝。</p>
+<p>例如，這份講義一直使用的 <code>mtcars</code>、<code>airquality</code> 等資料集，就是放在 <code>datasets</code> 套件裡發布的；公司或課程也能用同樣的方式分享自己的資料和輔助函式。接下來幾頁介紹最精簡的流程：建立骨架、填寫說明檔，再建置並檢查套件。</p>
 </section>
 <section id="建立套件目錄package.skeleton" class="slide level2">
 <h2>建立套件目錄：<code>package.skeleton</code></h2>
-<p><code>package.skeleton</code> 鋪好必要的目錄結構，還能把一批 R 物件複製進去：</p>
+<p><code>package.skeleton()</code> 會建立新套件的資料夾結構，並把指定的 R 物件複製進去：</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">package.skeleton</span>(<span class="at">name =</span> <span class="st">"anRpackage"</span>, list, <span class="at">environment =</span> .GlobalEnv,</span>
 <span id="cb14-2"><a href=""></a>                 <span class="at">path =</span> <span class="st">"."</span>, <span class="at">force =</span> <span class="cn">FALSE</span>, <span class="at">code_files =</span> <span class="fu">character</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
 <thead>
 <tr class="header">
 <th>引數</th>
-<th>說明</th>
+<th>意義</th>
 <th>預設值</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>name</code></td>
-<td>新套件的名稱</td>
-<td><code>"anRpackage"</code>（書中吐槽：可能是全 R 最沒用的預設值）</td>
+<td>新套件的名稱（一定要改）</td>
+<td><code>"anRpackage"</code></td>
 </tr>
 <tr class="even">
 <td><code>list</code></td>
-<td>要納入的 R 物件名稱</td>
+<td>要放進套件的 R 物件名稱</td>
 <td></td>
 </tr>
 <tr class="odd">
 <td><code>environment</code></td>
-<td>評估 <code>list</code> 的環境</td>
+<td>到哪裡尋找這些物件</td>
 <td><code>.GlobalEnv</code></td>
 </tr>
 <tr class="even">
 <td><code>path</code></td>
-<td>檔案系統路徑</td>
-<td><code>"."</code></td>
+<td>在哪個資料夾建立套件</td>
+<td><code>"."</code>（工作目錄）</td>
 </tr>
 <tr class="odd">
 <td><code>force</code></td>
-<td>目錄已存在時是否覆寫</td>
+<td>是否覆寫已存在的資料夾？</td>
 <td><code>FALSE</code></td>
 </tr>
 <tr class="even">
 <td><code>code_files</code></td>
-<td>含 R 程式碼的檔案路徑</td>
+<td>改為複製這些 R 程式檔，而不是物件</td>
 <td><code>character()</code></td>
 </tr>
 </tbody>
@@ -692,66 +633,66 @@
 </section>
 <section id="骨架裡有什麼" class="slide level2">
 <h2>骨架裡有什麼</h2>
-<p>書中作者自己的呼叫：</p>
+<p>假設你寫了 <code>add_tax()</code>（第三章），想把它做成套件：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">package.skeleton</span>(<span class="at">name =</span> <span class="st">"nutshell"</span>, <span class="at">path =</span> <span class="st">"~/Documents/book/current/"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>add_tax <span class="ot">&lt;-</span> <span class="cf">function</span>(price, <span class="at">rate =</span> <span class="fl">0.05</span>) price <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> rate)</span>
+<span id="cb15-2"><a href=""></a><span class="fu">package.skeleton</span>(<span class="at">name =</span> <span class="st">"mytools"</span>, <span class="at">list =</span> <span class="st">"add_tax"</span>, <span class="at">path =</span> <span class="st">"~/Rpackages"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>R 回報建立了目錄、DESCRIPTION 檔、Read-and-delete-me、儲存的函式與資料、說明檔。關鍵目錄：</p>
+<p>R 會建立 <code>~/Rpackages/mytools</code> 資料夾，裡面有：</p>
 <ul>
-<li><strong><code>man/</code></strong>——說明檔；</li>
-<li><strong><code>R/</code></strong>——R 原始碼；</li>
-<li><strong><code>data/</code></strong>——資料檔，三種格式皆可：R 資料檔（<code>save()</code> 的輸出，副檔名 <code>.rda</code>／<code>.Rdata</code>）、逗號分隔的 <code>.csv</code>、或含 R 程式碼的 <code>.R</code> 檔；</li>
-<li><strong><code>DESCRIPTION</code></strong>——套件的詮釋資料，位於根目錄。</li>
+<li><strong><code>DESCRIPTION</code></strong>：套件的名稱、版本、作者和授權（下一頁）；</li>
+<li><strong><code>R/</code></strong>：R 程式碼，這裡是 <code>add_tax.R</code>；</li>
+<li><strong><code>man/</code></strong>：說明檔（<code>.Rd</code>），每個物件一份，等你填寫；</li>
+<li><strong><code>data/</code></strong>：資料集（如果有放進來的話），可以是用 <code>save()</code> 存的 <code>.rda</code> 檔、<code>.csv</code> 檔，或會產生資料的 <code>.R</code> 程式檔；</li>
+<li>一個 <code>Read-and-delete-me</code> 檔，說明接下來的步驟。</li>
 </ul>
 </section>
 <section id="description-檔" class="slide level2">
 <h2>DESCRIPTION 檔</h2>
-<p>自動產生的範本——每一行都等你改：</p>
-<pre><code>Package: nutshell
+<p>產生出來的檔案裡都是待替換的預留文字：</p>
+<pre><code>Package: mytools
 Type: Package
 Title: What the package does (short line)
 Version: 1.0
-Date: 2012-03-13
+Date: 2026-09-15
 Author: Who wrote it
-Maintainer: Whom to complain to &lt;yourfault@somewhere.net&gt;
+Maintainer: Who to complain to &lt;yourfault@somewhere.net&gt;
 Description: More about what it does (maybe more than one line)
 License: What license is it under?</code></pre>
-<p>實用的可選欄位：</p>
+<p>常見的其他欄位：</p>
 <ul>
-<li><strong><code>LazyData</code></strong>——設為 <code>yes</code> 時，資料集以輕量的 <em>promise</em> 形式載入而非佔用記憶體（未設定則需先呼叫 <code>data()</code>）；照常取用，（幾乎）不佔空間。</li>
-<li><strong><code>LazyLoad</code></strong>——針對 R 程式碼的歷史欄位；R 2.14 起被忽略（程式碼一律懶載入）。</li>
-<li><strong><code>Depends</code></strong>——對 R 或其他套件的需求，例如 <code>Depends: R(&gt;= 2.8), nnet</code>。</li>
+<li><strong><code>Depends</code></strong>／<strong><code>Imports</code></strong>：你的套件需要的 R 版本和其他套件，例如 <code>Depends: R (&gt;= 4.1)</code>、<code>Imports: stats</code>。<code>Depends</code> 還會替使用者附加這些套件，<code>Imports</code> 則只讓你的程式碼能使用它們。</li>
+<li><strong><code>LazyData: true</code></strong>：套件一附加，資料集就能直接使用，不必先呼叫 <code>data()</code>；資料要等實際用到時才會讀進記憶體。</li>
 </ul>
 </section>
-<section id="替套件寫文件" class="slide level2">
-<h2>替套件寫文件</h2>
-<p>R 用 <code>prompt</code> 家族自動產生說明檔樣板：</p>
+<section id="替套件寫說明文件" class="slide level2">
+<h2>替套件寫說明文件</h2>
+<p>每個對外提供的物件都需要 <code>man/</code> 裡的說明檔。<code>prompt</code> 系列函式會先替你寫好範本，再由你補完：</p>
 <ul>
-<li><code>prompt</code>——一般物件的文件；</li>
-<li><code>promptData</code>——資料檔的文件；</li>
-<li><code>promptMethods</code>——泛型函式各方法的文件；</li>
-<li><code>promptClass</code>——類別的文件。</li>
+<li><code>prompt()</code>：函式或其他物件；</li>
+<li><code>promptData()</code>：資料集；</li>
+<li><code>promptClass()</code>、<code>promptMethods()</code>：S4 類別與方法（第十章）。</li>
 </ul>
-<p>每個都會在 <code>man/</code> 寫出待補完的 <code>.Rd</code> 骨架，細節見各自的說明頁。（現代開發者多半改用 <code>roxygen2</code> 套件，從程式碼內的註解直接生成 <code>.Rd</code>。）</p>
+<p>現在多數開發者會把說明寫成每個函式上方的特殊註解，再讓 <strong>roxygen2</strong> 套件自動產生 <code>.Rd</code> 檔。<strong>usethis</strong> 和 <strong>devtools</strong> 套件則能自動完成其餘的設定步驟。</p>
 </section>
 <section id="建置與檢查" class="slide level2">
 <h2>建置與檢查</h2>
-<p>材料備齊後，在系統命令列（不是 R shell）收尾。先驗證套件符合規範、能正確建置：</p>
+<p>最後在系統命令列（不是 R 主控台）完成：先把套件<strong>建置</strong>（build）成一個檔案，再<strong>檢查</strong>（check）這個檔案：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href=""></a><span class="ex">$</span> R CMD check nutshell</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href=""></a><span class="ex">$</span> R CMD build mytools                 <span class="co"># 產生 mytools_1.0.tar.gz</span></span>
+<span id="cb17-2"><a href=""></a><span class="ex">$</span> R CMD check mytools_1.0.tar.gz      <span class="co"># 執行標準的品質檢查</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>再建置：</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href=""></a><span class="ex">$</span> R CMD build nutshell</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>兩者都接受 <code>--help</code> 查選項。認真寫套件的權威參考是 CRAN 手冊《Writing R Extensions》：<a href="https://cran.r-project.org/doc/manuals/R-exts.pdf" class="uri">https://cran.r-project.org/doc/manuals/R-exts.pdf</a>。</p>
+<ul>
+<li><code>R CMD check</code> 會執行範例、檢查說明文件，並以 ERROR、WARNING 或 NOTE 回報問題。CRAN 只接受通過檢查的套件。</li>
+<li>兩個指令都可以用 <code>--help</code> 列出選項。官方指南是手冊 <em>Writing R Extensions</em>：<a href="https://cran.r-project.org/doc/manuals/r-release/R-exts.html" class="uri">https://cran.r-project.org/doc/manuals/r-release/R-exts.html</a>。</li>
+</ul>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權。</strong> 本講義改編自 Joseph Adler 著、O’Reilly Media 出版之 <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）。原著作者與出版社保留一切權利。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於商業營利。</p></li>
-<li><p><strong>標示出處。</strong> 任何重製、散布或使用本教材，皆須妥善標註原始出處。</p></li>
+<li><strong>來源。</strong> 本章的主題安排參考 Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）第 4 章，O’Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。</li>
+<li><strong>軟體與資料。</strong> R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 <code>?mtcars</code>。</li>
+<li><strong>使用規範。</strong> 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。</li>
 </ul>
 
 </section></section>

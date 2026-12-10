@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-02">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-02</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="predicting-continuous-values" class="title-slide slide level1 center">
@@ -220,13 +220,13 @@ Yu-You Liou (NTU)
 </section>
 <section id="what-regression-is-for" class="slide level2">
 <h2>What Regression Is For</h2>
-<p>A <strong>regression model</strong> relates a continuous <strong>response</strong> (dependent variable) to a set of <strong>predictors</strong> (independent/stimulus variables). Three uses:</p>
+<p>A <strong>regression model</strong> describes how a numeric <strong>response</strong> (the dependent variable) changes with one or more <strong>predictors</strong> (independent variables). It serves three purposes:</p>
 <ul>
-<li><strong>prediction</strong> — a warfarin dose from a patient’s weight; a credit customer’s balance;</li>
-<li><strong>explanation</strong> — how weight relates to food intake, <em>adjusting for</em> age, exercise, genetics;</li>
-<li><strong>inference</strong> — visualizing trends, ANOVA, testing variable significance.</li>
+<li><strong>prediction</strong>: estimate a value that is not yet known, such as next month’s sales or the price of a house;</li>
+<li><strong>explanation</strong>: measure the link between one variable and the response while holding other variables constant, for example the effect of price on sales controlling for advertising;</li>
+<li><strong>inference</strong>: test whether a relationship is distinguishable from chance.</li>
 </ul>
-<p>This chapter starts with the simplest model — <strong>linear regression by ordinary least squares (OLS)</strong> — then builds, evaluates, refines it, and surveys richer model types. Classification waits for Chapter 21.</p>
+<p>This chapter starts with <strong>linear regression by ordinary least squares (OLS)</strong>. It shows how to fit, inspect, check and improve such a model, and then surveys other regression methods. Predicting categories (classification) follows in Chapter 21.</p>
 </section></section>
 <section>
 <section id="a-simple-linear-model" class="title-slide slide level1 center">
@@ -235,152 +235,152 @@ Yu-You Liou (NTU)
 </section>
 <section id="the-data-and-the-question" class="slide level2">
 <h2>The Data and the Question</h2>
-<p>Which batting metrics predict a team’s runs? Team batting 2000–2008 (extracted by SQL in Chapter 16, packaged as <code>team.batting.00to08</code>):</p>
+<p>Why do some countries save more than others? The built-in data set <code>LifeCycleSavings</code> gives averages for 1960–1970 for 50 countries: the savings rate <code>sr</code> (personal savings as % of disposable income), the population shares under 15 (<code>pop15</code>) and over 75 (<code>pop75</code>), per-capita disposable income <code>dpi</code> (US dollars) and its growth rate <code>ddpi</code> (%).</p>
+<p>A first look: savings rate against each predictor, one panel per predictor:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/team.batting.00to08.rda"</span>,</span>
-<span id="cb1-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb1-4"><a href=""></a><span class="fu">load</span>(temp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>A lattice scatter of runs against each variable hints at importance — home runs and <em>walks</em> both track runs strongly:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a><span class="fu">library</span>(lattice)</span>
-<span id="cb2-2"><a href=""></a><span class="fu">attach</span>(team.batting<span class="fl">.00</span>to08)</span>
-<span id="cb2-3"><a href=""></a>forplot <span class="ot">&lt;-</span> <span class="fu">make.groups</span>(</span>
-<span id="cb2-4"><a href=""></a>  <span class="at">singles=</span><span class="fu">data.frame</span>(<span class="at">value=</span>singles, runs), <span class="at">doubles=</span><span class="fu">data.frame</span>(<span class="at">value=</span>doubles, runs),</span>
-<span id="cb2-5"><a href=""></a>  <span class="at">triples=</span><span class="fu">data.frame</span>(<span class="at">value=</span>triples, runs), <span class="at">homeruns=</span><span class="fu">data.frame</span>(<span class="at">value=</span>homeruns, runs),</span>
-<span id="cb2-6"><a href=""></a>  <span class="at">walks=</span><span class="fu">data.frame</span>(<span class="at">value=</span>walks, runs))</span>
-<span id="cb2-7"><a href=""></a><span class="fu">detach</span>(team.batting<span class="fl">.00</span>to08)</span>
-<span id="cb2-8"><a href=""></a><span class="fu">xyplot</span>(runs<span class="sc">~</span>value<span class="sc">|</span>which, <span class="at">data=</span>forplot, <span class="at">scales=</span><span class="fu">list</span>(<span class="at">relation=</span><span class="st">"free"</span>),</span>
-<span id="cb2-9"><a href=""></a>       <span class="at">pch=</span><span class="dv">19</span>, <span class="at">cex=</span>.<span class="dv">2</span>, <span class="at">layout=</span><span class="fu">c</span>(<span class="dv">5</span>,<span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">library</span>(lattice)</span>
+<span id="cb1-2"><a href=""></a>long <span class="ot">&lt;-</span> <span class="fu">make.groups</span>(<span class="at">pop15 =</span> <span class="fu">data.frame</span>(<span class="at">value =</span> LifeCycleSavings<span class="sc">$</span>pop15, <span class="at">sr =</span> LifeCycleSavings<span class="sc">$</span>sr),</span>
+<span id="cb1-3"><a href=""></a>                    <span class="at">pop75 =</span> <span class="fu">data.frame</span>(<span class="at">value =</span> LifeCycleSavings<span class="sc">$</span>pop75, <span class="at">sr =</span> LifeCycleSavings<span class="sc">$</span>sr),</span>
+<span id="cb1-4"><a href=""></a>                    <span class="at">dpi   =</span> <span class="fu">data.frame</span>(<span class="at">value =</span> LifeCycleSavings<span class="sc">$</span>dpi,   <span class="at">sr =</span> LifeCycleSavings<span class="sc">$</span>sr),</span>
+<span id="cb1-5"><a href=""></a>                    <span class="at">ddpi  =</span> <span class="fu">data.frame</span>(<span class="at">value =</span> LifeCycleSavings<span class="sc">$</span>ddpi,  <span class="at">sr =</span> LifeCycleSavings<span class="sc">$</span>sr))</span>
+<span id="cb1-6"><a href=""></a><span class="fu">xyplot</span>(sr <span class="sc">~</span> value <span class="sc">|</span> which, <span class="at">data =</span> long, <span class="at">scales =</span> <span class="fu">list</span>(<span class="at">x =</span> <span class="fu">list</span>(<span class="at">relation =</span> <span class="st">"free"</span>)),</span>
+<span id="cb1-7"><a href=""></a>       <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">cex =</span> <span class="fl">0.4</span>, <span class="at">layout =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch20_files/figure-revealjs/unnamed-chunk-2-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
+<img data-src="ch20_files/figure-revealjs/unnamed-chunk-1-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Countries with many young people (<code>pop15</code>) tend to save less, and faster income growth (<code>ddpi</code>) goes with more saving.</p>
+</section>
 <section id="lm-fitting" class="slide level2">
 <h2>lm: Fitting</h2>
-<p><code>lm</code> fits a linear model by OLS. Note: in formulas <code>+ * - ^</code> are <em>special</em>; wrap literal arithmetic in <code>I()</code>, and generate polynomial terms with <code>poly(x, degree=)</code>.</p>
+<p><code>lm()</code> fits a linear model by OLS. Remember that <code>+</code>, <code>*</code>, <code>-</code> and <code>^</code> have special meanings in a formula. Wrap arithmetic in <code>I()</code>, and use <code>poly(x, degree)</code> for polynomial terms.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>runs.mdl <span class="ot">&lt;-</span> <span class="fu">lm</span>(</span>
-<span id="cb3-2"><a href=""></a>  <span class="at">formula=</span>runs<span class="sc">~</span>singles<span class="sc">+</span>doubles<span class="sc">+</span>triples<span class="sc">+</span>homeruns<span class="sc">+</span></span>
-<span id="cb3-3"><a href=""></a>            walks<span class="sc">+</span>hitbypitch<span class="sc">+</span>sacrificeflies<span class="sc">+</span></span>
-<span id="cb3-4"><a href=""></a>            stolenbases<span class="sc">+</span>caughtstealing,</span>
-<span id="cb3-5"><a href=""></a>  <span class="at">data=</span>team.batting<span class="fl">.00</span>to08)</span>
-<span id="cb3-6"><a href=""></a>runs.mdl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href=""></a>savings_fit <span class="ot">&lt;-</span> <span class="fu">lm</span>(sr <span class="sc">~</span> pop15 <span class="sc">+</span> pop75 <span class="sc">+</span> dpi <span class="sc">+</span> ddpi, <span class="at">data =</span> LifeCycleSavings)</span>
+<span id="cb2-2"><a href=""></a>savings_fit</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
-lm(formula = runs ~ singles + doubles + triples + homeruns + 
-    walks + hitbypitch + sacrificeflies + stolenbases + caughtstealing, 
-    data = team.batting.00to08)
+lm(formula = sr ~ pop15 + pop75 + dpi + ddpi, data = LifeCycleSavings)
 
 Coefficients:
-   (Intercept)         singles         doubles         triples        homeruns  
-    -507.16020         0.56705         0.69110         1.15836         1.47439  
-         walks      hitbypitch  sacrificeflies     stolenbases  caughtstealing  
-       0.30118         0.37750         0.87218         0.04369        -0.01533  </code></pre>
+(Intercept)        pop15        pop75          dpi         ddpi  
+ 28.5660865   -0.4611931   -1.6914977   -0.0003369    0.4096949  </code></pre>
 </div>
 </div>
-<p>R prints almost nothing on fitting — <strong>information comes from helper functions</strong> (a deliberate contrast with SAS/SPSS).</p>
+<p>Printing the fit shows only the call and the coefficients. Everything else comes from <strong>helper functions</strong> applied to the model object, as the next slides show.</p>
 </section>
 <section id="inspecting-a-model-summary" class="slide level2">
 <h2>Inspecting a Model: summary</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">summary</span>(runs.mdl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href=""></a><span class="fu">summary</span>(savings_fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
-lm(formula = runs ~ singles + doubles + triples + homeruns + 
-    walks + hitbypitch + sacrificeflies + stolenbases + caughtstealing, 
-    data = team.batting.00to08)
+lm(formula = sr ~ pop15 + pop75 + dpi + ddpi, data = LifeCycleSavings)
 
 Residuals:
     Min      1Q  Median      3Q     Max 
--71.902 -11.828  -0.419  14.658  61.874 
+-8.2422 -2.6857 -0.2488  2.4280  9.7509 
 
 Coefficients:
-                 Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept)    -507.16020   32.34834 -15.678  &lt; 2e-16 ***
-singles           0.56705    0.02601  21.801  &lt; 2e-16 ***
-doubles           0.69110    0.05922  11.670  &lt; 2e-16 ***
-triples           1.15836    0.17309   6.692 1.34e-10 ***
-homeruns          1.47439    0.05081  29.015  &lt; 2e-16 ***
-walks             0.30118    0.02309  13.041  &lt; 2e-16 ***
-hitbypitch        0.37750    0.11006   3.430 0.000702 ***
-sacrificeflies    0.87218    0.19179   4.548 8.33e-06 ***
-stolenbases       0.04369    0.05951   0.734 0.463487    
-caughtstealing   -0.01533    0.15550  -0.099 0.921530    
+              Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept) 28.5660865  7.3545161   3.884 0.000334 ***
+pop15       -0.4611931  0.1446422  -3.189 0.002603 ** 
+pop75       -1.6914977  1.0835989  -1.561 0.125530    
+dpi         -0.0003369  0.0009311  -0.362 0.719173    
+ddpi         0.4096949  0.1961971   2.088 0.042471 *  
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
-Residual standard error: 23.21 on 260 degrees of freedom
-Multiple R-squared:  0.9144,    Adjusted R-squared:  0.9114 
-F-statistic: 308.6 on 9 and 260 DF,  p-value: &lt; 2.2e-16</code></pre>
+Residual standard error: 3.803 on 45 degrees of freedom
+Multiple R-squared:  0.3385,    Adjusted R-squared:  0.2797 
+F-statistic: 5.756 on 4 and 45 DF,  p-value: 0.0007904</code></pre>
 </div>
 </div>
-<p>The report: residual distribution; a <strong>coefficient table</strong> (estimate, std. error, t-value, p-value, significance stars); and fit statistics — <strong>R² = 0.914</strong>, adjusted R² = 0.911, an overwhelmingly significant F-statistic. Singles, doubles, triples, home runs, walks, HBP, sac flies all matter; stolen bases and caught-stealing do not.</p>
+<ul>
+<li>Each coefficient is the expected change in <code>sr</code> for a one-unit increase in that predictor, <strong>holding the others constant</strong>. One more percentage point of young population goes with a savings rate about 0.46 points lower.</li>
+<li><code>pop15</code> (p = 0.003) and <code>ddpi</code> (p = 0.04) are significant at the 5% level, while <code>pop75</code> and <code>dpi</code> are not.</li>
+<li>R² = 0.34: the model explains about a third of the variation in savings rates. The F-test (p &lt; 0.001) says the predictors together explain more than chance would.</li>
+</ul>
 </section>
 <section id="model-accessors" class="slide level2">
 <h2>Model Accessors</h2>
-<p>Beyond <code>summary</code>, a family of extractors:</p>
+<p>Helper functions extract parts of a fitted model:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">formula</span>(runs.mdl)          <span class="co"># the formula used</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">formula</span>(savings_fit)            <span class="co"># the formula used</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>runs ~ singles + doubles + triples + homeruns + walks + hitbypitch + 
-    sacrificeflies + stolenbases + caughtstealing</code></pre>
+<pre><code>sr ~ pop15 + pop75 + dpi + ddpi</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">coef</span>(runs.mdl)[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]        <span class="co"># coefficients (alias: coefficients)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">coef</span>(savings_fit)               <span class="co"># the coefficients</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code> (Intercept)      singles      doubles      triples 
--507.1601976    0.5670487    0.6911042    1.1583609 </code></pre>
+<pre><code>  (Intercept)         pop15         pop75           dpi          ddpi 
+28.5660865407 -0.4611931471 -1.6914976767 -0.0003369019  0.4096949279 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">head</span>(<span class="fu">residuals</span>(runs.mdl))  <span class="co"># residuals; fitted() gives fitted values</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">head</span>(<span class="fu">residuals</span>(savings_fit), <span class="dv">3</span>) <span class="co"># residuals; fitted() gives the fitted values</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>         1          2          3          4          5          6 
--35.572347 -10.526473  -5.920721  57.798284  -4.279294  -4.668995 </code></pre>
+<pre><code>Australia   Austria   Belgium 
+0.8635798 0.6163860 2.2189579 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">confint</span>(runs.mdl)[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, ]   <span class="co"># confidence intervals for coefficients</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a><span class="fu">confint</span>(savings_fit)            <span class="co"># 95% confidence intervals for the coefficients</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>                   2.5 %       97.5 %
-(Intercept) -570.8582801 -443.4621151
-singles        0.5158302    0.6182671
-doubles        0.5744958    0.8077126
-triples        0.8175297    1.4991921</code></pre>
+(Intercept) 13.753330728 43.378842354
+pop15       -0.752517542 -0.169868752
+pop75       -3.873977955  0.490982602
+dpi         -0.002212248  0.001538444
+ddpi         0.014533628  0.804856227</code></pre>
 </div>
 </div>
-<p>Others: <code>effects</code> (orthogonal effects), <code>vcov</code> (variance-covariance matrix), <code>deviance</code>, <code>influence</code> / <code>influence.measures</code>, <code>anova</code> (ANOVA table).</p>
+<p>Others: <code>vcov()</code> (covariance matrix of the coefficients), <code>deviance()</code> (residual sum of squares), <code>anova()</code> (ANOVA table), <code>influence.measures()</code> (influential observations) and <code>effects()</code>.</p>
 </section>
 <section id="predicting-new-values" class="slide level2">
 <h2>Predicting New Values</h2>
-<p><code>predict(object, newdata, interval=c("none","confidence","prediction"), level=0.95, ...)</code> applies the model to fresh data — optionally with intervals:</p>
+<p><code>predict(object, newdata, interval = c("none", "confidence", "prediction"), level = 0.95)</code> applies the model to new data. A <strong>confidence</strong> interval covers the <em>average</em> savings rate of countries with these characteristics. A <strong>prediction</strong> interval covers a <em>single</em> new country and is therefore wider:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>newdata <span class="ot">&lt;-</span> team.batting<span class="fl">.00</span>to08[<span class="dv">1</span>, ]</span>
-<span id="cb15-2"><a href=""></a><span class="fu">predict</span>(runs.mdl, newdata, <span class="at">interval=</span><span class="st">"confidence"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>new_country <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">pop15 =</span> <span class="dv">30</span>, <span class="at">pop75 =</span> <span class="dv">2</span>, <span class="at">dpi =</span> <span class="dv">1000</span>, <span class="at">ddpi =</span> <span class="dv">3</span>)</span>
+<span id="cb14-2"><a href=""></a><span class="fu">predict</span>(savings_fit, new_country, <span class="at">interval =</span> <span class="st">"confidence"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>       fit      lwr      upr
-1 899.5723 890.1239 909.0208</code></pre>
+1 12.23948 9.899584 14.57938</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a><span class="fu">predict</span>(savings_fit, new_country, <span class="at">interval =</span> <span class="st">"prediction"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       fit      lwr      upr
+1 12.23948 4.231053 20.24791</code></pre>
 </div>
 </div>
-<p><code>anova(model1, model2, ...)</code> compares nested models; <code>update(model, formula)</code> refits after a formula change — far cheaper than building from scratch on large data.</p>
+<p><code>update(model, new_formula)</code> refits a changed model, and <code>anova(smaller, larger)</code> tests whether the extra terms help:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">anova</span>(<span class="fu">update</span>(savings_fit, . <span class="sc">~</span> . <span class="sc">-</span> dpi), savings_fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Analysis of Variance Table
+
+Model 1: sr ~ pop15 + pop75 + ddpi
+Model 2: sr ~ pop15 + pop75 + dpi + ddpi
+  Res.Df    RSS Df Sum of Sq      F Pr(&gt;F)
+1     46 652.61                           
+2     45 650.71  1    1.8932 0.1309 0.7192</code></pre>
+</div>
+</div>
+<p>Dropping <code>dpi</code> does not make the fit worse (p = 0.72).</p>
 </section>
 <section id="diagnostic-plots" class="slide level2">
 <h2>Diagnostic Plots</h2>
-<p><code>plot(lm.object)</code> draws the standard diagnostics — residuals vs.&nbsp;fitted, a normal Q-Q of residuals, scale-location, and residuals vs.&nbsp;leverage:</p>
+<p><code>plot()</code> on a fitted model draws four diagnostic plots, titled <em>Residuals vs Fitted</em>, <em>Q-Q Residuals</em>, <em>Scale-Location</em> and <em>Residuals vs Leverage</em>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">par</span>(<span class="at">mfrow=</span><span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">2</span>))</span>
-<span id="cb17-2"><a href=""></a><span class="fu">plot</span>(runs.mdl)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>))</span>
+<span id="cb20-2"><a href=""></a><span class="fu">plot</span>(savings_fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">par</span>(<span class="at">mfrow=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<img data-src="ch20_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>Look for: structure in residuals (nonlinearity), departures from the Q-Q line (non-normality), a fanning scale-location (heteroscedasticity), and high-leverage outliers.</p>
+<img data-src="ch20_files/figure-revealjs/unnamed-chunk-7-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>What to look for: a curved pattern in the residuals (the relationship is not linear), points far from the Q-Q line (non-normal errors), a funnel shape (non-constant variance) and points with high leverage <em>and</em> large residuals. Here the residuals show no clear pattern. Zambia and Chile have the largest residuals, and Libya has by far the highest leverage. <code>influence.measures()</code> flags these three, plus the United States, as potentially influential.</p>
 </section>
 <section id="lm-in-detail" class="slide level2">
 <h2>lm in Detail</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">lm</span>(formula, data, subset, weights, na.action,</span>
-<span id="cb19-2"><a href=""></a>   <span class="at">method =</span> <span class="st">"qr"</span>, <span class="at">model =</span> <span class="cn">TRUE</span>, <span class="at">x =</span> <span class="cn">FALSE</span>, <span class="at">y =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb19-3"><a href=""></a>   <span class="at">qr =</span> <span class="cn">TRUE</span>, <span class="at">singular.ok =</span> <span class="cn">TRUE</span>, <span class="at">contrasts =</span> <span class="cn">NULL</span>, offset, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">lm</span>(formula, data, subset, weights, na.action,</span>
+<span id="cb22-2"><a href=""></a>   <span class="at">method =</span> <span class="st">"qr"</span>, <span class="at">model =</span> <span class="cn">TRUE</span>, <span class="at">x =</span> <span class="cn">FALSE</span>, <span class="at">y =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb22-3"><a href=""></a>   <span class="at">qr =</span> <span class="cn">TRUE</span>, <span class="at">singular.ok =</span> <span class="cn">TRUE</span>, <span class="at">contrasts =</span> <span class="cn">NULL</span>, offset, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The model is <span class="math inline">\(y = c_0 + c_1 x_1 + \cdots + c_n x_n + \varepsilon\)</span>; OLS chooses the <span class="math inline">\(c_i\)</span> minimizing the sum of squared <strong>residuals</strong>. Key arguments: <code>formula</code> (required); <code>data</code>, <code>subset</code>, <code>weights</code>, <code>na.action</code>; <code>contrasts</code> controls factor coding (treatment, Helmert, …); <code>weights</code> gives weighted least squares. Companions <code>glm</code>, <code>nls</code>, <code>loess</code>, <code>rlm</code> share many of these argument names.</p>
+<p>The model is <span class="math inline">\(y = c_0 + c_1 x_1 + \cdots + c_n x_n + \varepsilon\)</span>. OLS picks the coefficients <span class="math inline">\(c_i\)</span> that make the sum of squared <strong>residuals</strong> (observed minus fitted values) as small as possible. The main arguments: <code>formula</code> (required); <code>data</code>, <code>subset</code> and <code>na.action</code>; <code>weights</code> for weighted least squares; <code>contrasts</code> for how factors are coded as dummy variables. <code>glm()</code>, <code>nls()</code>, <code>loess()</code> and <code>rlm()</code> share many of these argument names.</p>
 </section></section>
 <section>
 <section id="when-ols-isnt-enough" class="title-slide slide level1 center">
@@ -389,48 +389,61 @@ triples        0.8175297    1.4991921</code></pre>
 </section>
 <section id="assumptions-and-their-tests" class="slide level2">
 <h2>Assumptions and Their Tests</h2>
-<p>OLS is technically valid only under assumptions — yet often predicts well even when they’re bent:</p>
+<p>OLS estimates and tests rely on assumptions. Predictions are often still useful when the assumptions hold only roughly:</p>
 <ul>
-<li><strong>linearity</strong> of the response in the predictors;</li>
-<li><strong>constant error variance</strong> (homoscedasticity) — test with <code>car::ncvTest</code> (non-constant variance score test);</li>
-<li>predictors not collinear (singular fits);</li>
-<li>normally distributed, independent errors.</li>
+<li>the response is a <strong>linear</strong> function of the predictors;</li>
+<li>the errors have <strong>constant variance</strong> (homoscedasticity), which <code>car::ncvTest()</code> can test;</li>
+<li>no predictor is an exact linear combination of others (perfect <strong>collinearity</strong> makes the fit fail);</li>
+<li>the errors are <strong>independent</strong> and, for small samples, roughly <strong>normal</strong>.</li>
 </ul>
-<p>When they fail badly, reach for the alternatives below.</p>
+<p>If the diagnostics show serious violations, the methods on the next slides can help.</p>
 </section>
 <section id="robust-and-resistant-regression" class="slide level2">
 <h2>Robust and Resistant Regression</h2>
-<p>Outliers wreck OLS. Two defenses (package <code>MASS</code>):</p>
+<p>A few extreme points can pull an OLS line far off. The <code>MASS</code> package offers two defenses:</p>
 <ul>
-<li><strong>Resistant regression</strong> — <code>lqs</code> (least trimmed squares, least median of squares): fits using a <em>subset</em> of points, ignoring extreme ones;</li>
-<li><strong>Robust regression</strong> — <code>rlm</code>: M-estimation, down-weighting (rather than discarding) large residuals iteratively.</li>
+<li><strong>resistant regression</strong>, <code>lqs()</code>: fits using only part of the data (least trimmed squares), so extreme points are ignored;</li>
+<li><strong>robust regression</strong>, <code>rlm()</code>: gives large residuals less weight instead of dropping them (M-estimation).</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
-<span id="cb20-2"><a href=""></a><span class="fu">lqs</span>(runs<span class="sc">~</span>homeruns<span class="sc">+</span>walks, <span class="at">data=</span>team.batting<span class="fl">.00</span>to08)   <span class="co"># resistant</span></span>
-<span id="cb20-3"><a href=""></a><span class="fu">rlm</span>(runs<span class="sc">~</span>homeruns<span class="sc">+</span>walks, <span class="at">data=</span>team.batting<span class="fl">.00</span>to08)   <span class="co"># robust</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
+<span id="cb23-2"><a href=""></a><span class="fu">coef</span>(<span class="fu">lm</span>(sr <span class="sc">~</span> pop15 <span class="sc">+</span> ddpi, <span class="at">data =</span> LifeCycleSavings))    <span class="co"># OLS</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(Intercept)       pop15        ddpi 
+ 15.5995758  -0.2163762   0.4428302 </code></pre>
 </div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">coef</span>(<span class="fu">rlm</span>(sr <span class="sc">~</span> pop15 <span class="sc">+</span> ddpi, <span class="at">data =</span> LifeCycleSavings))   <span class="co"># robust</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(Intercept)       pop15        ddpi 
+ 16.3544470  -0.2342716   0.3763180 </code></pre>
+</div>
+</div>
+<p>The robust coefficients are close to the OLS ones. The few unusual countries do not drive the main conclusions.</p>
 </section>
 <section id="subset-selection-and-shrinkage" class="slide level2">
 <h2>Subset Selection and Shrinkage</h2>
-<p>Too many predictors? Three remedies:</p>
+<p>With many candidate predictors, three approaches help:</p>
 <ul>
-<li><strong>Stepwise selection</strong> — <code>step</code> (and <code>MASS::stepAIC</code>, wider model range) add/drop terms by AIC.</li>
-<li><strong>Ridge regression</strong> — <code>MASS::lm.ridge(formula, data, lambda=)</code> shrinks coefficients toward zero (L2 penalty), taming collinearity.</li>
-<li><strong>Lasso / least angle regression</strong> — <code>lars::lars(x, y, type=c("lasso","lar","forward.stagewise","stepwise"))</code> (L1 penalty) shrinks <em>and</em> selects, zeroing some coefficients; it computes the entire path at once.</li>
+<li><strong>Stepwise selection:</strong> <code>step()</code> (or <code>MASS::stepAIC()</code>) adds and drops terms to minimize the AIC. Here it removes <code>dpi</code>.</li>
+<li><strong>Ridge regression:</strong> <code>MASS::lm.ridge(formula, data, lambda)</code> shrinks coefficients towards zero (an L2 penalty), which stabilizes them when predictors are correlated.</li>
+<li><strong>Lasso:</strong> an L1 penalty that shrinks coefficients and sets some exactly to zero, selecting variables at the same time. The <code>lars</code> package computes it, and <code>glmnet</code> fits ridge, lasso and their mixtures.</li>
 </ul>
-<p>Ridge and lasso are both <strong>penalized regression</strong>; the modern unified tool is <code>glmnet</code>.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">step</span>(runs.mdl)                          <span class="co"># stepwise by AIC</span></span>
-<span id="cb21-2"><a href=""></a>MASS<span class="sc">::</span><span class="fu">lm.ridge</span>(runs<span class="sc">~</span>., team.batting<span class="fl">.00</span>to08, <span class="at">lambda=</span><span class="fu">seq</span>(<span class="dv">0</span>,<span class="dv">1</span>,<span class="fl">0.1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">formula</span>(<span class="fu">step</span>(savings_fit, <span class="at">trace =</span> <span class="dv">0</span>))   <span class="co"># stepwise by AIC</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>sr ~ pop15 + pop75 + ddpi</code></pre>
+</div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a>MASS<span class="sc">::</span><span class="fu">lm.ridge</span>(sr <span class="sc">~</span> ., <span class="at">data =</span> LifeCycleSavings, <span class="at">lambda =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">10</span>, <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="principal-components-and-pls-regression" class="slide level2">
 <h2>Principal Components and PLS Regression</h2>
-<p>When predictors are many and correlated, regress on <em>components</em> instead — package <code>pls</code>, both via <code>mvr</code> (aliases <code>pcr</code>, <code>plsr</code>):</p>
+<p>When there are many correlated predictors, regress on a few <strong>components</strong> built from them. The <code>pls</code> package provides both methods through <code>mvr()</code>, with the shortcuts <code>pcr()</code> and <code>plsr()</code>:</p>
 <ul>
-<li><strong>Principal components regression (<code>pcr</code>)</strong> — regress on the leading principal components of the predictors;</li>
-<li><strong>Partial least squares (<code>plsr</code>)</strong> — components chosen to also correlate with the response.</li>
+<li><strong>Principal components regression</strong> (<code>pcr()</code>) uses the leading principal components of the predictors (Chapter 16);</li>
+<li><strong>Partial least squares</strong> (<code>plsr()</code>) chooses components that also relate strongly to the response.</li>
 </ul>
 </section></section>
 <section>
@@ -440,84 +453,86 @@ triples        0.8175297    1.4991921</code></pre>
 </section>
 <section id="glm-generalized-linear-models" class="slide level2">
 <h2>glm: Generalized Linear Models</h2>
-<p><code>glm</code> extends linear models to non-normal responses via a <strong>family</strong> and a <strong>link function</strong> — predicting the link of the expected response:</p>
+<p><code>glm()</code> extends linear models to responses that are not normal, such as counts or yes/no outcomes. It models a transformation of the expected response, called the <strong>link function</strong>, as a linear function of the predictors. The <strong>family</strong> describes the response distribution:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="fu">glm</span>(formula, <span class="at">family =</span> gaussian, data, weights, subset,</span>
-<span id="cb22-2"><a href=""></a>    na.action, <span class="at">start =</span> <span class="cn">NULL</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="fu">glm</span>(formula, <span class="at">family =</span> gaussian, data, weights, subset,</span>
+<span id="cb30-2"><a href=""></a>    na.action, <span class="at">start =</span> <span class="cn">NULL</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>Family</th>
-<th>Typical link</th>
-<th>Use</th>
+<th>Usual link</th>
+<th>Typical response</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>gaussian</code></td>
 <td>identity</td>
-<td>ordinary linear regression</td>
+<td>continuous values (same as <code>lm()</code>)</td>
 </tr>
 <tr class="even">
 <td><code>binomial</code></td>
 <td>logit</td>
-<td>binary / proportion outcomes (Chapter 21)</td>
+<td>yes/no outcomes or proportions (Chapter 21)</td>
 </tr>
 <tr class="odd">
 <td><code>poisson</code></td>
 <td>log</td>
-<td>counts</td>
+<td>counts, e.g.&nbsp;number of complaints per day</td>
 </tr>
 <tr class="even">
 <td><code>Gamma</code></td>
 <td>inverse</td>
-<td>positive continuous, skewed</td>
+<td>positive, right-skewed values such as costs</td>
 </tr>
 <tr class="odd">
 <td><code>inverse.gaussian</code></td>
-<td>1/μ²</td>
-<td></td>
+<td><span class="math inline">\(1/\mu^2\)</span></td>
+<td>positive, strongly skewed values</td>
 </tr>
 </tbody>
 </table>
-<p>(<code>glmnet</code> also fits <em>penalized</em> GLMs — <code>family</code>, <code>lambda</code>, <code>alpha</code> choosing ridge↔︎lasso.)</p>
+<p>The <code>glmnet</code> package also fits ridge and lasso versions of these models.</p>
 </section>
 <section id="nonlinear-models" class="slide level2">
 <h2>Nonlinear Models</h2>
-<p>When the relationship isn’t linear in the parameters:</p>
+<p>Some relationships are not linear in their parameters:</p>
 <ul>
-<li><strong><code>nls(formula, data, start, ...)</code></strong> — nonlinear least squares; you supply the functional form and starting values.</li>
-<li><strong>Survival models</strong> — <code>survival::survreg</code> (parametric) and <code>coxph</code> (Cox proportional hazards), reporting Wald tests on coefficients.</li>
+<li><strong><code>nls(formula, data, start)</code></strong>: nonlinear least squares. You write the functional form and give starting values for its parameters.</li>
+<li><strong>Survival models</strong>: the <code>survival</code> package fits parametric models with <code>survreg()</code> and the Cox proportional hazards model with <code>coxph()</code>, for time-to-event data (time until a customer cancels, a machine fails, …).</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">nls</span>(y <span class="sc">~</span> a <span class="sc">*</span> <span class="fu">exp</span>(b <span class="sc">*</span> x), <span class="at">data=</span>d, <span class="at">start=</span><span class="fu">list</span>(<span class="at">a=</span><span class="dv">1</span>, <span class="at">b=</span><span class="fl">0.1</span>))</span>
-<span id="cb23-2"><a href=""></a><span class="fu">library</span>(survival)</span>
-<span id="cb23-3"><a href=""></a><span class="fu">coxph</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> age <span class="sc">+</span> sex, <span class="at">data=</span>lung)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a><span class="fu">nls</span>(sales <span class="sc">~</span> a <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> <span class="fu">exp</span>(<span class="sc">-</span>b <span class="sc">*</span> ads)), <span class="at">data =</span> d, <span class="at">start =</span> <span class="fu">list</span>(<span class="at">a =</span> <span class="dv">100</span>, <span class="at">b =</span> <span class="fl">0.1</span>))</span>
+<span id="cb31-2"><a href=""></a><span class="fu">library</span>(survival)</span>
+<span id="cb31-3"><a href=""></a><span class="fu">coxph</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> age <span class="sc">+</span> sex, <span class="at">data =</span> lung)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>The first model describes sales that rise with advertising but level off at <code>a</code> (diminishing returns).</p>
 </section>
 <section id="smoothing-splines-surfaces-kernels" class="slide level2">
 <h2>Smoothing: Splines, Surfaces, Kernels</h2>
-<p>For flexible, nonparametric trends:</p>
+<p>To follow a trend without choosing a formula, use a <strong>smoother</strong>:</p>
 <ul>
-<li><strong>Splines</strong> — <code>smooth.spline</code>, and <code>splines::ns</code>/<code>bs</code> for use inside formulas;</li>
-<li><strong>Polynomial surfaces</strong> — <code>loess</code> (local regression) fits a smooth surface from local polynomial fits;</li>
-<li><strong>Kernel smoothing</strong> — <code>ksmooth</code>, <code>density</code>.</li>
+<li><strong>splines</strong>: <code>smooth.spline()</code>, and <code>splines::ns()</code> or <code>bs()</code> inside model formulas;</li>
+<li><strong>local regression</strong>: <code>loess()</code> fits many small weighted regressions, one around each point;</li>
+<li><strong>kernel smoothing</strong>: <code>ksmooth()</code>, and <code>density()</code> for distributions.</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">plot</span>(cars<span class="sc">$</span>speed, cars<span class="sc">$</span>dist)</span>
-<span id="cb24-2"><a href=""></a><span class="fu">lines</span>(<span class="fu">smooth.spline</span>(cars<span class="sc">$</span>speed, cars<span class="sc">$</span>dist), <span class="at">col=</span><span class="st">"blue"</span>)</span>
-<span id="cb24-3"><a href=""></a><span class="fu">lines</span>(<span class="fu">loess.smooth</span>(cars<span class="sc">$</span>speed, cars<span class="sc">$</span>dist), <span class="at">col=</span><span class="st">"red"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="fu">plot</span>(faithful<span class="sc">$</span>eruptions, faithful<span class="sc">$</span>waiting,</span>
+<span id="cb32-2"><a href=""></a>     <span class="at">xlab =</span> <span class="st">"Eruption length (min)"</span>, <span class="at">ylab =</span> <span class="st">"Waiting time (min)"</span>)</span>
+<span id="cb32-3"><a href=""></a><span class="fu">lines</span>(<span class="fu">smooth.spline</span>(faithful<span class="sc">$</span>eruptions, faithful<span class="sc">$</span>waiting), <span class="at">col =</span> <span class="st">"blue"</span>)</span>
+<span id="cb32-4"><a href=""></a><span class="fu">lines</span>(<span class="fu">loess.smooth</span>(faithful<span class="sc">$</span>eruptions, faithful<span class="sc">$</span>waiting), <span class="at">col =</span> <span class="st">"red"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 </div>
-<img data-src="ch20_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
+<img data-src="ch20_files/figure-revealjs/unnamed-chunk-14-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"></section>
 <section id="machine-learning-regression" class="slide level2">
 <h2>Machine-Learning Regression</h2>
-<p>The chapter closes by previewing tree-based regression (full treatment: Chapters 21–22):</p>
+<p>Tree-based methods can also predict numeric values (details in Chapters 21–22):</p>
 <ul>
-<li><strong><code>rpart</code></strong> — recursive partitioning (regression trees);</li>
-<li><strong>bagging</strong>, <strong>boosting</strong> (<code>gbm</code>), <strong>random forests</strong> (<code>randomForest</code>) — ensembles of trees, each highly parallelizable (Chapter 26);</li>
-<li><strong>PRIM</strong> (patient rule induction method) — bump hunting.</li>
+<li><strong><code>rpart</code></strong>: a regression tree that splits the data into groups with similar responses;</li>
+<li><strong>bagging</strong>, <strong>boosting</strong> (<code>gbm</code>) and <strong>random forests</strong> (<code>randomForest</code>): many trees combined into an ensemble. The trees can be fitted in parallel (Chapter 26);</li>
+<li><strong>PRIM</strong> (patient rule induction method): searches for regions of the predictor space where the response is especially high or low.</li>
 </ul>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
@@ -528,7 +543,7 @@ triples        0.8175297    1.4991921</code></pre>
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p><strong>A workflow, not a function.</strong> Fit with <code>lm</code>, <em>read</em> <code>summary</code>, <em>look</em> at <code>plot</code>, then iterate with <code>update</code> — adding, dropping, or transforming terms. Reach for robust/penalized/nonlinear tools only when the diagnostics demand it.</p>
+<p><strong>Regression is a cycle, not one function call.</strong> Fit with <code>lm()</code>, read <code>summary()</code>, check <code>plot()</code>, then improve with <code>update()</code> by adding, dropping or transforming terms. Turn to robust, penalized or nonlinear methods when the diagnostics call for them.</p>
 </div>
 </div>
 </div>
@@ -536,9 +551,9 @@ triples        0.8175297    1.4991921</code></pre>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 20 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

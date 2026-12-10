@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="the-package-system" class="title-slide slide level1 center">
@@ -220,25 +220,25 @@ Yu-You Liou (NTU)
 </section>
 <section id="what-is-a-package" class="slide level2">
 <h2>What Is a Package?</h2>
-<p>A <strong>package</strong> is a bundled set of related functions, help files, and data files — the unit in which R functionality is shared.</p>
+<p>A <strong>package</strong> is a collection of R functions, documentation and (often) example data, distributed as one unit. Packages are how R grows: almost every new method reaches users as a package.</p>
 <ul>
-<li>Rough analogues elsewhere: modules in Perl, libraries in C/C++, classes in Java. (Careful, C programmers: in R, “library” means the <em>place packages live</em>, not the package itself.)</li>
-<li>Typically the contents are thematically related: the <code>stats</code> package collects statistical analysis functions.</li>
-<li>The ecosystem is enormous: graphics packages, statistical tests, cutting-edge machine learning — and industry-specific tools for microarray data, credit risk modeling, the social sciences…</li>
-<li>Some packages ship with R; thousands more live in public repositories; and you can build your own. This chapter covers all three.</li>
+<li>R comes with a set of packages. For example, <code>stats</code> contains the statistical functions and <code>graphics</code> the basic plotting functions.</li>
+<li>Thousands more are published online, covering everything from data import and charts to finance, marketing analytics and genomics.</li>
+<li>You can also write your own package to organize and share your code.</li>
+<li>A word that confuses beginners: a <strong>library</strong> in R is the <em>folder</em> where installed packages are stored, not a package.</li>
 </ul>
 </section>
 <section id="libraries-and-why-packages-must-be-loaded" class="slide level2">
 <h2>Libraries, and Why Packages Must Be Loaded</h2>
-<p>Two steps precede using any package:</p>
+<p>Using a package takes two steps:</p>
 <ol type="1">
-<li>it must be <strong>installed</strong> into a local <strong>library</strong> (by default one system-level library; you can add more);</li>
-<li>it must be <strong>loaded</strong> into the current session.</li>
+<li><strong>install</strong> it once, which copies it into a library folder on your computer;</li>
+<li><strong>load</strong> it in every new R session with <code>library()</code>.</li>
 </ol>
-<p>Why insist on explicit loading instead of loading everything?</p>
+<p>R does not load every installed package automatically, for two reasons:</p>
 <ul>
-<li><strong>Help-system speed:</strong> every loaded package slows help searches (the book’s author learned this writing with dozens loaded).</li>
-<li><strong>Name conflicts:</strong> two packages may define objects with the same name — you could silently call the wrong <code>fit</code>, with strange and unexpected results. Loading only what you need minimizes the risk.</li>
+<li><strong>Speed and memory.</strong> A typical installation contains hundreds of packages. Loading all of them would make R slow to start.</li>
+<li><strong>Name clashes.</strong> Two packages may use the same name for different functions. When both are loaded, the one loaded last hides (<strong>masks</strong>) the other, and R prints a message saying so. Loading only what you need keeps such surprises rare.</li>
 </ul>
 </section></section>
 <section>
@@ -248,109 +248,111 @@ Yu-You Liou (NTU)
 </section>
 <section id="what-is-loaded-what-is-available" class="slide level2">
 <h2>What Is Loaded, What Is Available</h2>
-<p>Three quick diagnostics:</p>
+<p>Three quick checks:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">getOption</span>(<span class="st">"defaultPackages"</span>)   <span class="co"># loaded at startup (omits base, always loaded)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">getOption</span>(<span class="st">"defaultPackages"</span>)   <span class="co"># packages attached at startup (base not listed)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "datasets"  "utils"     "grDevices" "graphics"  "stats"     "methods"  </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>(<span class="fu">.packages</span>())                  <span class="co"># currently loaded (note the outer parentheses)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>(<span class="fu">.packages</span>())                  <span class="co"># packages attached right now</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "stats"     "graphics"  "grDevices" "utils"     "datasets"  "methods"  
 [7] "base"     </code></pre>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>(<span class="fu">.packages</span>(<span class="at">all.available=</span><span class="cn">TRUE</span>))  <span class="co"># everything installed in your libraries</span></span>
-<span id="cb5-2"><a href=""></a><span class="fu">library</span>()                        <span class="co"># same idea, shown in a window</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>(<span class="fu">.packages</span>(<span class="at">all.available =</span> <span class="cn">TRUE</span>))  <span class="co"># every package installed in your libraries</span></span>
+<span id="cb5-2"><a href=""></a><span class="fu">library</span>()                          <span class="co"># the same list, shown in a separate window</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ul>
-<li><code>base</code> is missing from the default list because it implements core language features and is <em>always</em> loaded.</li>
+<li><code>base</code> is missing from the first list because it contains the core of the language and is always attached.</li>
+<li>The outer parentheses in <code>(.packages())</code> force the result to print.</li>
 </ul>
 </section>
 <section id="included-packages-1-infrastructure" class="slide level2">
 <h2>Included Packages (1): Infrastructure</h2>
-<p>R ships with a curated set of packages. The first group implements the language and environment themselves:</p>
+<p>Every R installation includes the <strong>base packages</strong>. The ones marked ✓ are attached when R starts:</p>
 <table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>Package</th>
-<th>Default</th>
-<th>Purpose</th>
+<th>Attached</th>
+<th>What it provides</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>base</code></td>
 <td>✓</td>
-<td>Core language: arithmetic, I/O, programming support</td>
+<td>The core language: arithmetic, input/output, control flow</td>
 </tr>
 <tr class="even">
 <td><code>utils</code></td>
 <td>✓</td>
-<td>Utilities: package management, file I/O, editing</td>
+<td>Everyday tools, including package installation and <code>head()</code></td>
 </tr>
 <tr class="odd">
 <td><code>methods</code></td>
 <td>✓</td>
-<td>Formal (S4) classes and methods</td>
+<td>Formal (S4) classes and methods (Chapter 10)</td>
 </tr>
 <tr class="even">
 <td><code>stats</code></td>
 <td>✓</td>
-<td>Statistical tests, distributions, modeling tools</td>
+<td>Statistical tests, probability distributions, models</td>
 </tr>
 <tr class="odd">
 <td><code>graphics</code></td>
 <td>✓</td>
-<td>Base graphics functions</td>
+<td>Base graphics (Chapter 13)</td>
 </tr>
 <tr class="even">
 <td><code>grDevices</code></td>
 <td>✓</td>
-<td>Graphics devices for base and grid graphics</td>
+<td>Output devices such as PDF and PNG, and color tools</td>
 </tr>
 <tr class="odd">
 <td><code>datasets</code></td>
 <td>✓</td>
-<td>Famous example data sets</td>
+<td>Example data sets such as <code>mtcars</code> and <code>airquality</code></td>
 </tr>
 <tr class="even">
 <td><code>grid</code></td>
 <td></td>
-<td>Lower-level engine for sophisticated graphics</td>
+<td>A low-level drawing system used by lattice and ggplot2</td>
 </tr>
 <tr class="odd">
 <td><code>compiler</code></td>
 <td></td>
-<td>Byte-code compiler for R</td>
+<td>The byte-code compiler that speeds up R functions</td>
 </tr>
 <tr class="even">
 <td><code>parallel</code></td>
 <td></td>
-<td>Parallel computation, parallel RNG</td>
+<td>Running computations on several CPU cores</td>
 </tr>
 <tr class="odd">
 <td><code>tools</code></td>
 <td></td>
-<td>Package-development tools</td>
+<td>Utilities for package developers</td>
 </tr>
 <tr class="even">
 <td><code>tcltk</code></td>
 <td></td>
-<td>Tcl/Tk interface for platform-independent UIs</td>
-</tr>
-<tr class="odd">
-<td><code>codetools</code></td>
-<td></td>
-<td>Code-analysis tools</td>
+<td>An interface for building simple windows and dialogs</td>
 </tr>
 </tbody>
 </table>
+<p><code>splines</code> and <code>stats4</code> complete the list of base packages.</p>
 </section>
 <section id="included-packages-2-statistics-and-modeling" class="slide level2 tight">
 <h2>Included Packages (2): Statistics and Modeling</h2>
-<p>The second group provides widely used statistical methods — for many analyses you never need anything else:</p>
+<p>R also installs a set of <strong>recommended packages</strong> with widely used methods. They are installed but must be loaded with <code>library()</code>:</p>
 <table class="caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -359,69 +361,53 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Package</th>
-<th>Purpose</th>
+<th>Typical use</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>MASS</code></td>
-<td>Functions and data from Venables &amp; Ripley’s <em>Modern Applied Statistics with S</em> — a trove of useful statistics</td>
-</tr>
-<tr class="even">
-<td><code>cluster</code></td>
-<td>Clustering algorithms</td>
-</tr>
-<tr class="odd">
-<td><code>class</code></td>
-<td>Classification: nearest neighbors, SOMs, LVQ</td>
-</tr>
-<tr class="even">
-<td><code>nnet</code></td>
-<td>Feed-forward neural networks, multinomial log-linear models</td>
-</tr>
-<tr class="odd">
-<td><code>rpart</code></td>
-<td>Recursive partitioning and regression trees</td>
-</tr>
-<tr class="even">
-<td><code>survival</code></td>
-<td>Survival analysis</td>
-</tr>
-<tr class="odd">
-<td><code>nlme</code></td>
-<td>Linear and nonlinear mixed-effects models</td>
-</tr>
-<tr class="even">
-<td><code>mgcv</code></td>
-<td>Generalized additive (mixed) models</td>
-</tr>
-<tr class="odd">
-<td><code>splines</code></td>
-<td>Regression splines</td>
-</tr>
-<tr class="even">
-<td><code>boot</code></td>
-<td>Bootstrap resampling</td>
-</tr>
-<tr class="odd">
-<td><code>KernSmooth</code></td>
-<td>Kernel smoothing</td>
-</tr>
-<tr class="even">
-<td><code>spatial</code></td>
-<td>Kriging, point-pattern analysis</td>
-</tr>
-<tr class="odd">
-<td><code>foreign</code></td>
-<td>Reading Stata, SAS, SPSS files</td>
+<td>Functions and data from Venables and Ripley’s book <em>Modern Applied Statistics with S</em></td>
 </tr>
 <tr class="even">
 <td><code>lattice</code></td>
-<td>Trellis graphics — prettier than the defaults</td>
+<td>Multi-panel (Trellis) charts (Chapter 14)</td>
 </tr>
 <tr class="odd">
-<td><code>stats4</code></td>
-<td>Statistics as S4 classes/methods</td>
+<td><code>Matrix</code></td>
+<td>Large and sparse matrices</td>
+</tr>
+<tr class="even">
+<td><code>nlme</code>, <code>mgcv</code></td>
+<td>Mixed-effects models, generalized additive models</td>
+</tr>
+<tr class="odd">
+<td><code>survival</code></td>
+<td>Time-to-event (survival) analysis</td>
+</tr>
+<tr class="even">
+<td><code>rpart</code></td>
+<td>Classification and regression trees</td>
+</tr>
+<tr class="odd">
+<td><code>nnet</code></td>
+<td>Simple neural networks, multinomial logit models</td>
+</tr>
+<tr class="even">
+<td><code>class</code>, <code>cluster</code></td>
+<td>Nearest-neighbor classification, cluster analysis</td>
+</tr>
+<tr class="odd">
+<td><code>boot</code></td>
+<td>Bootstrap resampling</td>
+</tr>
+<tr class="even">
+<td><code>KernSmooth</code>, <code>spatial</code></td>
+<td>Kernel smoothing, spatial statistics</td>
+</tr>
+<tr class="odd">
+<td><code>foreign</code></td>
+<td>Reading files from Stata, SPSS, SAS and others</td>
 </tr>
 </tbody>
 </table>
@@ -433,29 +419,32 @@ Yu-You Liou (NTU)
 </section>
 <section id="the-library-command" class="slide level2">
 <h2>The <code>library()</code> Command</h2>
-<p>Use a function from an unloaded package and R refuses:</p>
+<p><code>MASS</code> is installed with R but not attached. Calling one of its functions before loading the package fails:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a>fit <span class="ot">&lt;-</span> <span class="fu">rpart</span>(Kyphosis <span class="sc">~</span> Age <span class="sc">+</span> Number <span class="sc">+</span> Start, <span class="at">data =</span> kyphosis)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">fractions</span>(<span class="fl">0.75</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `rpart()`:
-! 沒有這個函式 "rpart"</code></pre>
+<pre><code>Error in fractions(0.75): could not find function "fractions"</code></pre>
 </div>
 </div>
-<p>Load the package first, and all is well:</p>
+<p>After loading the package, the same call works:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">library</span>(rpart)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href=""></a><span class="fu">library</span>(MASS)</span>
+<span id="cb8-2"><a href=""></a><span class="fu">fractions</span>(<span class="fl">0.75</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 3/4</code></pre>
+</div>
 </div>
 <ul>
-<li>A sibling command, <code>require()</code>, takes slightly different arguments (and returns <code>FALSE</code> instead of an error when the package is missing) — see the help files.</li>
-<li>GUIs offer menu-driven loading too — but <strong>always put the <code>library()</code> call in your script anyway</strong>, or the script will fail when run elsewhere.</li>
+<li><code>require()</code> also loads a package. If the package is missing, it returns <code>FALSE</code> with a warning instead of stopping with an error.</li>
+<li>Menus can load packages too, but <strong>always write the <code>library()</code> line into your script</strong>. Otherwise the script fails on another computer or in a fresh session.</li>
 </ul>
 </section>
 <section id="loading-via-the-gui-per-platform" class="slide level2">
 <h2>Loading via the GUI, per Platform</h2>
 <ul>
-<li><strong>Windows / Linux GUI:</strong> choose <em>Load package</em> from the <em>Packages</em> menu; a window lists the packages available to load.</li>
-<li><strong>macOS:</strong> fancier — choose <em>Package Manager</em> from the <em>Packages &amp; Data</em> menu. The Package Manager shows which packages are loaded, loads them with a click, and even browses each package’s help file.</li>
-<li>RStudio users: the <em>Packages</em> pane does the same job with checkboxes — and writes the <code>library()</code> call to the console so you can copy it into your script.</li>
+<li><strong>Windows (RGui):</strong> <em>Packages</em> → <em>Load package…</em>, then pick a package from the list.</li>
+<li><strong>macOS (R.app):</strong> <em>Packages &amp; Data</em> → <em>Package Manager</em>. The window shows which packages are loaded, and ticking a box loads one.</li>
+<li><strong>RStudio:</strong> the <em>Packages</em> pane lists installed packages. Ticking a box loads the package and prints the matching <code>library()</code> call in the console, ready to copy into your script.</li>
 </ul>
 </section></section>
 <section>
@@ -463,42 +452,46 @@ Yu-You Liou (NTU)
 <h1>Exploring Package Repositories</h1>
 
 </section>
-<section id="cran-bioconductor-r-forge" class="slide level2">
-<h2>CRAN, Bioconductor, R-Forge</h2>
-<p>Thousands of packages live online; the two biggest sources:</p>
+<section id="cran-bioconductor-github" class="slide level2">
+<h2>CRAN, Bioconductor, GitHub</h2>
+<p>Packages are published in <strong>repositories</strong>:</p>
 <ul>
-<li><strong>CRAN</strong> (Comprehensive R Archive Network) — hosted by the R Foundation, mirrored worldwide (pick a nearby mirror: faster for you, kinder to the servers). The book counted 1,698 packages in February 2009; today the count exceeds 20,000. If you know Perl: CRAN is R’s CPAN.</li>
-<li><strong>Bioconductor</strong> — an open-source project for genomic-data analysis tools, built on R, distributed as R packages through its own channel (mostly <em>not</em> on CRAN).</li>
-<li><strong>R-Forge</strong> — collaborative development site for works in progress; interesting but read the disclaimers — many projects there are unfinished.</li>
+<li><strong>CRAN</strong>, the Comprehensive R Archive Network, run by the R project. It holds more than 20,000 packages, and every package passes automatic checks before it is accepted. <code>install.packages()</code> uses CRAN by default.</li>
+<li><strong>Bioconductor</strong>, a separate repository for genomics and other biological data analysis (Chapter 25).</li>
+<li><strong>GitHub</strong> and similar sites, where developers publish packages, and new versions, that are not (yet) on CRAN.</li>
 </ul>
-<p>R can install from arbitrary repositories, but in practice nearly all projects publish on CRAN (some books even distribute sample code and data there). The modern exception: development versions on <strong>GitHub</strong> — covered shortly.</p>
+<p>For coursework, install from CRAN unless there is a clear reason not to. CRAN versions have been checked and are the most stable.</p>
 </section>
 <section id="finding-packages-on-the-web" class="slide level2">
 <h2>Finding Packages on the Web</h2>
-<p>R’s own GUI installs packages well but <em>searches</em> them poorly. Use the browser:</p>
+<p>R’s installer windows are fine for installing but poor at searching. Look in the browser instead:</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
-<th>Repository</th>
+<th>Resource</th>
 <th>URL</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>CRAN</td>
-<td><a href="https://cran.r-project.org/web/packages/" class="uri">https://cran.r-project.org/web/packages/</a> (authoritative list; use your local mirror)</td>
+<td>CRAN package list</td>
+<td><a href="https://cran.r-project.org/web/packages/" class="uri">https://cran.r-project.org/web/packages/</a></td>
+</tr>
+<tr class="even">
+<td>CRAN Task Views (packages grouped by field, e.g.&nbsp;Finance, Econometrics)</td>
+<td><a href="https://cran.r-project.org/web/views/" class="uri">https://cran.r-project.org/web/views/</a></td>
+</tr>
+<tr class="odd">
+<td>R-universe (searches CRAN, Bioconductor and GitHub together)</td>
+<td><a href="https://r-universe.dev" class="uri">https://r-universe.dev</a></td>
 </tr>
 <tr class="even">
 <td>Bioconductor</td>
 <td><a href="https://www.bioconductor.org/packages/release/BiocViews.html" class="uri">https://www.bioconductor.org/packages/release/BiocViews.html</a></td>
 </tr>
-<tr class="odd">
-<td>R-Forge</td>
-<td><a href="https://r-forge.r-project.org/" class="uri">https://r-forge.r-project.org/</a></td>
-</tr>
 </tbody>
 </table>
-<p>A search engine works too: the book’s tip is to search for <strong>“R package” + the application name</strong>. Its example: searching <em>“R package multivariate additive regression splines”</em> surfaces the <code>mda</code> package with its <code>mars</code> function — though the author later found the <code>earth</code> package a better choice for that algorithm. (Today, sites like <a href="https://r-universe.dev" class="uri">https://r-universe.dev</a> and CRAN Task Views make this search far easier.)</p>
+<p>A search engine also works. Search for <strong>“R package”</strong> plus the method you need, for example <em>“R package conjoint analysis”</em>. Then compare the candidates: recent updates, good documentation and many users are good signs.</p>
 </section></section>
 <section>
 <section id="installing-packages" class="title-slide slide level1 center">
@@ -507,36 +500,35 @@ Yu-You Liou (NTU)
 </section>
 <section id="windows-and-linux-guis" class="slide level2">
 <h2>Windows and Linux GUIs</h2>
-<p>Installing through the Windows GUI:</p>
+<p>Installing through the Windows menus:</p>
 <ol type="1">
-<li><em>(Optional)</em> By default R fetches from the “CRAN” and “CRAN (extra)” categories; pick more via <em>Select repositories</em> on the <em>Packages</em> menu.</li>
-<li>From the <em>Packages</em> menu, choose <em>Install package(s)</em>.</li>
-<li>First install of the session? R asks you to pick a <strong>mirror</strong> — choose one nearby.</li>
-<li>Click the package you want and press OK; R downloads and installs it.</li>
+<li>Choose <em>Packages</em> → <em>Install package(s)…</em>.</li>
+<li>In your first installation of a session, R asks for a <strong>CRAN mirror</strong>. Pick “0-Cloud” or any mirror near you.</li>
+<li>Select the package in the list and click OK. R downloads and installs it, together with the packages it depends on.</li>
+<li><em>(Optional)</em> <em>Packages</em> → <em>Select repositories…</em> adds other repositories, such as Bioconductor.</li>
 </ol>
-<p>Permissions matter here exactly as in Chapter 1: an Administrator account installs anywhere; a standard account may need R installed in its own directory, or R run as Administrator, to add packages.</p>
+<p>Installing packages needs write permission for the library folder. Without administrator rights, R offers to create a personal library in your user folder. Accept it.</p>
 </section>
 <section id="macos-gui" class="slide level2">
 <h2>macOS GUI</h2>
-<p>The macOS installer interface shows more information but is a bit more confusing:</p>
+<p>On a Mac, the installer is a separate window:</p>
 <ol type="1">
-<li>From the <em>Packages &amp; Data</em> menu, select <em>Package Installer</em>.</li>
-<li><em>(Optional)</em> A menu at the top-left selects the package category — initially “CRAN (binaries)”.</li>
-<li>Click <strong>Get List</strong> to display available packages.</li>
-<li>The search box filters the list — but only <em>after</em> you’ve clicked Get List.</li>
-<li>Select the packages you want and press <strong>Install Selected</strong>.</li>
+<li>Choose <em>Packages &amp; Data</em> → <em>Package Installer</em>.</li>
+<li>Check that the repository menu at the top shows CRAN (binaries).</li>
+<li>Click <strong>Get List</strong> to load the list of packages. The search box works only after this step.</li>
+<li>Select one or more packages and click <strong>Install Selected</strong>.</li>
 </ol>
-<p>Two cautions from the book: R installs <strong>system-wide by default</strong> (choose an alternative location if you lack permissions), and this interface does <strong>not</strong> install dependencies automatically — loading a package whose dependencies are missing yields an error.</p>
+<p>If a package needs other packages that are missing, loading it fails with an error. Installing from the console with <code>install.packages()</code> (next slide) fetches those dependencies automatically.</p>
 </section>
 <section id="installing-from-the-r-console" class="slide level2">
 <h2>Installing from the R Console</h2>
-<p>The console route works everywhere — and is the one to put in scripts. The book’s example, installing <code>tree</code> and <code>maptree</code> in one call:</p>
+<p>The console works on every platform, and it is the method to use in scripts. Several packages can be installed in one call:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">"tree"</span>, <span class="st">"maptree"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">"ggplot2"</span>, <span class="st">"readxl"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>R reports the download of each package and stores them in the default library (the location named by <code>.Library</code>). To uninstall, name the packages <em>and</em> the library they went into:</p>
+<p>R downloads each package, plus any packages it depends on, and installs them into the first library listed by <code>.libPaths()</code>. To uninstall a package:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a><span class="fu">remove.packages</span>(<span class="fu">c</span>(<span class="st">"tree"</span>, <span class="st">"maptree"</span>), .Library)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">remove.packages</span>(<span class="st">"readxl"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
@@ -547,84 +539,43 @@ Yu-You Liou (NTU)
 <p><strong>Note</strong></p>
 </div>
 <div class="callout-content">
-<p>Modern <code>install.packages()</code> resolves and installs <strong>dependencies automatically</strong> — one of the quiet improvements since the book’s edition.</p>
+<p>Install a package <strong>once</strong>. Load it with <code>library()</code> in <strong>every</strong> session. Do not leave <code>install.packages()</code> in a script you hand in, because it reinstalls the package each time the script runs.</p>
 </div>
 </div>
 </div>
 </section>
 <section id="the-package-management-vocabulary" class="slide level2">
 <h2>The Package-Management Vocabulary</h2>
-<p>The full family of console commands:</p>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Command</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>installed.packages</code></td>
-<td>Matrix describing all installed packages</td>
-</tr>
-<tr class="even">
-<td><code>available.packages</code></td>
-<td>All packages available on the repository</td>
-</tr>
-<tr class="odd">
-<td><code>old.packages</code></td>
-<td>Installed packages with newer versions available</td>
-</tr>
-<tr class="even">
-<td><code>new.packages</code></td>
-<td>Available packages not yet installed</td>
-</tr>
-<tr class="odd">
-<td><code>download.packages</code></td>
-<td>Download packages to a local directory</td>
-</tr>
-<tr class="even">
-<td><code>install.packages</code></td>
-<td>Install packages from the repository</td>
-</tr>
-<tr class="odd">
-<td><code>remove.packages</code></td>
-<td>Remove installed packages</td>
-</tr>
-<tr class="even">
-<td><code>update.packages</code></td>
-<td>Update installed packages to latest versions</td>
-</tr>
-<tr class="odd">
-<td><code>setRepositories</code></td>
-<td>Set the list of package repositories</td>
-</tr>
-</tbody>
-</table>
-<p><code>update.packages()</code> at the start of term keeps your toolbox current.</p>
+<p>The console has a function for each package-management task:</p>
+<ul>
+<li><strong>What do I have?</strong> <code>installed.packages()</code> describes the installed packages. <code>old.packages()</code> lists those with newer versions available.</li>
+<li><strong>What could I get?</strong> <code>available.packages()</code> lists the packages in the repository. <code>new.packages()</code> lists those not yet installed.</li>
+<li><strong>Change things:</strong> <code>install.packages()</code>, <code>update.packages()</code>, <code>remove.packages()</code>.</li>
+<li><strong>Download only:</strong> <code>download.packages()</code> saves package files without installing them.</li>
+<li><strong>Choose sources:</strong> <code>setRepositories()</code> selects the repositories that R searches.</li>
+</ul>
+<p>Running <code>update.packages()</code> at the start of a semester keeps your packages current.</p>
 </section>
 <section id="installing-from-the-system-command-line" class="slide level2">
 <h2>Installing from the System Command Line</h2>
-<p>Downloaded a package file yourself? Install it without launching the R shell, via <code>R CMD INSTALL</code>. The book’s example with <code>aplpack</code> (“Another PLotting PACKage”):</p>
+<p>A package file that you have already downloaded (a <code>.tar.gz</code> source file, for example) can be installed without opening R. Run <code>R CMD INSTALL</code> from Terminal or Command Prompt:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href=""></a><span class="ex">$</span> R CMD INSTALL aplpack_1.1.1.tgz</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href=""></a><span class="ex">$</span> R CMD INSTALL mytools_1.0.tar.gz</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>A successful run reports:</p>
-<pre><code>* Installing to library '/Library/Frameworks/R.framework/Resources/library'
-* Installing *binary* package 'aplpack' ...
-* DONE (aplpack)</code></pre>
+<p>R prints its progress and ends with <code>DONE (mytools)</code> when the installation succeeds. Installing from source code may need compilers: Rtools on Windows, or the Xcode command line tools on macOS.</p>
 </section>
-<section id="installing-from-other-repositories-devtools" class="slide level2">
-<h2>Installing from Other Repositories: devtools</h2>
-<p>Not everything lives on CRAN. The <strong>devtools</strong> package installs from git repositories and other URLs — the book’s example is the development version of ggplot2, which Hadley Wickham hosts on GitHub:</p>
+<section id="installing-from-other-repositories-github" class="slide level2">
+<h2>Installing from Other Repositories: GitHub</h2>
+<p>Packages that are only on GitHub, or development versions of CRAN packages, can be installed with the <code>remotes</code> package. Give the repository as <code>"owner/repository"</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="co"># first time only:</span></span>
-<span id="cb13-2"><a href=""></a><span class="fu">install.packages</span>(<span class="st">"devtools"</span>)</span>
-<span id="cb13-3"><a href=""></a></span>
-<span id="cb13-4"><a href=""></a><span class="fu">library</span>(devtools)</span>
-<span id="cb13-5"><a href=""></a><span class="fu">install_github</span>(<span class="st">"tidyverse/ggplot2"</span>)   <span class="co"># modern repo path: owner/repo</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">install.packages</span>(<span class="st">"remotes"</span>)              <span class="co"># first time only</span></span>
+<span id="cb13-2"><a href=""></a>remotes<span class="sc">::</span><span class="fu">install_github</span>(<span class="st">"tidyverse/readxl"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>(The book’s call was <code>install_github("ggplot2")</code>; the function now requires the <code>owner/repo</code> form. The lighter-weight <code>remotes</code> package provides the same <code>install_github()</code> today.)</p>
+<ul>
+<li><code>pkg::fun()</code> calls <code>fun()</code> from package <code>pkg</code> without attaching the whole package.</li>
+<li><code>devtools::install_github()</code> does the same job, and the newer <code>pak</code> package (<code>pak::pak("tidyverse/readxl")</code>) is a faster alternative.</li>
+<li>Development versions can contain bugs. For coursework, prefer the CRAN version.</li>
+</ul>
 </section></section>
 <section>
 <section id="custom-packages" class="title-slide slide level1 center">
@@ -633,12 +584,12 @@ Yu-You Liou (NTU)
 </section>
 <section id="why-build-your-own" class="slide level2">
 <h2>Why Build Your Own?</h2>
-<p>Building a package is the right move when you want to <strong>share code or data</strong> with others — or simply to pack your own work into a reusable, documented form. The book practices what it preaches: its data sets ship as the <code>nutshell</code> package, created exactly this way.</p>
-<p>The easy path has three stops: create the directory skeleton, edit the metadata, build and check.</p>
+<p>A package is the standard way to <strong>share</strong> R code and data, and a good way to organize your own work: functions, documentation, data and tests stay together and install with one command.</p>
+<p>For example, the data sets used throughout these slides, such as <code>mtcars</code> and <code>airquality</code>, are distributed in the <code>datasets</code> package. A company or a course can share its own data and helper functions the same way. The next slides show the minimal route: create a skeleton, fill in the description, then build and check the package.</p>
 </section>
 <section id="creating-a-package-directory-package.skeleton" class="slide level2">
 <h2>Creating a Package Directory: <code>package.skeleton</code></h2>
-<p><code>package.skeleton</code> lays out the required directory structure and can copy a set of R objects into it:</p>
+<p><code>package.skeleton()</code> creates the folder structure of a new package and copies chosen R objects into it:</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a><span class="fu">package.skeleton</span>(<span class="at">name =</span> <span class="st">"anRpackage"</span>, list, <span class="at">environment =</span> .GlobalEnv,</span>
 <span id="cb14-2"><a href=""></a>                 <span class="at">path =</span> <span class="st">"."</span>, <span class="at">force =</span> <span class="cn">FALSE</span>, <span class="at">code_files =</span> <span class="fu">character</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -652,39 +603,39 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
+<th>Meaning</th>
 <th>Default</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>name</code></td>
-<td>Name for the new package</td>
-<td><code>"anRpackage"</code> (the book: possibly the least useful default in all of R)</td>
+<td>Name of the new package (always change this)</td>
+<td><code>"anRpackage"</code></td>
 </tr>
 <tr class="even">
 <td><code>list</code></td>
-<td>Names of R objects to include</td>
+<td>Names of the R objects to put in the package</td>
 <td></td>
 </tr>
 <tr class="odd">
 <td><code>environment</code></td>
-<td>Where to evaluate <code>list</code></td>
+<td>Where to look for those objects</td>
 <td><code>.GlobalEnv</code></td>
 </tr>
 <tr class="even">
 <td><code>path</code></td>
-<td>Filesystem location</td>
-<td><code>"."</code></td>
+<td>Folder in which to create the package</td>
+<td><code>"."</code> (working directory)</td>
 </tr>
 <tr class="odd">
 <td><code>force</code></td>
-<td>Overwrite an existing directory?</td>
+<td>Overwrite an existing folder?</td>
 <td><code>FALSE</code></td>
 </tr>
 <tr class="even">
 <td><code>code_files</code></td>
-<td>Paths of files containing R code</td>
+<td>R script files to copy in, instead of objects</td>
 <td><code>character()</code></td>
 </tr>
 </tbody>
@@ -692,66 +643,66 @@ Yu-You Liou (NTU)
 </section>
 <section id="what-the-skeleton-contains" class="slide level2">
 <h2>What the Skeleton Contains</h2>
-<p>The book’s own invocation:</p>
+<p>Suppose you wrote <code>add_tax()</code> (Chapter 3) and want to package it:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">package.skeleton</span>(<span class="at">name =</span> <span class="st">"nutshell"</span>, <span class="at">path =</span> <span class="st">"~/Documents/book/current/"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a>add_tax <span class="ot">&lt;-</span> <span class="cf">function</span>(price, <span class="at">rate =</span> <span class="fl">0.05</span>) price <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> rate)</span>
+<span id="cb15-2"><a href=""></a><span class="fu">package.skeleton</span>(<span class="at">name =</span> <span class="st">"mytools"</span>, <span class="at">list =</span> <span class="st">"add_tax"</span>, <span class="at">path =</span> <span class="st">"~/Rpackages"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>R reports creating directories, a DESCRIPTION file, a Read-and-delete-me, saved functions and data, and help files. The key directories:</p>
+<p>R creates the folder <code>~/Rpackages/mytools</code> with:</p>
 <ul>
-<li><strong><code>man/</code></strong> — help files;</li>
-<li><strong><code>R/</code></strong> — R source files;</li>
-<li><strong><code>data/</code></strong> — data files, in any of three forms: R data files (<code>save()</code> output, suffix <code>.rda</code>/<code>.Rdata</code>), comma-separated <code>.csv</code> files, or R source <code>.R</code> files;</li>
-<li><strong><code>DESCRIPTION</code></strong> — the package’s metadata, at the root.</li>
+<li><strong><code>DESCRIPTION</code></strong>: the package’s name, version, author and license (next slide);</li>
+<li><strong><code>R/</code></strong>: the R code, here <code>add_tax.R</code>;</li>
+<li><strong><code>man/</code></strong>: help files (<code>.Rd</code>), one per object, to be filled in;</li>
+<li><strong><code>data/</code></strong>: data sets, if any were included (<code>.rda</code> files saved with <code>save()</code>, <code>.csv</code> files or <code>.R</code> scripts that create the data);</li>
+<li>a <code>Read-and-delete-me</code> file with instructions for the next steps.</li>
 </ul>
 </section>
 <section id="the-description-file" class="slide level2">
 <h2>The DESCRIPTION File</h2>
-<p>The generated template — every line meant to be edited:</p>
-<pre><code>Package: nutshell
+<p>The generated file contains placeholders that you must replace:</p>
+<pre><code>Package: mytools
 Type: Package
 Title: What the package does (short line)
 Version: 1.0
-Date: 2012-03-13
+Date: 2026-09-15
 Author: Who wrote it
-Maintainer: Whom to complain to &lt;yourfault@somewhere.net&gt;
+Maintainer: Who to complain to &lt;yourfault@somewhere.net&gt;
 Description: More about what it does (maybe more than one line)
 License: What license is it under?</code></pre>
-<p>Useful optional fields:</p>
+<p>Common additional fields:</p>
 <ul>
-<li><strong><code>LazyData</code></strong> — if <code>yes</code>, datasets load as lightweight <em>promises</em> rather than into memory (without it, call <code>data()</code> first); full access, (almost) no space.</li>
-<li><strong><code>LazyLoad</code></strong> — the historical analogue for R code; ignored since R 2.14 (code is always lazy-loaded now).</li>
-<li><strong><code>Depends</code></strong> — requirements on R or other packages, e.g.&nbsp;<code>Depends: R(&gt;= 2.8), nnet</code>.</li>
+<li><strong><code>Depends</code></strong> / <strong><code>Imports</code></strong>: the R version and packages yours needs, e.g.&nbsp;<code>Depends: R (&gt;= 4.1)</code> and <code>Imports: stats</code>. <code>Depends</code> also attaches those packages for the user, while <code>Imports</code> only makes them available to your code.</li>
+<li><strong><code>LazyData: true</code></strong>: data sets become available as soon as the package is attached, without calling <code>data()</code> first, and are read into memory only when used.</li>
 </ul>
 </section>
 <section id="documenting-the-package" class="slide level2">
 <h2>Documenting the Package</h2>
-<p>R automates much of the help-file boilerplate with the <code>prompt</code> family:</p>
+<p>Every exported object needs a help file in <code>man/</code>. The <code>prompt</code> family writes a template for you to complete:</p>
 <ul>
-<li><code>prompt</code> — generic documentation for an object;</li>
-<li><code>promptData</code> — for data files;</li>
-<li><code>promptMethods</code> — for methods of a generic function;</li>
-<li><code>promptClass</code> — for a class.</li>
+<li><code>prompt()</code> for a function or other object;</li>
+<li><code>promptData()</code> for a data set;</li>
+<li><code>promptClass()</code> and <code>promptMethods()</code> for S4 classes and methods (Chapter 10).</li>
 </ul>
-<p>Each writes a skeleton <code>.Rd</code> file into <code>man/</code> for you to complete. See their help pages for details. (Most modern developers generate <code>.Rd</code> files from inline comments with the <code>roxygen2</code> package instead.)</p>
+<p>Most developers today write the documentation as special comments directly above each function and let the <strong>roxygen2</strong> package generate the <code>.Rd</code> files. The <strong>usethis</strong> and <strong>devtools</strong> packages automate the remaining setup steps.</p>
 </section>
 <section id="building-and-checking" class="slide level2">
 <h2>Building and Checking</h2>
-<p>With all materials in place, finish from the system command line (not the R shell). First verify the package complies with the rules and builds correctly:</p>
+<p>Finish in a terminal window (a shell, not the R console). First <strong>build</strong> the package into a single file, then <strong>check</strong> that file:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href=""></a><span class="ex">$</span> R CMD check nutshell</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href=""></a><span class="ex">$</span> R CMD build mytools                 <span class="co"># creates mytools_1.0.tar.gz</span></span>
+<span id="cb17-2"><a href=""></a><span class="ex">$</span> R CMD check mytools_1.0.tar.gz      <span class="co"># runs the standard quality checks</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Then build it:</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href=""></a><span class="ex">$</span> R CMD build nutshell</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Both accept <code>--help</code> for options. The definitive reference for serious package authors is the CRAN manual <em>Writing R Extensions</em>: <a href="https://cran.r-project.org/doc/manuals/R-exts.pdf" class="uri">https://cran.r-project.org/doc/manuals/R-exts.pdf</a>.</p>
+<ul>
+<li><code>R CMD check</code> runs the examples, checks the documentation and reports problems as ERROR, WARNING or NOTE. CRAN accepts only packages that pass.</li>
+<li>Both commands list their options with <code>--help</code>. The official guide is the manual <em>Writing R Extensions</em>: <a href="https://cran.r-project.org/doc/manuals/r-release/R-exts.html" class="uri">https://cran.r-project.org/doc/manuals/r-release/R-exts.html</a>.</li>
+</ul>
 </section>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 4 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

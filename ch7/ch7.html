@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Yu-You Liou (NTU)">
-  <meta name="dcterms.date" content="2026-08-03">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>Programming for Applications</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@ Yu-You Liou (NTU)
     </div>
 </div>
 
-  <p class="date">2026-08-03</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="the-building-blocks" class="title-slide slide level1 center">
@@ -220,23 +220,23 @@ Yu-You Liou (NTU)
 </section>
 <section id="types-and-classes" class="slide level2">
 <h2>Types and Classes</h2>
-<p>All objects in R rest on a basic set of built-in objects:</p>
+<p>Every R object has a <strong>type</strong> and a <strong>class</strong>:</p>
 <ul>
-<li>an object’s <strong>type</strong> defines how it is <em>stored</em>;</li>
-<li>its <strong>class</strong> defines what information it <em>contains</em> and how it may be <em>used</em>.</li>
+<li>the <strong>type</strong> (<code>typeof()</code>) says how R stores the object in memory;</li>
+<li>the <strong>class</strong> (<code>class()</code>) says what kind of information the object holds and which functions know how to handle it.</li>
 </ul>
-<p>This chapter covers the built-in objects themselves — the object-oriented machinery (class definitions, inheritance, methods) waits until Chapter 10. Note that “object-oriented programming” means more than “programming with objects”!</p>
+<p>This chapter surveys the built-in kinds of objects. Defining your own classes, inheritance and methods (object-oriented programming) follows in Chapter 10.</p>
 </section>
 <section id="a-map-of-the-primitive-types" class="slide level2">
 <h2>A Map of the Primitive Types</h2>
-<p>The built-in object types sort into a few categories:</p>
+<p>R’s built-in types fall into a few groups:</p>
 <ul>
-<li><strong>Basic vectors</strong> — single-type collections: integers, doubles, complex, character, logical, raw.</li>
-<li><strong>Compound objects</strong> — containers of named objects: lists, pairlists, S4 objects, environments.</li>
-<li><strong>Special objects</strong> — <code>any</code>, <code>NULL</code>, <code>...</code>: each means something important in context, but you never create one yourself.</li>
-<li><strong>R language objects</strong> — objects representing R code, evaluable to other objects.</li>
-<li><strong>Functions</strong> — the workhorses: take arguments, return outputs, sometimes cause side effects (plots, files, network).</li>
-<li><strong>Internal / bytecode</strong> — types defined by R but normally invisible to user-level code.</li>
+<li><strong>Basic vectors</strong> hold values of a single type: integer, double, complex, character, logical or raw.</li>
+<li><strong>Compound objects</strong> hold other objects: lists, pairlists, S4 objects and environments.</li>
+<li><strong>Special objects</strong> (<code>NULL</code>, <code>...</code>, <code>ANY</code>) have a particular meaning in certain places. You rarely create them yourself.</li>
+<li><strong>Language objects</strong> represent R code that has not been run yet.</li>
+<li><strong>Functions</strong> take arguments and return a result. Some also have side effects, such as drawing a plot or writing a file.</li>
+<li><strong>Internal types</strong> exist inside R, but ordinary R code almost never sees them.</li>
 </ul>
 </section>
 <section id="primitive-types-1-basic-vectors" class="slide level2">
@@ -250,43 +250,58 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Type</th>
-<th>Description</th>
-<th>Example</th>
+<th>Holds</th>
+<th>Examples</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>integer</code></td>
-<td>Whole numbers; produced naturally by sequences</td>
-<td><code>5:5</code>, <code>integer(5)</code></td>
+<td>whole numbers</td>
+<td><code>10L</code>, <code>1:3</code></td>
 </tr>
 <tr class="even">
 <td><code>double</code></td>
-<td>Floating-point (8 bytes on modern platforms); the default for numeric values</td>
-<td><code>1</code>, <code>-1</code>, <code>2^50</code></td>
+<td>decimal numbers, stored as floating point. This is the default for numbers</td>
+<td><code>3.14</code>, <code>1e-3</code>, <code>42</code></td>
 </tr>
 <tr class="odd">
 <td><code>complex</code></td>
-<td>Complex numbers; the imaginary part carries an <code>i</code> suffix (a bare <code>3i</code> is valid)</td>
-<td><code>2+3i</code>, <code>exp(0+1i*pi)</code></td>
+<td>complex numbers</td>
+<td><code>1+2i</code></td>
 </tr>
 <tr class="even">
 <td><code>character</code></td>
-<td>Text strings (a “string” in other languages)</td>
-<td><code>"Hello world."</code></td>
+<td>text</td>
+<td><code>"Taipei"</code></td>
 </tr>
 <tr class="odd">
 <td><code>logical</code></td>
-<td>Boolean values</td>
-<td><code>TRUE</code>, <code>FALSE</code></td>
+<td>truth values</td>
+<td><code>TRUE</code>, <code>FALSE</code>, <code>NA</code></td>
 </tr>
 <tr class="even">
 <td><code>raw</code></td>
-<td>Raw bytes; for encoding objects from outside R</td>
-<td><code>raw(8)</code>, <code>charToRaw("Hello")</code></td>
+<td>single bytes, for binary data</td>
+<td><code>as.raw(255)</code>, <code>charToRaw("A")</code></td>
 </tr>
 </tbody>
 </table>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">typeof</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>); <span class="fu">typeof</span>(<span class="dv">42</span>); <span class="fu">typeof</span>(<span class="st">"Taipei"</span>); <span class="fu">typeof</span>(<span class="fu">charToRaw</span>(<span class="st">"A"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "integer"</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "double"</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "character"</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "raw"</code></pre>
+</div>
+</div>
 </section>
 <section id="primitive-types-2-compound-objects" class="slide level2">
 <h2>Primitive Types (2): Compound Objects</h2>
@@ -299,30 +314,30 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Type</th>
-<th>Description</th>
-<th>Example</th>
+<th>Holds</th>
+<th>Examples</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>list</code></td>
-<td>A possibly heterogeneous, optionally named collection; data frames are built on lists</td>
-<td><code>list(1, 2, "hat")</code></td>
+<td>any mix of objects, optionally named. Data frames are built on lists</td>
+<td><code>list(id = 7, tags = c("new", "sale"))</code></td>
 </tr>
 <tr class="even">
 <td><code>pairlist</code></td>
-<td>Name–value pairs, mainly internal; deprecated in user code (plain lists are as efficient and more flexible)</td>
-<td><code>.Options</code></td>
+<td>name–value pairs used inside R (for example, a function’s arguments). Use ordinary lists in your own code</td>
+<td><code>formals(round)</code></td>
 </tr>
 <tr class="odd">
 <td><code>S4</code></td>
-<td>Objects supporting modern OO: inheritance, methods (Chapter 10)</td>
-<td>—</td>
+<td>objects of formal classes with slots (Chapter 10)</td>
+<td>created by <code>new()</code></td>
 </tr>
 <tr class="even">
 <td><code>environment</code></td>
-<td>The set of symbol–value pairs in a context, plus a pointer to an enclosing environment</td>
-<td><code>.GlobalEnv</code>, <code>new.env()</code></td>
+<td>a table of names and the objects they point to, plus a link to a parent environment (Chapter 8)</td>
+<td><code>globalenv()</code>, <code>new.env()</code></td>
 </tr>
 </tbody>
 </table>
@@ -338,45 +353,45 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Type</th>
-<th>Description</th>
-<th>Example</th>
+<th>Meaning</th>
+<th>Examples</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>any</code></td>
-<td>“Any type is OK” — prevents coercion; used in S4 slots and generic signatures</td>
-<td><code>representation(data="ANY")</code></td>
+<td><code>ANY</code></td>
+<td>in S4 class definitions: “this slot may hold any type”</td>
+<td><code>representation(content = "ANY")</code></td>
 </tr>
 <tr class="even">
 <td><code>NULL</code></td>
-<td>“There is no object”; can have no attributes</td>
+<td>no object at all. <code>NULL</code> cannot carry attributes</td>
 <td><code>NULL</code></td>
 </tr>
 <tr class="odd">
 <td><code>...</code></td>
-<td>Variable-length argument lists, especially arguments passed through to other functions</td>
-<td>—</td>
+<td>“any further arguments”, often passed on to another function</td>
+<td><code>function(x, ...) mean(x, ...)</code></td>
 </tr>
 <tr class="even">
 <td><code>symbol</code></td>
-<td>A language object referring to another object</td>
-<td><code>as.name("x")</code>, <code>quote(x)</code></td>
+<td>a name that refers to an object</td>
+<td><code>quote(price)</code>, <code>as.name("price")</code></td>
 </tr>
 <tr class="odd">
 <td><code>promise</code></td>
-<td>Evaluated on <em>first use</em>, not creation; implements delayed loading in packages</td>
-<td><code>delayedAssign("v", c(x,y,z))</code></td>
+<td>a value that is computed only when first used. Function arguments work this way</td>
+<td><code>delayedAssign("v", 1 + 1)</code></td>
 </tr>
 <tr class="even">
 <td><code>language</code></td>
-<td>Objects representing R code itself</td>
-<td><code>quote(function(x) {x+1})</code></td>
+<td>a piece of R code, captured without running it</td>
+<td><code>quote(price * qty)</code></td>
 </tr>
 <tr class="odd">
 <td><code>expression</code></td>
-<td>An unevaluated expression; create with <code>expression()</code>, run with <code>eval()</code></td>
-<td><code>expression(1 + 2)</code></td>
+<td>one or more unevaluated expressions, run later with <code>eval()</code></td>
+<td><code>expression(price * qty)</code></td>
 </tr>
 </tbody>
 </table>
@@ -392,48 +407,45 @@ Yu-You Liou (NTU)
 <thead>
 <tr class="header">
 <th>Type</th>
-<th>Description</th>
-<th>Example</th>
+<th>Meaning</th>
+<th>Examples</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>closure</code></td>
-<td>Functions written in R: user-defined, most of base R, most packages</td>
-<td><code>function(x) {x+1}</code>, <code>print</code></td>
+<td>a function written in R. Your own functions and most package functions are closures</td>
+<td><code>function(n) n + 1</code>, <code>mean</code></td>
 </tr>
 <tr class="even">
 <td><code>special</code></td>
-<td>Internal functions whose arguments are <em>not necessarily evaluated</em></td>
+<td>a built-in function that does not necessarily evaluate its arguments</td>
 <td><code>if</code>, <code>[</code></td>
 </tr>
 <tr class="odd">
 <td><code>builtin</code></td>
-<td>Internal functions that evaluate their arguments</td>
-<td><code>+</code>, <code>^</code></td>
+<td>a built-in function that evaluates all its arguments first</td>
+<td><code>+</code>, <code>sum</code></td>
 </tr>
 <tr class="even">
-<td><code>bytecode</code></td>
-<td>Compiled R functions from the <code>compiler</code> package</td>
-<td><code>cmpfun(function(x) {x^2})</code></td>
-</tr>
-<tr class="odd">
-<td><code>char</code></td>
-<td>Scalar “string”; character vectors are made of these (users never touch them)</td>
-<td>—</td>
-</tr>
-<tr class="even">
-<td><code>externalptr</code></td>
-<td>External pointer, used in C code</td>
-<td>—</td>
-</tr>
-<tr class="odd">
-<td><code>weakref</code></td>
-<td>Weak reference (internal only)</td>
-<td>—</td>
+<td><code>char</code>, <code>externalptr</code>, <code>weakref</code>, <code>bytecode</code></td>
+<td>internal types: single strings inside character vectors, pointers into C code, weak references, compiled code</td>
+<td>(not used directly)</td>
 </tr>
 </tbody>
 </table>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href=""></a><span class="fu">typeof</span>(mean); <span class="fu">typeof</span>(<span class="st">`</span><span class="at">if</span><span class="st">`</span>); <span class="fu">typeof</span>(sum)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "closure"</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "special"</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "builtin"</code></pre>
+</div>
+</div>
 </section></section>
 <section>
 <section id="vectors" class="title-slide slide level1 center">
@@ -442,69 +454,73 @@ Yu-You Liou (NTU)
 </section>
 <section id="building-vectors-c-and-coercion" class="slide level2">
 <h2>Building Vectors: c and Coercion</h2>
-<p>The six basic vector types appear constantly. The simplest constructor is <code>c</code>, which <strong>combines</strong> its arguments — and coerces them all to a single type:</p>
+<p>The most common constructor is <code>c()</code>. It combines its arguments into one vector and converts them to a <strong>common type</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(.<span class="dv">295</span>, .<span class="dv">300</span>, .<span class="dv">250</span>, .<span class="dv">287</span>, .<span class="dv">215</span>)</span>
-<span id="cb1-2"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">78</span>, <span class="dv">85</span>, <span class="dv">91</span>, <span class="dv">66</span>)</span>
+<span id="cb10-2"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.295 0.300 0.250 0.287 0.215</code></pre>
+<pre><code>[1] 78 85 91 66</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(.<span class="dv">295</span>, .<span class="dv">300</span>, .<span class="dv">250</span>, .<span class="dv">287</span>, <span class="st">"zilch"</span>)   <span class="co"># one character value...</span></span>
-<span id="cb3-2"><a href=""></a>v                                          <span class="co"># ...and everything is character</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">78</span>, <span class="dv">85</span>, <span class="dv">91</span>, <span class="st">"absent"</span>)   <span class="co"># one text value...</span></span>
+<span id="cb12-2"><a href=""></a>v                              <span class="co"># ...turns every element into text</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "0.295" "0.3"   "0.25"  "0.287" "zilch"</code></pre>
+<pre><code>[1] "78"     "85"     "91"     "absent"</code></pre>
 </div>
 </div>
 </section>
 <section id="recursive-combination" class="slide level2">
 <h2>Recursive Combination</h2>
-<p><code>c</code> can assemble a vector from nested structures with <code>recursive=TRUE</code> — but beware: a <em>list</em> argument without it gives you back a list:</p>
+<p>Combining numbers with a <strong>list</strong> produces a list, not a vector. <code>recursive = TRUE</code> flattens everything into one vector. The function <code>unlist()</code> does the same and is used more often:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(.<span class="dv">295</span>, .<span class="dv">300</span>, .<span class="dv">250</span>, .<span class="dv">287</span>, <span class="fu">list</span>(.<span class="dv">102</span>, .<span class="dv">200</span>, .<span class="dv">303</span>), <span class="at">recursive=</span><span class="cn">TRUE</span>)</span>
-<span id="cb5-2"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="fu">list</span>(<span class="dv">3</span>, <span class="dv">4</span>))</span>
+<span id="cb14-2"><a href=""></a><span class="fu">typeof</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.295 0.300 0.250 0.287 0.102 0.200 0.303</code></pre>
+<pre><code>[1] "list"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">typeof</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="fu">list</span>(<span class="dv">3</span>, <span class="dv">4</span>), <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb16-2"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1 2 3 4</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href=""></a><span class="fu">typeof</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "double"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(.<span class="dv">295</span>, .<span class="dv">300</span>, .<span class="dv">250</span>, .<span class="dv">287</span>, <span class="fu">list</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
-<span id="cb9-2"><a href=""></a><span class="fu">typeof</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href=""></a><span class="fu">unlist</span>(<span class="fu">list</span>(<span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "list"</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">class</span>(v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "list"</code></pre>
+<pre><code>[1] 3 4</code></pre>
 </div>
 </div>
 </section>
 <section id="sequences-and-the-length-attribute" class="slide level2">
 <h2>Sequences and the length Attribute</h2>
-<p>Two more vector builders — the <code>:</code> operator and the more flexible <code>seq</code>:</p>
+<p><code>:</code> gives consecutive integers. <code>seq()</code> is more flexible, taking either a step size or the number of values wanted:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="dv">1</span><span class="sc">:</span><span class="dv">10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href=""></a><span class="dv">5</span><span class="sc">:</span><span class="dv">9</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code> [1]  1  2  3  4  5  6  7  8  9 10</code></pre>
+<pre><code>[1] 5 6 7 8 9</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">seq</span>(<span class="at">from=</span><span class="dv">5</span>, <span class="at">to=</span><span class="dv">25</span>, <span class="at">by=</span><span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href=""></a><span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="at">by =</span> <span class="fl">0.25</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1]  5 10 15 20 25</code></pre>
+<pre><code>[1] 0.00 0.25 0.50 0.75 1.00</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href=""></a><span class="fu">seq</span>(<span class="dv">10</span>, <span class="dv">50</span>, <span class="at">length.out =</span> <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 10 20 30 40 50</code></pre>
 </div>
 </div>
-<p>A vector’s length can be manipulated <em>directly</em> — shrinking discards, expanding fills with <code>NA</code>:</p>
+<p>The length of a vector can be set directly. Shortening drops elements, and lengthening adds <code>NA</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a>w <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">10</span></span>
-<span id="cb17-2"><a href=""></a><span class="fu">length</span>(w) <span class="ot">&lt;-</span> <span class="dv">5</span></span>
-<span id="cb17-3"><a href=""></a>w</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>w <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span></span>
+<span id="cb28-2"><a href=""></a><span class="fu">length</span>(w) <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb28-3"><a href=""></a>w</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1 2 3 4 5</code></pre>
+<pre><code>[1] 1 2 3</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">length</span>(w) <span class="ot">&lt;-</span> <span class="dv">10</span></span>
-<span id="cb19-2"><a href=""></a>w</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="fu">length</span>(w) <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb30-2"><a href=""></a>w</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code> [1]  1  2  3  4  5 NA NA NA NA NA</code></pre>
+<pre><code>[1]  1  2  3 NA NA</code></pre>
 </div>
 </div>
 </section></section>
@@ -515,28 +531,29 @@ Yu-You Liou (NTU)
 </section>
 <section id="ordered-optionally-named-heterogeneous" class="slide level2">
 <h2>Ordered, Optionally Named, Heterogeneous</h2>
-<p>A list is an ordered collection of objects, indexable by position — recall the <code>[</code> vs.&nbsp;<code>[[</code> distinction:</p>
+<p>A <strong>list</strong> holds any number of objects, of any types, in a fixed order. Remember the difference between <code>[</code> and <code>[[</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a>l <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>)</span>
-<span id="cb21-2"><a href=""></a>l[<span class="dv">1</span>]      <span class="co"># a sublist</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a>l <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="st">"a"</span>, <span class="dv">2</span>, <span class="cn">TRUE</span>)</span>
+<span id="cb32-2"><a href=""></a>l[<span class="dv">2</span>]      <span class="co"># a list with one element</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
-[1] 1</code></pre>
+[1] 2</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a>l[[<span class="dv">1</span>]]    <span class="co"># the element</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a>l[[<span class="dv">2</span>]]    <span class="co"># the element itself</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1</code></pre>
+<pre><code>[1] 2</code></pre>
 </div>
 </div>
-<p>Named elements model real things naturally. A physical parcel — destination New York, 2×6×9 inches, $12.95 postage — mixes three data types in one object:</p>
+<p>Named components make a list a natural record of one real-world thing. This hotel booking mixes text, numbers and a character vector:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>parcel <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">destination=</span><span class="st">"New York"</span>, <span class="at">dimensions=</span><span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">6</span>, <span class="dv">9</span>), <span class="at">price=</span><span class="fl">12.95</span>)</span>
-<span id="cb25-2"><a href=""></a>parcel<span class="sc">$</span>price</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a>booking <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">guest =</span> <span class="st">"Chen"</span>, <span class="at">nights =</span> <span class="dv">3</span>, <span class="at">rate =</span> <span class="dv">2800</span>,</span>
+<span id="cb36-2"><a href=""></a>                <span class="at">extras =</span> <span class="fu">c</span>(<span class="st">"breakfast"</span>, <span class="st">"parking"</span>))</span>
+<span id="cb36-3"><a href=""></a>booking<span class="sc">$</span>rate <span class="sc">*</span> booking<span class="sc">$</span>nights</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 12.95</code></pre>
+<pre><code>[1] 8400</code></pre>
 </div>
 </div>
-<p>Lists are <em>the</em> building block for heterogeneous structures — data frames are built on them.</p>
+<p>A data frame is itself a list of columns (see the data-frame slides).</p>
 </section></section>
 <section>
 <section id="other-objects" class="title-slide slide level1 center">
@@ -545,246 +562,252 @@ Yu-You Liou (NTU)
 </section>
 <section id="matrices" class="slide level2">
 <h2>Matrices</h2>
-<p>A <strong>matrix</strong> extends a vector to two dimensions, holding two-dimensional data of one type. The clean constructor is <code>matrix</code>, here with named rows and columns:</p>
+<p>A <strong>matrix</strong> stores values of one type in rows and columns. <code>matrix()</code> builds one, and <code>dimnames</code> names the rows and columns:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="at">data=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">nrow=</span><span class="dv">4</span>, <span class="at">ncol=</span><span class="dv">3</span>,</span>
-<span id="cb27-2"><a href=""></a>            <span class="at">dimnames=</span><span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"r1"</span>, <span class="st">"r2"</span>, <span class="st">"r3"</span>, <span class="st">"r4"</span>),</span>
-<span id="cb27-3"><a href=""></a>                          <span class="fu">c</span>(<span class="st">"c1"</span>, <span class="st">"c2"</span>, <span class="st">"c3"</span>)))</span>
-<span id="cb27-4"><a href=""></a>m</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">85</span>, <span class="dv">90</span>, <span class="dv">78</span>, <span class="dv">88</span>, <span class="dv">92</span>, <span class="dv">81</span>), <span class="at">nrow =</span> <span class="dv">3</span>,</span>
+<span id="cb38-2"><a href=""></a>            <span class="at">dimnames =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"Ann"</span>, <span class="st">"Ben"</span>, <span class="st">"Cai"</span>), <span class="fu">c</span>(<span class="st">"Math"</span>, <span class="st">"Stat"</span>)))</span>
+<span id="cb38-3"><a href=""></a>m</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>   c1 c2 c3
-r1  1  5  9
-r2  2  6 10
-r3  3  7 11
-r4  4  8 12</code></pre>
+<pre><code>    Math Stat
+Ann   85   88
+Ben   90   92
+Cai   78   81</code></pre>
 </div>
 </div>
 <ul>
-<li>Other structures convert via <code>as.matrix</code>.</li>
-<li><strong>Implementation note:</strong> a matrix is stored as a <em>vector</em>, not as a vector of vectors — subscripts are an access convention, not the storage layout. And unlike most classes, matrices carry no explicit <code>class</code> attribute (attributes: later this chapter).</li>
+<li><code>as.matrix()</code> converts other objects, such as a numeric data frame, to a matrix.</li>
+<li>Underneath, a matrix is a single vector plus a <code>dim</code> attribute giving the number of rows and columns. The row and column positions are only a way of addressing that vector.</li>
 </ul>
 </section>
 <section id="arrays" class="slide level2">
 <h2>Arrays</h2>
-<p>An <strong>array</strong> extends a vector to <em>any</em> number of dimensions:</p>
+<p>An <strong>array</strong> generalizes a matrix to any number of dimensions. This one has 2 rows, 3 columns and 2 layers:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="at">data=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">24</span>, <span class="at">dim=</span><span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">2</span>))</span>
-<span id="cb29-2"><a href=""></a>a</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">dim =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">2</span>))</span>
+<span id="cb40-2"><a href=""></a>a</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>, , 1
 
-     [,1] [,2] [,3] [,4]
-[1,]    1    4    7   10
-[2,]    2    5    8   11
-[3,]    3    6    9   12
+     [,1] [,2] [,3]
+[1,]    1    3    5
+[2,]    2    4    6
 
 , , 2
 
-     [,1] [,2] [,3] [,4]
-[1,]   13   16   19   22
-[2,]   14   17   20   23
-[3,]   15   18   21   24</code></pre>
+     [,1] [,2] [,3]
+[1,]    7    9   11
+[2,]    8   10   12</code></pre>
 </div>
 </div>
-<p>Like matrices, arrays are stored as plain vectors underneath, and have no explicit class attribute.</p>
+<p>Like a matrix, an array is a vector with a <code>dim</code> attribute.</p>
 </section>
 <section id="factors-categorical-values" class="slide level2">
 <h2>Factors: Categorical Values</h2>
-<p>Categorical data could live in a character vector — but repeating long strings is wasteful. A <strong>factor</strong> is an ordered collection of items whose possible values are called <strong>levels</strong>:</p>
+<p>A <strong>factor</strong> stores categorical data. The possible categories are its <strong>levels</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a>eye.colors <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"brown"</span>, <span class="st">"blue"</span>, <span class="st">"blue"</span>, <span class="st">"green"</span>,</span>
-<span id="cb31-2"><a href=""></a>                       <span class="st">"brown"</span>, <span class="st">"brown"</span>, <span class="st">"brown"</span>))</span>
-<span id="cb31-3"><a href=""></a><span class="fu">levels</span>(eye.colors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a>sizes <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"M"</span>, <span class="st">"L"</span>, <span class="st">"S"</span>, <span class="st">"M"</span>, <span class="st">"M"</span>, <span class="st">"XL"</span>, <span class="st">"L"</span>))</span>
+<span id="cb42-2"><a href=""></a><span class="fu">levels</span>(sizes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "blue"  "brown" "green"</code></pre>
+<pre><code>[1] "L"  "M"  "S"  "XL"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a>eye.colors</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a>sizes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] brown blue  blue  green brown brown brown
-Levels: blue brown green</code></pre>
+<pre><code>[1] M  L  S  M  M  XL L 
+Levels: L M S XL</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">table</span>(sizes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>sizes
+ L  M  S XL 
+ 2  3  1  1 </code></pre>
 </div>
 </div>
-<p>Note the print format: no quotes, and the levels listed explicitly — visibly <em>not</em> a character vector.</p>
+<ul>
+<li>A factor prints without quotes and lists its levels, which shows that it is not a character vector.</li>
+<li>By default the levels are sorted alphabetically: L, M, S, XL. For sizes that order makes no sense, which leads to the next slide.</li>
+</ul>
 </section>
 <section id="ordered-factors" class="slide level2">
 <h2>Ordered Factors</h2>
-<p>Sometimes level order matters. A survey asks for reactions to “melon is delicious with an omelet”: Strongly Disagree … Strongly Agree. Coding these 1–5 <em>implies</em> equal spacing and meaningful averages — is Disagree + Agree really = Neutral? An <strong>ordered factor</strong> captures the ranking without the arithmetic claims:</p>
+<p>Some categories have a natural order: clothing sizes, education levels, or survey answers from “very dissatisfied” to “very satisfied”. Coding such answers as 1 to 5 would suggest that the gaps between categories are equal and that averages are meaningful. An <strong>ordered factor</strong> records the ranking without that claim:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>survey.results <span class="ot">&lt;-</span> <span class="fu">factor</span>(</span>
-<span id="cb35-2"><a href=""></a>  <span class="fu">c</span>(<span class="st">"Disagree"</span>, <span class="st">"Neutral"</span>, <span class="st">"Strongly Disagree"</span>,</span>
-<span id="cb35-3"><a href=""></a>    <span class="st">"Neutral"</span>, <span class="st">"Agree"</span>, <span class="st">"Strongly Agree"</span>,</span>
-<span id="cb35-4"><a href=""></a>    <span class="st">"Disagree"</span>, <span class="st">"Strongly Agree"</span>, <span class="st">"Neutral"</span>,</span>
-<span id="cb35-5"><a href=""></a>    <span class="st">"Strongly Disagree"</span>, <span class="st">"Neutral"</span>, <span class="st">"Agree"</span>),</span>
-<span id="cb35-6"><a href=""></a>  <span class="at">levels=</span><span class="fu">c</span>(<span class="st">"Strongly Disagree"</span>, <span class="st">"Disagree"</span>, <span class="st">"Neutral"</span>,</span>
-<span id="cb35-7"><a href=""></a>           <span class="st">"Agree"</span>, <span class="st">"Strongly Agree"</span>),</span>
-<span id="cb35-8"><a href=""></a>  <span class="at">ordered=</span><span class="cn">TRUE</span>)</span>
-<span id="cb35-9"><a href=""></a>survey.results</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href=""></a>sizes_ord <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"M"</span>, <span class="st">"L"</span>, <span class="st">"S"</span>, <span class="st">"M"</span>, <span class="st">"M"</span>, <span class="st">"XL"</span>, <span class="st">"L"</span>),</span>
+<span id="cb48-2"><a href=""></a>                    <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"S"</span>, <span class="st">"M"</span>, <span class="st">"L"</span>, <span class="st">"XL"</span>), <span class="at">ordered =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb48-3"><a href=""></a>sizes_ord</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code> [1] Disagree          Neutral           Strongly Disagree Neutral          
- [5] Agree             Strongly Agree    Disagree          Strongly Agree   
- [9] Neutral           Strongly Disagree Neutral           Agree            
-5 Levels: Strongly Disagree &lt; Disagree &lt; Neutral &lt; ... &lt; Strongly Agree</code></pre>
+<pre><code>[1] M  L  S  M  M  XL L 
+Levels: S &lt; M &lt; L &lt; XL</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href=""></a>sizes_ord <span class="sc">&gt;</span> <span class="st">"M"</span>      <span class="co"># comparisons now make sense</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE  TRUE FALSE FALSE FALSE  TRUE  TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href=""></a><span class="fu">max</span>(sizes_ord)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] XL
+Levels: S &lt; M &lt; L &lt; XL</code></pre>
 </div>
 </div>
 </section>
 <section id="factors-under-the-hood" class="slide level2">
 <h2>Factors Under the Hood</h2>
-<p>Internally a factor is an <strong>integer vector</strong> plus a <code>levels</code> attribute mapping integers to labels (integers are small and fixed-size — efficient). Strip the class and the implementation shows:</p>
+<p>Inside, a factor is an <strong>integer vector</strong> plus a <code>levels</code> attribute that maps each integer to a label. Removing the class shows the codes:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a>eye.colors</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href=""></a>codes <span class="ot">&lt;-</span> <span class="fu">unclass</span>(sizes)</span>
+<span id="cb54-2"><a href=""></a>codes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] brown blue  blue  green brown brown brown
-Levels: blue brown green</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href=""></a><span class="fu">class</span>(eye.colors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] "factor"</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href=""></a>eye.colors.integer.vector <span class="ot">&lt;-</span> <span class="fu">unclass</span>(eye.colors)</span>
-<span id="cb41-2"><a href=""></a>eye.colors.integer.vector</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 2 1 1 3 2 2 2
+<pre><code>[1] 2 1 3 2 2 4 1
 attr(,"levels")
-[1] "blue"  "brown" "green"</code></pre>
+[1] "L"  "M"  "S"  "XL"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href=""></a><span class="fu">class</span>(eye.colors.integer.vector)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href=""></a><span class="fu">class</span>(codes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "integer"</code></pre>
 </div>
 </div>
-<p>Restore the class attribute, and it’s a factor again:</p>
+<p>Putting the class back turns the codes into a factor again:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href=""></a><span class="fu">class</span>(eye.colors.integer.vector) <span class="ot">&lt;-</span> <span class="st">"factor"</span></span>
-<span id="cb45-2"><a href=""></a>eye.colors.integer.vector</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href=""></a><span class="fu">class</span>(codes) <span class="ot">&lt;-</span> <span class="st">"factor"</span></span>
+<span id="cb58-2"><a href=""></a>codes</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] brown blue  blue  green brown brown brown
-Levels: blue brown green</code></pre>
+<pre><code>[1] M  L  S  M  M  XL L 
+Levels: L M S XL</code></pre>
 </div>
 </div>
+<p>Storing small integers instead of repeated text saves memory, which mattered more in the past. Today the main benefit is that the set of allowed categories is explicit.</p>
 </section>
 <section id="data-frames" class="slide level2 tight">
 <h2>Data Frames</h2>
-<p>A <strong>data frame</strong> represents a table: scientific observations with several measurements each, or a database table of rows and typed columns. Each column (“variable”) may have a different type, but all must have the same length:</p>
+<p>A <strong>data frame</strong> is a table. Each column is a variable and may have its own type, and all columns must have the <strong>same length</strong>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href=""></a><span class="fu">data.frame</span>(<span class="at">a=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>), <span class="at">b=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">data.frame</span>(<span class="at">a =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">b =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `data.frame()`:
-! 引數值意味着不同的列數: 5, 4</code></pre>
+<pre><code>Error in data.frame(a = 1:3, b = 1:2): arguments imply differing number of rows: 3, 2</code></pre>
 </div>
 </div>
-<p>The book’s example — where users search most for the word “bacon” (Google Insights, 2004–2009):</p>
+<p>A small example with made-up numbers, the monthly sales of five bookshops:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href=""></a>top.bacon.searching.cities <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb49-2"><a href=""></a>  <span class="at">city =</span> <span class="fu">c</span>(<span class="st">"Seattle"</span>, <span class="st">"Washington"</span>, <span class="st">"Chicago"</span>, <span class="st">"New York"</span>, <span class="st">"Portland"</span>,</span>
-<span id="cb49-3"><a href=""></a>           <span class="st">"St Louis"</span>, <span class="st">"Denver"</span>, <span class="st">"Boston"</span>, <span class="st">"Minneapolis"</span>, <span class="st">"Austin"</span>,</span>
-<span id="cb49-4"><a href=""></a>           <span class="st">"Philadelphia"</span>, <span class="st">"San Francisco"</span>, <span class="st">"Atlanta"</span>, <span class="st">"Los Angeles"</span>,</span>
-<span id="cb49-5"><a href=""></a>           <span class="st">"Richardson"</span>),</span>
-<span id="cb49-6"><a href=""></a>  <span class="at">rank =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">96</span>, <span class="dv">94</span>, <span class="dv">93</span>, <span class="dv">93</span>, <span class="dv">92</span>, <span class="dv">90</span>, <span class="dv">90</span>, <span class="dv">89</span>, <span class="dv">87</span>, <span class="dv">85</span>, <span class="dv">84</span>, <span class="dv">82</span>, <span class="dv">80</span>, <span class="dv">80</span>)</span>
-<span id="cb49-7"><a href=""></a>)</span>
-<span id="cb49-8"><a href=""></a><span class="fu">head</span>(top.bacon.searching.cities, <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a>stores <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb62-2"><a href=""></a>  <span class="at">store =</span> <span class="fu">c</span>(<span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"C"</span>, <span class="st">"D"</span>, <span class="st">"E"</span>),</span>
+<span id="cb62-3"><a href=""></a>  <span class="at">city  =</span> <span class="fu">c</span>(<span class="st">"Taipei"</span>, <span class="st">"Taipei"</span>, <span class="st">"Taichung"</span>, <span class="st">"Tainan"</span>, <span class="st">"Kaohsiung"</span>),</span>
+<span id="cb62-4"><a href=""></a>  <span class="at">sales =</span> <span class="fu">c</span>(<span class="dv">410</span>, <span class="dv">385</span>, <span class="dv">290</span>, <span class="dv">240</span>, <span class="dv">315</span>)    <span class="co"># thousand NTD</span></span>
+<span id="cb62-5"><a href=""></a>)</span>
+<span id="cb62-6"><a href=""></a>stores</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>        city rank
-1    Seattle  100
-2 Washington   96
-3    Chicago   94
-4   New York   93
-5   Portland   93
-6   St Louis   92
-7     Denver   90
-8     Boston   90</code></pre>
+<pre><code>  store      city sales
+1     A    Taipei   410
+2     B    Taipei   385
+3     C  Taichung   290
+4     D    Tainan   240
+5     E Kaohsiung   315</code></pre>
 </div>
 </div>
 </section>
 <section id="data-frames-are-lists" class="slide level2">
 <h2>Data Frames Are Lists</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href=""></a><span class="fu">typeof</span>(top.bacon.searching.cities)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href=""></a><span class="fu">typeof</span>(stores)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "list"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href=""></a><span class="fu">class</span>(top.bacon.searching.cities)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href=""></a><span class="fu">class</span>(stores)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "data.frame"</code></pre>
 </div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href=""></a><span class="fu">length</span>(stores)     <span class="co"># number of columns</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 3</code></pre>
 </div>
-<p>A data frame is implemented as a <strong>list with class <code>data.frame</code></strong> — so list methods work unchanged: <code>top.bacon.searching.cities$rank</code> extracts the rank column.</p>
+</div>
+<p>A data frame is stored as a <strong>list of columns</strong> with the class <code>data.frame</code>. That is why list tools work on it: <code>stores$sales</code> extracts a column, and <code>length()</code> counts the columns.</p>
 </section>
 <section id="formulas" class="slide level2">
 <h2>Formulas</h2>
-<p>To express a relationship between variables — for a plot or a model — R provides the <strong>formula</strong> class:</p>
+<p>A <strong>formula</strong> describes a relationship between variables, for a model or a chart:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href=""></a>sample.formula <span class="ot">&lt;-</span> <span class="fu">as.formula</span>(y <span class="sc">~</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> x3)</span>
-<span id="cb55-2"><a href=""></a><span class="fu">class</span>(sample.formula)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href=""></a>f <span class="ot">&lt;-</span> y <span class="sc">~</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> x3</span>
+<span id="cb70-2"><a href=""></a><span class="fu">class</span>(f)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "formula"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href=""></a><span class="fu">typeof</span>(sample.formula)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href=""></a><span class="fu">typeof</span>(f)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "language"</code></pre>
 </div>
 </div>
-<p>This reads “y is a function of x1, x2, and x3.” Chapter 3’s lattice example, <code>Amount ~ Year | Food</code>, reads “Amount as a function of Year, conditioned on Food.”</p>
+<p>Read it as “y is modeled by x1, x2 and x3”. The lattice formula from Chapter 3, <code>mpg ~ wt | cyl_f</code>, reads “mpg against wt, conditioned on cyl_f”.</p>
 </section>
 <section id="formula-vocabulary" class="slide level2">
 <h2>Formula Vocabulary</h2>
 <table class="caption-top">
 <colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
 </colgroup>
 <thead>
 <tr class="header">
-<th>Item</th>
+<th>Symbol</th>
 <th>Meaning</th>
+<th>Example</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>variable names</td>
-<td>the variables themselves</td>
-</tr>
-<tr class="even">
 <td><code>~</code></td>
-<td>separates response (left) from stimulus variables (right)</td>
+<td>separates the response (left) from the predictors (right)</td>
+<td><code>sales ~ price</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>+</code></td>
-<td>a linear relationship between variables</td>
-</tr>
-<tr class="even">
-<td><code>0</code></td>
-<td>added to a formula: omit the intercept, e.g.&nbsp;<code>y~u+w+v+0</code></td>
+<td>add a predictor</td>
+<td><code>sales ~ price + ads</code></td>
 </tr>
 <tr class="odd">
-<td><code>|</code></td>
-<td>conditioning variables (lattice formulas, Chapter 14)</td>
+<td><code>+ 0</code> or <code>- 1</code></td>
+<td>leave out the intercept</td>
+<td><code>sales ~ price + 0</code></td>
 </tr>
 <tr class="even">
-<td><code>I()</code></td>
-<td>interpret the enclosed expression <em>arithmetically</em>: <code>a+b</code> means both variables; <code>I(a+b)</code> means their sum</td>
+<td><code>:</code></td>
+<td>interaction only</td>
+<td><code>sales ~ price:region</code></td>
 </tr>
 <tr class="odd">
 <td><code>*</code></td>
-<td>interactions: <code>y~(u+v)*w</code> ≡ <code>y~u+v+w+u:w+v:w</code></td>
+<td>main effects plus interaction</td>
+<td><code>price * region</code> means <code>price + region + price:region</code></td>
 </tr>
 <tr class="even">
 <td><code>^</code></td>
-<td>crossing to a degree: <code>y~(u+w)^2</code> ≡ <code>y~(u+w)*(u+w)</code></td>
+<td>all interactions up to a given order</td>
+<td><code>(a + b + c)^2</code> adds every pair <code>a:b</code>, <code>a:c</code>, <code>b:c</code></td>
 </tr>
 <tr class="odd">
+<td><code>I()</code></td>
+<td>use arithmetic literally</td>
+<td><code>I(price^2)</code> is price squared</td>
+</tr>
+<tr class="even">
 <td><code>f(x)</code></td>
-<td>a function of variables as a term, e.g.&nbsp;<code>y~log(u)+sin(v)+w</code></td>
+<td>a transformed variable</td>
+<td><code>log(sales) ~ log(price)</code></td>
+</tr>
+<tr class="odd">
+<td><code>|</code></td>
+<td>conditioning (lattice charts, Chapter 14)</td>
+<td><code>y ~ x | group</code></td>
 </tr>
 </tbody>
 </table>
-<p>Some functions add their own vocabulary (e.g., <code>s()</code> for smoothing splines in <code>gam</code>). Formulas return in Chapters 14 and 20.</p>
+<p>Inside a formula, <code>+</code>, <code>*</code> and <code>^</code> describe model terms rather than arithmetic. Wrap arithmetic in <code>I()</code>. Formulas return in Chapters 14 and 20.</p>
 </section>
 <section id="time-series" class="slide level2 tight">
 <h2>Time Series</h2>
-<p>Many problems track a variable <strong>over time</strong>; class <code>ts</code> represents this, feeding regression functions (<code>ar</code>, <code>arima</code>) and specialized plot methods.</p>
+<p>Data recorded at regular times (monthly sales, quarterly GDP) are stored in the class <code>ts</code>. Time-series models (<code>ar()</code>, <code>arima()</code>) and plotting functions understand it.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href=""></a><span class="fu">ts</span>(<span class="at">data =</span> <span class="cn">NA</span>, <span class="at">start =</span> <span class="dv">1</span>, <span class="at">end =</span> <span class="fu">numeric</span>(<span class="dv">0</span>), <span class="at">frequency =</span> <span class="dv">1</span>,</span>
-<span id="cb59-2"><a href=""></a>   <span class="at">deltat =</span> <span class="dv">1</span>, <span class="at">ts.eps =</span> <span class="fu">getOption</span>(<span class="st">"ts.eps"</span>), <span class="at">class =</span> , <span class="at">names =</span> )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href=""></a><span class="fu">ts</span>(<span class="at">data =</span> <span class="cn">NA</span>, <span class="at">start =</span> <span class="dv">1</span>, <span class="at">end =</span> <span class="fu">numeric</span>(), <span class="at">frequency =</span> <span class="dv">1</span>,</span>
+<span id="cb74-2"><a href=""></a>   <span class="at">deltat =</span> <span class="dv">1</span>, <span class="at">ts.eps =</span> <span class="fu">getOption</span>(<span class="st">"ts.eps"</span>), <span class="at">class =</span> , <span class="at">names =</span> )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
 <colgroup>
@@ -794,87 +817,76 @@ Levels: blue brown green</code></pre>
 <thead>
 <tr class="header">
 <th>Argument</th>
-<th>Description</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>data</code></td>
-<td>the observations (vector or matrix)</td>
+<td>the values (a vector, or a matrix for several series)</td>
 </tr>
 <tr class="even">
-<td><code>start</code> / <code>end</code></td>
-<td>time of first/last observation: one number, or (unit, offset)</td>
+<td><code>start</code>, <code>end</code></td>
+<td>time of the first and last value, as one number or as <code>c(year, period)</code></td>
 </tr>
 <tr class="odd">
 <td><code>frequency</code></td>
-<td>observations per unit of time</td>
+<td>number of values per time unit: 12 for monthly, 4 for quarterly data</td>
 </tr>
 <tr class="even">
 <td><code>deltat</code></td>
-<td>sampling fraction between observations (<code>frequency = 1/deltat</code>)</td>
+<td>time between values, the same as <code>1/frequency</code></td>
 </tr>
 <tr class="odd">
 <td><code>ts.eps</code></td>
-<td>comparison tolerance for frequencies</td>
+<td>tolerance used when comparing frequencies</td>
 </tr>
 <tr class="even">
-<td><code>class</code></td>
-<td><code>"ts"</code> for one series; <code>c("mts","ts")</code> for several</td>
-</tr>
-<tr class="odd">
-<td><code>names</code></td>
-<td>names of each series in a multiseries object</td>
+<td><code>class</code>, <code>names</code></td>
+<td>class of the result, and names of the series in a multi-series object</td>
 </tr>
 </tbody>
 </table>
-<p>Eight quarters starting Q2 2008 — the print method knows about quarters and months:</p>
+<p>Quarterly values starting in the third quarter of 2024. The print method labels the quarters:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href=""></a><span class="fu">ts</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">8</span>, <span class="at">start=</span><span class="fu">c</span>(<span class="dv">2008</span>, <span class="dv">2</span>), <span class="at">frequency=</span><span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a href=""></a><span class="fu">ts</span>(<span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">15</span>, <span class="dv">14</span>, <span class="dv">18</span>, <span class="dv">21</span>, <span class="dv">19</span>, <span class="dv">17</span>, <span class="dv">23</span>), <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">2024</span>, <span class="dv">3</span>), <span class="at">frequency =</span> <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     Qtr1 Qtr2 Qtr3 Qtr4
-2008         1    2    3
-2009    4    5    6    7
-2010    8               </code></pre>
+2024             12   15
+2025   14   18   21   19
+2026   17   23          </code></pre>
 </div>
 </div>
 </section>
-<section id="a-real-time-series-turkey-prices" class="slide level2 tight">
-<h2>A Real Time Series: Turkey Prices</h2>
-<p>The USDA tracks retail meat prices (supermarkets covering ~20% of the US market, averaged by month). The book packages monthly turkey prices as <code>turkey.price.ts</code>:</p>
+<section id="a-real-time-series-air-passengers" class="slide level2 tight">
+<h2>A Real Time Series: Air Passengers</h2>
+<p>R includes <code>AirPassengers</code>, the monthly number of international airline passengers (in thousands) from 1949 to 1960:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb62-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/turkey.price.ts.rda"</span>,</span>
-<span id="cb62-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb62-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb62-5"><a href=""></a>turkey.price.ts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a href=""></a><span class="fu">class</span>(AirPassengers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>      Jan  Feb  Mar  Apr  May  Jun  Jul  Aug  Sep  Oct  Nov  Dec
-2001 1.58 1.75 1.63 1.45 1.56 2.07 1.81 1.74 1.54 1.45 0.57 1.15
-2002 1.50 1.66 1.34 1.67 1.81 1.60 1.70 1.87 1.47 1.59 0.74 0.82
-2003 1.43 1.77 1.47 1.38 1.66 1.66 1.61 1.74 1.62 1.39 0.70 1.07
-2004 1.48 1.48 1.50 1.27 1.56 1.61 1.55 1.69 1.49 1.32 0.53 1.03
-2005 1.62 1.63 1.40 1.73 1.73 1.80 1.92 1.77 1.71 1.53 0.67 1.09
-2006 1.71 1.90 1.68 1.46 1.86 1.85 1.88 1.86 1.62 1.45 0.67 1.18
-2007 1.68 1.74 1.70 1.49 1.81 1.96 1.97 1.91 1.89 1.65 0.70 1.17
-2008 1.76 1.78 1.53 1.90                                        </code></pre>
+<pre><code>[1] "ts"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href=""></a><span class="fu">window</span>(AirPassengers, <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1960</span>, <span class="dv">1</span>))   <span class="co"># the last year only</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec
+1960 417 391 419 461 472 535 622 606 508 461 390 432</code></pre>
 </div>
 </div>
-<p>Utility functions read off the structure:</p>
+<p>Helper functions describe the time structure:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href=""></a><span class="fu">start</span>(turkey.price.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb81"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a href=""></a><span class="fu">start</span>(AirPassengers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 2001    1</code></pre>
+<pre><code>[1] 1949    1</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href=""></a><span class="fu">end</span>(turkey.price.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href=""></a><span class="fu">end</span>(AirPassengers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 2008    4</code></pre>
+<pre><code>[1] 1960   12</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href=""></a><span class="fu">frequency</span>(turkey.price.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb85"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a href=""></a><span class="fu">frequency</span>(AirPassengers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 12</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href=""></a><span class="fu">deltat</span>(turkey.price.ts)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb87"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb87-1"><a href=""></a><span class="fu">deltat</span>(AirPassengers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.08333333</code></pre>
 </div>
@@ -882,40 +894,58 @@ Levels: blue brown green</code></pre>
 </section>
 <section id="shingles" class="slide level2">
 <h2>Shingles</h2>
-<p>A <strong>shingle</strong> generalizes a factor to a <em>continuous</em> variable: a numeric vector plus a set of intervals which — like roof shingles — may <strong>overlap</strong>. They let a continuous variable serve as a conditioning or grouping variable, and are used extensively in the <code>lattice</code> package (Chapter 14).</p>
+<p>A <strong>shingle</strong> turns a numeric variable into a set of intervals, much as a factor defines categories. Unlike factor levels, the intervals may <strong>overlap</strong>, like roof shingles. The <strong>lattice</strong> package (Chapter 14) uses shingles to condition a chart on a continuous variable:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb89"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb89-1"><a href=""></a><span class="fu">library</span>(lattice)</span>
+<span id="cb89-2"><a href=""></a>wt_groups <span class="ot">&lt;-</span> <span class="fu">equal.count</span>(mtcars<span class="sc">$</span>wt, <span class="at">number =</span> <span class="dv">3</span>, <span class="at">overlap =</span> <span class="fl">0.1</span>)</span>
+<span id="cb89-3"><a href=""></a><span class="fu">levels</span>(wt_groups)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       [,1]   [,2]
+[1,] 1.5105 2.7825
+[2,] 2.7775 3.5225
+[3,] 3.5175 5.4265</code></pre>
+</div>
+</div>
+<p><code>equal.count()</code> chooses three intervals with about the same number of cars in each, overlapping slightly.</p>
 </section>
 <section id="dates-and-times" class="slide level2">
 <h2>Dates and Times</h2>
-<p>Three classes represent moments in time:</p>
+<p>Three classes represent points in time:</p>
 <ul>
-<li><strong><code>Date</code></strong> — dates without times;</li>
-<li><strong><code>POSIXct</code></strong> — date-times as seconds since 1970-01-01 00:00;</li>
-<li><strong><code>POSIXlt</code></strong> — date-times as separate vectors: <code>sec</code> (0–61, allowing leap seconds!), <code>min</code>, <code>hour</code>, <code>mday</code>, <code>mon</code> (0–11), <code>year</code> (since 1900), <code>wday</code>, <code>yday</code>, <code>isdst</code>.</li>
+<li><strong><code>Date</code></strong>: a calendar date without a time of day;</li>
+<li><strong><code>POSIXct</code></strong>: a date and time, stored as seconds since 1970-01-01 00:00 UTC;</li>
+<li><strong><code>POSIXlt</code></strong>: a date and time stored as separate parts: <code>sec</code>, <code>min</code>, <code>hour</code>, <code>mday</code> (day of month), <code>mon</code> (0–11), <code>year</code> (years since 1900), <code>wday</code>, <code>yday</code> and <code>isdst</code>.</li>
 </ul>
-<p>Store dates as date objects, not strings or numbers — the classes support arithmetic, and many plot functions require them:</p>
+<p>Store dates as date objects, not as text or plain numbers. Date objects support arithmetic, and charting functions place them correctly on an axis:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href=""></a>date.I.started.writing <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="st">"2/13/2009"</span>, <span class="st">"%m/%d/%Y"</span>)</span>
-<span id="cb72-2"><a href=""></a>date.I.started.writing</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb91"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb91-1"><a href=""></a>start_date <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="st">"09/15/2026"</span>, <span class="at">format =</span> <span class="st">"%m/%d/%Y"</span>)</span>
+<span id="cb91-2"><a href=""></a>start_date</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "2009-02-13"</code></pre>
+<pre><code>[1] "2026-09-15"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href=""></a>today <span class="ot">&lt;-</span> <span class="fu">Sys.Date</span>()</span>
-<span id="cb74-2"><a href=""></a>today <span class="sc">-</span> date.I.started.writing</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb93"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb93-1"><a href=""></a><span class="fu">as.Date</span>(<span class="st">"2027-01-12"</span>) <span class="sc">-</span> start_date      <span class="co"># length of the semester</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Time difference of 6380 days</code></pre>
+<pre><code>Time difference of 119 days</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb95"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb95-1"><a href=""></a><span class="fu">format</span>(start_date, <span class="st">"%A"</span>)                <span class="co"># day of the week</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Tuesday"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb97"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a href=""></a><span class="fu">seq</span>(start_date, <span class="at">by =</span> <span class="st">"week"</span>, <span class="at">length.out =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "2026-09-15" "2026-09-22" "2026-09-29"</code></pre>
 </div>
 </div>
 </section>
 <section id="connections" class="slide level2">
 <h2>Connections</h2>
-<p><strong>Connections</strong> move data between R and the outside world — like file pointers in C or filehandles in Perl. Targets include files, URLs, zip/gzip/bzip-compressed files, pipes, network sockets, FIFOs, even the system clipboard.</p>
-<p>The lifecycle: create → open → use → close. Loading a saved (gzip-compressed) data file explicitly:</p>
+<p>A <strong>connection</strong> is R’s channel to something outside R: a file, a web address (URL), a compressed file, a pipe to another program or a network socket. A connection is created, opened, used and finally closed. Here R reads the first lines of a compressed text file:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href=""></a>consumption.connection <span class="ot">&lt;-</span> <span class="fu">gzfile</span>(<span class="at">description=</span><span class="st">"consumption.RData"</span>, <span class="at">open=</span><span class="st">"r"</span>)</span>
-<span id="cb76-2"><a href=""></a><span class="fu">load</span>(consumption.connection)</span>
-<span id="cb76-3"><a href=""></a><span class="fu">close</span>(consumption.connection)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb99"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a href=""></a>con <span class="ot">&lt;-</span> <span class="fu">gzfile</span>(<span class="st">"sales.csv.gz"</span>, <span class="at">open =</span> <span class="st">"r"</span>)</span>
+<span id="cb99-2"><a href=""></a>first_lines <span class="ot">&lt;-</span> <span class="fu">readLines</span>(con, <span class="at">n =</span> <span class="dv">3</span>)</span>
+<span id="cb99-3"><a href=""></a><span class="fu">close</span>(con)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Usually you skip all this: <code>save</code>, <code>load</code>, <code>read.table</code> open connections <strong>implicitly</strong> when handed a filename or URL. Explicit connections earn their keep with nonstandard sources. See <code>?connection</code>.</p>
+<p>Usually you never see connections. Functions such as <code>read.csv()</code>, <code>load()</code> and <code>save()</code> open and close them for you when you give a file name or URL. Explicit connections help with unusual sources or very large files read piece by piece. See <code>?connections</code>.</p>
 </section></section>
 <section>
 <section id="attributes" class="title-slide slide level1 center">
@@ -924,12 +954,12 @@ Levels: blue brown green</code></pre>
 </section>
 <section id="properties-attached-to-objects" class="slide level2">
 <h2>Properties Attached to Objects</h2>
-<p>Objects carry named properties — <strong>attributes</strong> — explaining what the object represents and how to interpret it. Often, two similar objects differ <em>only</em> in their attributes. (Why attributes rather than lists or S4? History: attributes predate R’s modern object systems.)</p>
+<p>An <strong>attribute</strong> is a named piece of extra information stored with an object. It tells R (and you) how to interpret the object. Two objects with the same values can behave quite differently because of their attributes. Common ones:</p>
 <table class="caption-top">
 <thead>
 <tr class="header">
 <th>Attribute</th>
-<th>Description</th>
+<th>Stores</th>
 </tr>
 </thead>
 <tbody>
@@ -938,121 +968,117 @@ Levels: blue brown green</code></pre>
 <td>the class of the object</td>
 </tr>
 <tr class="even">
-<td><code>comment</code></td>
-<td>a comment, often a description</td>
+<td><code>names</code></td>
+<td>names of the elements (for a data frame: the column names)</td>
 </tr>
 <tr class="odd">
 <td><code>dim</code></td>
-<td>dimensions</td>
+<td>the dimensions of a matrix or array</td>
 </tr>
 <tr class="even">
 <td><code>dimnames</code></td>
-<td>names along each dimension</td>
+<td>row and column names (names along each dimension)</td>
 </tr>
 <tr class="odd">
-<td><code>names</code></td>
-<td>names of elements (columns of a data frame, etc.)</td>
-</tr>
-<tr class="even">
 <td><code>row.names</code></td>
-<td>names of rows (related to <code>dimnames</code>)</td>
-</tr>
-<tr class="odd">
-<td><code>tsp</code></td>
-<td>start time (time series)</td>
+<td>row names of a data frame</td>
 </tr>
 <tr class="even">
 <td><code>levels</code></td>
-<td>levels of a factor</td>
+<td>the categories of a factor</td>
+</tr>
+<tr class="odd">
+<td><code>tsp</code></td>
+<td>start, end and frequency of a time series</td>
+</tr>
+<tr class="even">
+<td><code>comment</code></td>
+<td>a free-text note</td>
 </tr>
 </tbody>
 </table>
-<p>For attribute <code>a</code> of object <code>x</code>: query with <code>a(x)</code>, set with <code>a(x) &lt;- value</code>. (Changes affect the current environment only.)</p>
+<p>Most attributes have an accessor function of the same name: <code>dim(x)</code> reads the attribute, and <code>dim(x) &lt;- value</code> sets it.</p>
 </section>
 <section id="inspecting-attributes" class="slide level2">
 <h2>Inspecting Attributes</h2>
-<p>All attributes at once via <code>attributes</code>; individually via accessor functions:</p>
+<p><code>attributes()</code> lists all attributes at once. Accessor functions show one at a time. Using the score matrix <code>m</code> from earlier:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a href=""></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="at">data=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">nrow=</span><span class="dv">4</span>, <span class="at">ncol=</span><span class="dv">3</span>,</span>
-<span id="cb77-2"><a href=""></a>            <span class="at">dimnames=</span><span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"r1"</span>, <span class="st">"r2"</span>, <span class="st">"r3"</span>, <span class="st">"r4"</span>),</span>
-<span id="cb77-3"><a href=""></a>                          <span class="fu">c</span>(<span class="st">"c1"</span>, <span class="st">"c2"</span>, <span class="st">"c3"</span>)))</span>
-<span id="cb77-4"><a href=""></a><span class="fu">attributes</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb100"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb100-1"><a href=""></a><span class="fu">attributes</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>$dim
-[1] 4 3
+[1] 3 2
 
 $dimnames
 $dimnames[[1]]
-[1] "r1" "r2" "r3" "r4"
+[1] "Ann" "Ben" "Cai"
 
 $dimnames[[2]]
-[1] "c1" "c2" "c3"</code></pre>
+[1] "Math" "Stat"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href=""></a><span class="fu">dim</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb102"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb102-1"><a href=""></a><span class="fu">dim</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 4 3</code></pre>
+<pre><code>[1] 3 2</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb81"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a href=""></a><span class="fu">colnames</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb104"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb104-1"><a href=""></a><span class="fu">rownames</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "c1" "c2" "c3"</code></pre>
+<pre><code>[1] "Ann" "Ben" "Cai"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href=""></a><span class="fu">rownames</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb106"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb106-1"><a href=""></a><span class="fu">colnames</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "r1" "r2" "r3" "r4"</code></pre>
+<pre><code>[1] "Math" "Stat"</code></pre>
 </div>
 </div>
 </section>
 <section id="attributes-define-the-object" class="slide level2">
 <h2>Attributes Define the Object</h2>
-<p>Change the attributes, change the class — remove <code>dim</code> and a matrix collapses to a vector:</p>
+<p>Change the attributes and the object changes. Removing <code>dim</code> turns the matrix back into a plain vector:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb85"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a href=""></a><span class="fu">dim</span>(m) <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
-<span id="cb85-2"><a href=""></a>m</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb108"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb108-1"><a href=""></a><span class="fu">dim</span>(m) <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb108-2"><a href=""></a>m</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code> [1]  1  2  3  4  5  6  7  8  9 10 11 12</code></pre>
+<pre><code>[1] 85 90 78 88 92 81</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb87"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb87-1"><a href=""></a><span class="fu">class</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb110"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb110-1"><a href=""></a><span class="fu">class</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "integer"</code></pre>
+<pre><code>[1] "numeric"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb89"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb89-1"><a href=""></a><span class="fu">typeof</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb112"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb112-1"><a href=""></a><span class="fu">typeof</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] "integer"</code></pre>
+<pre><code>[1] "double"</code></pre>
 </div>
 </div>
+<p>The six numbers are untouched. Only the information about how to arrange them has gone (and the names went with it).</p>
 </section>
 <section id="same-data-different-attributes" class="slide level2">
 <h2>Same Data, Different Attributes</h2>
-<p>An array and a vector with identical contents:</p>
+<p>An array and a vector holding the same values:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb91"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb91-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">dim=</span><span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>))</span>
-<span id="cb91-2"><a href=""></a>b <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">12</span></span>
-<span id="cb91-3"><a href=""></a>a[<span class="dv">2</span>, <span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb114"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb114-1"><a href=""></a>a <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">dim =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb114-2"><a href=""></a>b <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span></span>
+<span id="cb114-3"><a href=""></a>a[<span class="dv">2</span>, <span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5</code></pre>
+<pre><code>[1] 4</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb93"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb93-1"><a href=""></a>b[<span class="dv">2</span>, <span class="dv">2</span>]      <span class="co"># error: b has no dimensions</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb116"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb116-1"><a href=""></a>b[<span class="dv">2</span>, <span class="dv">2</span>]      <span class="co"># error: b has no dimensions</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-error">
-<pre><code>Error in `b[2, 2]`:
-! 維度數目不正確</code></pre>
+<pre><code>Error in b[2, 2]: incorrect number of dimensions</code></pre>
 </div>
 </div>
-<p>Are they “the same”? <code>==</code> compares cell-wise (and answers in the shape of <code>a</code>):</p>
+<p>Are they equal? <code>==</code> compares the values one by one and returns the result in the shape of <code>a</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb95"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb95-1"><a href=""></a>a <span class="sc">==</span> b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb118"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb118-1"><a href=""></a>a <span class="sc">==</span> b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>     [,1] [,2] [,3] [,4]
-[1,] TRUE TRUE TRUE TRUE
-[2,] TRUE TRUE TRUE TRUE
-[3,] TRUE TRUE TRUE TRUE</code></pre>
+<pre><code>     [,1] [,2] [,3]
+[1,] TRUE TRUE TRUE
+[2,] TRUE TRUE TRUE</code></pre>
 </div>
 </div>
 </section>
 <section id="all.equal-and-identical" class="slide level2">
 <h2>all.equal and identical</h2>
-<p><code>all.equal</code> compares data <em>and</em> attributes, explaining any differences; <code>identical</code> answers strictly yes or no:</p>
+<p><code>all.equal()</code> compares values <strong>and</strong> attributes and describes any difference. <code>identical()</code> answers only <code>TRUE</code> or <code>FALSE</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb97"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a href=""></a><span class="fu">all.equal</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb120"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb120-1"><a href=""></a><span class="fu">all.equal</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "Attributes: &lt; Modes: list, NULL &gt;"                   
 [2] "Attributes: &lt; Lengths: 1, 0 &gt;"                       
@@ -1060,23 +1086,23 @@ $dimnames[[2]]
 [4] "Attributes: &lt; current is not list-like &gt;"            
 [5] "target is matrix, current is numeric"                </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb99"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a href=""></a><span class="fu">identical</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb122"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb122-1"><a href=""></a><span class="fu">identical</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] FALSE</code></pre>
 </div>
 </div>
-<p>Give <code>b</code> the missing attribute and the difference evaporates:</p>
+<p>Give <code>b</code> the missing <code>dim</code> attribute and the two become identical:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb101"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb101-1"><a href=""></a><span class="fu">dim</span>(b) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>)</span>
-<span id="cb101-2"><a href=""></a>b[<span class="dv">2</span>, <span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb124"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb124-1"><a href=""></a><span class="fu">dim</span>(b) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>)</span>
+<span id="cb124-2"><a href=""></a>b[<span class="dv">2</span>, <span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 5</code></pre>
+<pre><code>[1] 4</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb103"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb103-1"><a href=""></a><span class="fu">all.equal</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb126"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb126-1"><a href=""></a><span class="fu">all.equal</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] TRUE</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb105"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb105-1"><a href=""></a><span class="fu">identical</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb128"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb128-1"><a href=""></a><span class="fu">identical</span>(a, b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] TRUE</code></pre>
 </div>
@@ -1084,52 +1110,52 @@ $dimnames[[2]]
 </section>
 <section id="class-is-an-attribute" class="slide level2">
 <h2>Class Is an Attribute</h2>
-<p>For simple objects, class and type align; for compound objects they diverge. Query with <code>class</code> and <code>typeof</code> (for matrices/arrays the class is implicit):</p>
+<p>For basic vectors, class and type usually match. For other objects they differ. <code>class()</code> and <code>typeof()</code> report each:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb107"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb107-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>)</span>
-<span id="cb107-2"><a href=""></a><span class="fu">typeof</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb130"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb130-1"><a href=""></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1.5</span>, <span class="fl">2.5</span>)</span>
+<span id="cb130-2"><a href=""></a><span class="fu">typeof</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "double"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb109"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb109-1"><a href=""></a><span class="fu">class</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb132"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb132-1"><a href=""></a><span class="fu">class</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "numeric"</code></pre>
 </div>
 </div>
-<p>Because class is just an attribute, you can build a factor <em>by hand</em> from an integer vector:</p>
+<p>Because the class is just an attribute, you can turn an integer vector into a factor by hand:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb111"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb111-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">1</span>))</span>
-<span id="cb111-2"><a href=""></a><span class="fu">levels</span>(v) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"what"</span>, <span class="st">"who"</span>, <span class="st">"why"</span>)</span>
-<span id="cb111-3"><a href=""></a><span class="fu">class</span>(v) <span class="ot">&lt;-</span> <span class="st">"factor"</span></span>
-<span id="cb111-4"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb134"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb134-1"><a href=""></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">2</span>L, <span class="dv">1</span>L, <span class="dv">2</span>L, <span class="dv">3</span>L)</span>
+<span id="cb134-2"><a href=""></a><span class="fu">levels</span>(v) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"low"</span>, <span class="st">"mid"</span>, <span class="st">"high"</span>)</span>
+<span id="cb134-3"><a href=""></a><span class="fu">class</span>(v) <span class="ot">&lt;-</span> <span class="st">"factor"</span></span>
+<span id="cb134-4"><a href=""></a>v</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] what what what who  what who  who  why  what
-Levels: what who why</code></pre>
+<pre><code>[1] mid  low  mid  high
+Levels: low mid high</code></pre>
 </div>
 </div>
-<p>(No guarantee the internal implementation of factors never changes — treat this trick as a demonstration, not a technique.)</p>
+<p>This only shows how factors work inside. In real code, create factors with <code>factor()</code>.</p>
 </section>
 <section id="quoting-and-the-limits-of-inspection" class="slide level2">
 <h2>Quoting and the Limits of Inspection</h2>
-<p>To ask about a <em>symbol itself</em> rather than what it points to, quote it:</p>
+<p>To ask about a <strong>name itself</strong> rather than the object it points to, quote it:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb113"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb113-1"><a href=""></a><span class="fu">class</span>(<span class="fu">quote</span>(x))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb136"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb136-1"><a href=""></a><span class="fu">class</span>(<span class="fu">quote</span>(price))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "name"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb115"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb115-1"><a href=""></a><span class="fu">typeof</span>(<span class="fu">quote</span>(x))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb138"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb138-1"><a href=""></a><span class="fu">typeof</span>(<span class="fu">quote</span>(price))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "symbol"</code></pre>
 </div>
 </div>
-<p>Some types resist inspection entirely: there is no way to isolate an <code>any</code>, <code>...</code>, <code>char</code>, or <code>promise</code> object — checking a promise’s type would force its evaluation, converting it into an ordinary object.</p>
+<p>A few types cannot be inspected this way. You cannot capture <code>ANY</code>, <code>...</code>, <code>char</code> or <code>promise</code> objects on their own. Looking at a promise, for example, forces R to compute its value, and what you see is then an ordinary object.</p>
 </section>
 <section id="copyright-notice" class="slide level2">
 <h2>Copyright Notice</h2>
 <ul>
-<li><p><strong>Copyright.</strong> These slides are adapted from <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.) by Joseph Adler, O’Reilly Media. All rights reserved by the original author and publisher.</p></li>
-<li><p><strong>Non-commercial use only.</strong> These materials are strictly for educational purposes and may not be used for commercial gain.</p></li>
-<li><p><strong>Attribution.</strong> Any reproduction, distribution, or use of these materials must properly credit the original source.</p></li>
+<li><strong>Source.</strong> The topics of this chapter follow Chapter 7 of Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em> (2nd ed.). O’Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.</li>
+<li><strong>Software and data.</strong> R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example <code>?mtcars</code>.</li>
+<li><strong>Use.</strong> These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.</li>
 </ul>
 
 </section></section>

@@ -10,7 +10,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="劉昱佑">
-  <meta name="dcterms.date" content="2026-08-02">
+  <meta name="dcterms.date" content="2026-12-10">
   <title>程式設計與應用</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,7 +211,7 @@
     </div>
 </div>
 
-  <p class="date">2026-08-02</p>
+  <p class="date">2026-12-10</p>
 </section>
 <section>
 <section id="第一輪分析" class="title-slide slide level1 center">
@@ -220,134 +220,117 @@
 </section>
 <section id="摘要統計量meanminmax" class="slide level2">
 <h2>摘要統計量：mean、min、max</h2>
-<p>之後一切的積木。用第十二章的 <code>dow30</code> 報價資料（收錄於 <code>nutshell</code>）：</p>
+<p>摘要統計量是每一項分析的起點。<code>airquality</code> 的每日最高氣溫（°F）：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb1-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/dow30.rda"</span>,</span>
-<span id="cb1-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb1-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb1-5"><a href=""></a><span class="fu">mean</span>(dow30<span class="sc">$</span>Open); <span class="fu">min</span>(dow30<span class="sc">$</span>Open); <span class="fu">max</span>(dow30<span class="sc">$</span>Open)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href=""></a><span class="fu">mean</span>(airquality<span class="sc">$</span>Temp); <span class="fu">min</span>(airquality<span class="sc">$</span>Temp); <span class="fu">max</span>(airquality<span class="sc">$</span>Temp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 36.24574</code></pre>
+<pre><code>[1] 77.88235</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.99</code></pre>
+<pre><code>[1] 56</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 122.45</code></pre>
+<pre><code>[1] 97</code></pre>
 </div>
 </div>
-<p>兩個值得背下來的引數：</p>
+<p>有兩個引數值得記住：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">mean</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="cn">NA</span>))                  <span class="co"># 一個 NA 就毒死整個結果……</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href=""></a><span class="fu">mean</span>(airquality<span class="sc">$</span>Ozone)                   <span class="co"># 只要有一個 NA，結果就是 NA……</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] NA</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">mean</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="cn">NA</span>), <span class="at">na.rm=</span><span class="cn">TRUE</span>)      <span class="co"># ……除非把它剔除</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href=""></a><span class="fu">mean</span>(airquality<span class="sc">$</span>Ozone, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)     <span class="co"># ……除非先移除缺漏值</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 3</code></pre>
+<pre><code>[1] 42.12931</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a><span class="fu">mean</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">0</span><span class="sc">:</span><span class="dv">100</span>, <span class="dv">2000</span>))                    <span class="co"># 離群值拖著平均跑……</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href=""></a>income <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">32</span>, <span class="dv">35</span>, <span class="dv">38</span>, <span class="dv">40</span>, <span class="dv">41</span>, <span class="dv">45</span>, <span class="dv">47</span>, <span class="dv">50</span>, <span class="dv">52</span>, <span class="dv">900</span>)   <span class="co"># 千元；有一個極端值</span></span>
+<span id="cb9-2"><a href=""></a><span class="fu">mean</span>(income)                             <span class="co"># 被極端值拉高</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 68.43689</code></pre>
+<pre><code>[1] 128</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">mean</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">0</span><span class="sc">:</span><span class="dv">100</span>, <span class="dv">2000</span>), <span class="at">trim=</span><span class="fl">0.1</span>)          <span class="co"># ……trim 過濾掉這個比例</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href=""></a><span class="fu">mean</span>(income, <span class="at">trim =</span> <span class="fl">0.1</span>)                 <span class="co"># 先去掉最高和最低各 10%</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 50</code></pre>
+<pre><code>[1] 43.5</code></pre>
 </div>
 </div>
 </section>
 <section id="rangequantilefivenumiqr" class="slide level2">
 <h2>range、quantile、fivenum、IQR</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">range</span>(dow30<span class="sc">$</span>Open)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href=""></a><span class="fu">range</span>(airquality<span class="sc">$</span>Temp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1]   0.99 122.45</code></pre>
+<pre><code>[1] 56 97</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">quantile</span>(dow30<span class="sc">$</span>Open, <span class="at">probs=</span><span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span>, <span class="fl">1.0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href=""></a><span class="fu">quantile</span>(airquality<span class="sc">$</span>Temp, <span class="at">probs =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">0.75</span>, <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>     0%     25%     50%     75%    100% 
-  0.990  19.655  30.155  51.680 122.450 </code></pre>
+<pre><code>  0%  25%  50%  75% 100% 
+  56   72   79   85   97 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">fivenum</span>(dow30<span class="sc">$</span>Open)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href=""></a><span class="fu">fivenum</span>(airquality<span class="sc">$</span>Temp)     <span class="co"># Tukey 的五數摘要</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1]   0.990  19.650  30.155  51.680 122.450</code></pre>
+<pre><code>[1] 56 72 79 85 97</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">IQR</span>(dow30<span class="sc">$</span>Open)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href=""></a><span class="fu">IQR</span>(airquality<span class="sc">$</span>Temp)         <span class="co"># 四分位距：第 75 百分位數減第 25 百分位數</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 32.025</code></pre>
+<pre><code>[1] 13</code></pre>
 </div>
 </div>
-<p>這些函式都能與 <code>apply</code>／<code>tapply</code> 自然搭配，逐組計算統計量（第十二章）。</p>
+<p>搭配 <code>tapply()</code> 或 <code>aggregate()</code>（第十二章），就能依組別（例如月份）計算這些統計量。</p>
 </section>
 <section id="summary-與-str" class="slide level2">
 <h2>summary 與 str</h2>
-<p>最方便的總覽是泛型的 <code>summary</code>——數值給四分位數＋平均、因子給高頻計數（純字元向量則沒有有意義的資訊）：</p>
+<p>泛型函式 <code>summary()</code> 提供最快速的概覽：數值欄位會列出四分位數、平均數和 <code>NA</code> 的個數，因子則列出各水準的次數：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">summary</span>(dow30[, <span class="fu">c</span>(<span class="st">"Open"</span>, <span class="st">"Volume"</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href=""></a><span class="fu">summary</span>(airquality[, <span class="fu">c</span>(<span class="st">"Ozone"</span>, <span class="st">"Temp"</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>      Open            Volume         
- Min.   :  0.99   Min.   :1.336e+06  
- 1st Qu.: 19.66   1st Qu.:1.111e+07  
- Median : 30.16   Median :1.822e+07  
- Mean   : 36.25   Mean   :5.226e+07  
- 3rd Qu.: 51.68   3rd Qu.:4.255e+07  
- Max.   :122.45   Max.   :2.672e+09  </code></pre>
+<pre><code>     Ozone             Temp      
+ Min.   :  1.00   Min.   :56.00  
+ 1st Qu.: 18.00   1st Qu.:72.00  
+ Median : 31.50   Median :79.00  
+ Mean   : 42.13   Mean   :77.88  
+ 3rd Qu.: 63.25   3rd Qu.:85.00  
+ Max.   :168.00   Max.   :97.00  
+ NA's   :37                      </code></pre>
 </div>
 </div>
-<p>熱門替代品 <code>str</code> 顯示物件的<em>結構</em>：</p>
+<p><code>str()</code> 顯示物件的<strong>結構</strong>：類別、大小，以及每一欄的型別和前幾個值：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">str</span>(dow30)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href=""></a><span class="fu">str</span>(airquality)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>'data.frame':   7482 obs. of  8 variables:
- $ symbol   : Factor w/ 30 levels "MMM","AA","AXP",..: 1 1 1 1 1 1 1 1 1 1 ...
- $ Date     : Factor w/ 252 levels "2008-09-22","2008-09-23",..: 252 251 250 249 248 247 246 245 244 243 ...
- $ Open     : num  73.9 75.1 75.3 74.8 74.6 ...
- $ High     : num  74.7 75.2 75.5 75.5 74.9 ...
- $ Low      : num  73.9 74.5 74.5 74.5 74 ...
- $ Close    : num  74.5 74.6 74.9 75.4 74.7 ...
- $ Volume   : num  2560400 4387900 3371500 2722500 3566900 ...
- $ Adj.Close: num  74.5 74.6 74.9 75.4 74.7 ...</code></pre>
+<pre><code>'data.frame':   153 obs. of  6 variables:
+ $ Ozone  : int  41 36 12 18 NA 28 23 19 8 NA ...
+ $ Solar.R: int  190 118 149 313 NA NA 299 99 19 194 ...
+ $ Wind   : num  7.4 8 12.6 11.5 14.3 14.9 8.6 13.8 20.1 8.6 ...
+ $ Temp   : int  67 72 74 62 56 66 65 59 61 69 ...
+ $ Month  : int  5 5 5 5 5 5 5 5 5 5 ...
+ $ Day    : int  1 2 3 4 5 6 7 8 9 10 ...</code></pre>
 </div>
 </div>
 </section>
-<section id="stem文字版直方圖" class="slide level2">
-<h2>stem：文字版直方圖</h2>
-<p><code>stem(x, scale=1, width=80, atom=1e-08)</code> 直接在主控台畫莖葉圖。2005 年 NFL <em>失手</em>射門的距離：</p>
+<section id="stem文字版的直方圖" class="slide level2">
+<h2>stem：文字版的直方圖</h2>
+<p><code>stem(x, scale = 1, width = 80, atom = 1e-08)</code> 在主控台印出<strong>莖葉圖</strong>（stem-and-leaf plot）：左邊的「莖」是前幾位數字，右邊每一筆觀察值加上一個「葉」數字。<code>mtcars</code> 中 32 款車的油耗：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb25-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/field.goals.rda"</span>,</span>
-<span id="cb25-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb25-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb25-5"><a href=""></a><span class="fu">stem</span>(<span class="fu">subset</span>(field.goals, play.type<span class="sc">==</span><span class="st">"FG no"</span>)<span class="sc">$</span>yards)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href=""></a><span class="fu">stem</span>(mtcars<span class="sc">$</span>mpg)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
   The decimal point is at the |
 
-  20 | 0
-  22 | 
-  24 | 
-  26 | 00
-  28 | 0000000
-  30 | 0000000
-  32 | 00000000
-  34 | 000
-  36 | 0000
-  38 | 00000000000000
-  40 | 0000000000
-  42 | 0000000000000000
-  44 | 000000000000
-  46 | 000000000000000000
-  48 | 000000000000000000
-  50 | 000000000000
-  52 | 0000000000000000000
-  54 | 0000
-  56 | 000
-  58 | 00
-  60 | 00
-  62 | 0</code></pre>
+  10 | 44
+  12 | 3
+  14 | 3702258
+  16 | 438
+  18 | 17227
+  20 | 00445
+  22 | 88
+  24 | 4
+  26 | 03
+  28 | 
+  30 | 44
+  32 | 49</code></pre>
 </div>
 </div>
+<p>第一行 <code>10 | 44</code> 代表有兩款車是 10.4 mpg。和直方圖不同，莖葉圖保留了實際的數值。</p>
 </section></section>
 <section>
 <section id="相關與共變異" class="title-slide slide level1 center">
@@ -356,52 +339,66 @@
 </section>
 <section id="三種相關係數" class="slide level2">
 <h2>三種相關係數</h2>
-<p>相關回答「x 上升時 y 是否跟著上升、咬得多緊？」，以 −1…1 度量<strong>線性相依</strong>。三種統計量：</p>
+<p><strong>相關係數</strong>衡量兩個變數同步變動的程度，範圍從 −1（完全反向）、0（沒有關係）到 +1（完全同向）。R 提供三種：</p>
 <ul>
-<li><strong>Pearson</strong>——Excel 的 <code>CORREL</code>；植根於常態理論，最適合近似常態的資料；</li>
-<li><strong>Spearman</strong>——無母數、不做分布假設（對<em>等級</em>做相關）；</li>
-<li><strong>Kendall 的 tau</strong>——比較<em>成對排序</em>的一致與不一致對數。</li>
+<li><strong>Pearson</strong>：衡量線性關係，是一般的預設，容易受極端值影響；</li>
+<li><strong>Spearman</strong>：對資料的<strong>排名</strong>計算 Pearson 相關係數，能捕捉任何持續遞增或遞減的關係，也較不受極端值影響；</li>
+<li><strong>Kendall’s tau</strong>：同樣以排名為基礎，比較有多少對觀察值在兩個變數上的順序相同。</li>
 </ul>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href=""></a><span class="fu">cor</span>(x, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">use =</span> <span class="st">"everything"</span>,</span>
 <span id="cb27-2"><a href=""></a>    <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"pearson"</span>, <span class="st">"kendall"</span>, <span class="st">"spearman"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>x</code>、<code>y</code> 可以是兩個向量，或一個資料框／矩陣（→ 相關<em>矩陣</em>）。<code>use</code> 處理 <code>NA</code>：<code>"all.obs"</code>（報錯）、<code>"everything"</code>（結果為 NA）、<code>"complete.obs"</code>／<code>"na.or.complete"</code>（丟不完整列）、<code>"pairwise.complete.obs"</code>（逐對丟）。</p>
+<p>可以給兩個向量，或一個矩陣或資料框（結果是<strong>相關矩陣</strong>）。<code>use</code> 決定遇到 <code>NA</code> 時怎麼辦：<code>"everything"</code> 傳回 <code>NA</code>，<code>"complete.obs"</code> 刪除不完整的列，<code>"pairwise.complete.obs"</code> 則每一對變數分別刪除。</p>
 </section>
-<section id="範例孕期增重與出生體重" class="slide level2">
-<h2>範例：孕期增重與出生體重</h2>
-<p>母親增重與寶寶體重相關嗎？先清理（有效值、單胞胎、妊娠 &gt; 35 週），再看圖——十萬多點得用 <code>smoothScatter</code>、不能用 <code>plot</code>：</p>
+<section id="例子臭氧與氣溫" class="slide level2">
+<h2>例子：臭氧與氣溫</h2>
+<p>炎熱的日子臭氧也比較高嗎？<code>Ozone</code> 有缺漏值，所以要指定 <code>use</code>：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb28-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/births2006.smpl.rda"</span>,</span>
-<span id="cb28-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb28-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb28-5"><a href=""></a>births2006.cln <span class="ot">&lt;-</span> births2006.smpl[</span>
-<span id="cb28-6"><a href=""></a>  <span class="sc">!</span><span class="fu">is.na</span>(births2006.smpl<span class="sc">$</span>WTGAIN) <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(births2006.smpl<span class="sc">$</span>DBWT) <span class="sc">&amp;</span></span>
-<span id="cb28-7"><a href=""></a>  births2006.smpl<span class="sc">$</span>DPLURAL <span class="sc">==</span> <span class="st">"1 Single"</span> <span class="sc">&amp;</span> births2006.smpl<span class="sc">$</span>ESTGEST<span class="sc">&gt;</span><span class="dv">35</span>,]</span>
-<span id="cb28-8"><a href=""></a><span class="fu">smoothScatter</span>(births2006.cln<span class="sc">$</span>WTGAIN, births2006.cln<span class="sc">$</span>DBWT)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href=""></a><span class="fu">cor</span>(births2006.cln<span class="sc">$</span>WTGAIN, births2006.cln<span class="sc">$</span>DBWT)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href=""></a><span class="fu">cor</span>(airquality<span class="sc">$</span>Ozone, airquality<span class="sc">$</span>Temp)                          <span class="co"># NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.1751866</code></pre>
+<pre><code>[1] NA</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href=""></a><span class="fu">cor</span>(births2006.cln<span class="sc">$</span>WTGAIN, births2006.cln<span class="sc">$</span>DBWT, <span class="at">method=</span><span class="st">"spearman"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href=""></a><span class="fu">cor</span>(airquality<span class="sc">$</span>Ozone, airquality<span class="sc">$</span>Temp, <span class="at">use =</span> <span class="st">"complete.obs"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.1776192</code></pre>
+<pre><code>[1] 0.6983603</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href=""></a><span class="fu">cor</span>(airquality<span class="sc">$</span>Ozone, airquality<span class="sc">$</span>Temp, <span class="at">use =</span> <span class="st">"complete.obs"</span>,</span>
+<span id="cb32-2"><a href=""></a>    <span class="at">method =</span> <span class="st">"spearman"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.774043</code></pre>
 </div>
 </div>
-<img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center r-stretch" width="960"><p>兩種度量都顯示中等偏弱的相關——那團雲確實有點傾角，但只是一點。（書中用的是 320 萬筆的完整檔；我們的 10% 樣本給出幾乎相同的值。）</p>
+<p>兩種係數都顯示強烈的正相關（約 0.70 和 0.77）。相關矩陣可以一次比較好幾個變數：</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href=""></a><span class="fu">round</span>(<span class="fu">cor</span>(mtcars[, <span class="fu">c</span>(<span class="st">"mpg"</span>, <span class="st">"wt"</span>, <span class="st">"hp"</span>, <span class="st">"qsec"</span>)]), <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       mpg    wt    hp  qsec
+mpg   1.00 -0.87 -0.78  0.42
+wt   -0.87  1.00  0.66 -0.17
+hp   -0.78  0.66  1.00 -0.71
+qsec  0.42 -0.17 -0.71  1.00</code></pre>
+</div>
+</div>
+<p>越重、馬力越大的車，mpg 越低。但光憑相關係數，看不出是哪個變數影響哪個變數。</p>
 </section>
-<section id="共變異" class="slide level2">
-<h2>共變異</h2>
-<p><strong>共變異（covariance）</strong>就是 Pearson 公式的分子——引數與 <code>cor</code> 相同：</p>
+<section id="共變異數" class="slide level2">
+<h2>共變異數</h2>
+<p><strong>共變異數</strong>（covariance）是未經標準化的 Pearson 相關。它的大小取決於變數的單位，所以比較難解讀。<code>cov()</code> 的引數和 <code>cor()</code> 相同：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href=""></a><span class="fu">cov</span>(births2006.cln<span class="sc">$</span>WTGAIN, births2006.cln<span class="sc">$</span>DBWT)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href=""></a><span class="fu">cov</span>(airquality<span class="sc">$</span>Ozone, airquality<span class="sc">$</span>Temp, <span class="at">use =</span> <span class="st">"complete.obs"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1176.469</code></pre>
+<pre><code>[1] 218.5212</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href=""></a><span class="fu">cov2cor</span>(<span class="fu">cov</span>(mtcars[, <span class="fu">c</span>(<span class="st">"mpg"</span>, <span class="st">"wt"</span>, <span class="st">"hp"</span>)]))   <span class="co"># 共變異數矩陣轉成相關矩陣</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>           mpg         wt         hp
+mpg  1.0000000 -0.8676594 -0.7761684
+wt  -0.8676594  1.0000000  0.6587479
+hp  -0.7761684  0.6587479  1.0000000</code></pre>
 </div>
 </div>
-<p>親戚：<code>cov2cor</code> 把共變異矩陣轉成相關矩陣；<code>cov.wt(x, wt=, cor=, center=, method=c("unbiased","ML"))</code> 計算<em>加權</em>共變異。</p>
+<p><code>cov.wt(x, wt, cor = FALSE, center = TRUE, method = c("unbiased", "ML"))</code> 計算<strong>加權</strong>的共變異數矩陣。</p>
 </section></section>
 <section>
 <section id="主成分分析" class="title-slide slide level1 center">
@@ -410,79 +407,57 @@
 </section>
 <section id="prcomp-與-princomp" class="slide level2 tight">
 <h2>prcomp 與 princomp</h2>
-<p><strong>PCA</strong> 把（可能相關的）變數改寫成互不相關的成分。兩個實作：<code>prcomp</code>（建議使用；公式法 <code>prcomp(~..., data=, subset=, na.action=)</code>，預設法有 <code>retx</code>、<code>center=TRUE</code>、<code>scale.</code>、<code>tol</code>）與 S-PLUS 相容的 <code>princomp</code>（對相關／共變異矩陣做特徵分解）——書中示範的是後者。</p>
-<p>資料：2000–2008 各隊打擊統計，從 Baseball Databank 以 SQL 取出（縮寫改成易讀的名稱），打包為 <code>team.batting.00to08</code>：</p>
+<p><strong>主成分分析</strong>（principal components analysis，PCA）用較少個彼此不相關的<strong>主成分</strong>，取代好幾個彼此相關的變數，同時保留大部分的變異。R 有兩個函式：<code>prcomp()</code>（建議使用；引數包括 <code>center</code>、<code>scale.</code>、<code>retx</code>）和 <code>princomp()</code>（為了相容 S-PLUS 而保留）。</p>
+<p><code>USArrests</code> 是 1973 年美國各州每十萬居民因傷害、謀殺和強暴被逮捕的人數，以及都市人口比例。各變數的單位不同，所以用 <code>scale. = TRUE</code> 先標準化：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb35-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/team.batting.00to08.rda"</span>,</span>
-<span id="cb35-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb35-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb35-5"><a href=""></a>batting.pca <span class="ot">&lt;-</span> <span class="fu">princomp</span>(<span class="sc">~</span>singles<span class="sc">+</span>doubles<span class="sc">+</span>triples<span class="sc">+</span>homeruns<span class="sc">+</span></span>
-<span id="cb35-6"><a href=""></a>                          walks<span class="sc">+</span>hitbypitch<span class="sc">+</span>sacrificeflies<span class="sc">+</span></span>
-<span id="cb35-7"><a href=""></a>                          stolenbases<span class="sc">+</span>caughtstealing,</span>
-<span id="cb35-8"><a href=""></a>                        <span class="at">data=</span>team.batting<span class="fl">.00</span>to08)</span>
-<span id="cb35-9"><a href=""></a><span class="fu">summary</span>(batting.pca)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a>pca <span class="ot">&lt;-</span> <span class="fu">prcomp</span>(USArrests, <span class="at">scale. =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb40-2"><a href=""></a><span class="fu">summary</span>(pca)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Importance of components:
-                           Comp.1     Comp.2     Comp.3      Comp.4      Comp.5
-Standard deviation     74.9009809 61.8710858 31.8113983 27.98819003 23.78885885
-Proportion of Variance  0.4610727  0.3146081  0.0831687  0.06437897  0.04650949
-Cumulative Proportion   0.4610727  0.7756807  0.8588494  0.92322841  0.96973790
-                            Comp.6      Comp.7      Comp.8      Comp.9
-Standard deviation     12.88429066 9.150840397 8.283972499 7.060503344
-Proportion of Variance  0.01364317 0.006882026 0.005639904 0.004096998
-Cumulative Proportion   0.98338107 0.990263099 0.995903002 1.000000000</code></pre>
+                          PC1    PC2     PC3     PC4
+Standard deviation     1.5749 0.9949 0.59713 0.41645
+Proportion of Variance 0.6201 0.2474 0.08914 0.04336
+Cumulative Proportion  0.6201 0.8675 0.95664 1.00000</code></pre>
 </div>
 </div>
-<p>兩個成分已扛起約 78% 的變異；四個約 92%。</p>
+<p>前兩個主成分合計保留了約 87% 的總變異。</p>
 </section>
-<section id="loadings" class="slide level2 tight">
-<h2>loadings</h2>
-<p><code>loadings</code> 顯示各變數對各成分的貢獻：</p>
+<section id="負荷量" class="slide level2 tight">
+<h2>負荷量</h2>
+<p><strong>負荷量</strong>（loading；在 <code>prcomp()</code> 的輸出中是 <code>rotation</code> 矩陣）顯示每個變數對每個主成分的貢獻：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href=""></a><span class="fu">loadings</span>(batting.pca)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a><span class="fu">round</span>(pca<span class="sc">$</span>rotation, <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>
-Loadings:
-               Comp.1 Comp.2 Comp.3 Comp.4 Comp.5 Comp.6 Comp.7 Comp.8 Comp.9
-singles         0.313  0.929  0.136         0.136                            
-doubles                       0.437  0.121 -0.877                0.100       
-triples                                                  -0.424 -0.775  0.449
-homeruns       -0.235         0.383  0.825  0.324                            
-walks          -0.914  0.328 -0.150 -0.182                                   
-hitbypitch                                         0.989                     
-sacrificeflies                                           -0.321 -0.330 -0.882
-stolenbases            0.131 -0.758  0.502 -0.307         0.232              
-caughtstealing               -0.208  0.104               -0.813  0.521  0.105
-
-               Comp.1 Comp.2 Comp.3 Comp.4 Comp.5 Comp.6 Comp.7 Comp.8 Comp.9
-SS loadings     1.000  1.000  1.000  1.000  1.000  1.000  1.000  1.000  1.000
-Proportion Var  0.111  0.111  0.111  0.111  0.111  0.111  0.111  0.111  0.111
-Cumulative Var  0.111  0.222  0.333  0.444  0.556  0.667  0.778  0.889  1.000</code></pre>
+<pre><code>           PC1   PC2   PC3   PC4
+Murder   -0.54 -0.42  0.34  0.65
+Assault  -0.58 -0.19  0.27 -0.74
+UrbanPop -0.28  0.87  0.38  0.13
+Rape     -0.54  0.17 -0.82  0.09</code></pre>
 </div>
 </div>
+<p>PC1 對三種犯罪率的權重大致相同，衡量的是整體犯罪程度；PC2 主要由 <code>UrbanPop</code> 決定，用來區分都市化與鄉村的州。正負號是任意的，把一個主成分的正負號全部反過來，意義並不會改變。</p>
 </section>
-<section id="碎石圖與雙標圖" class="slide level2 tight">
-<h2>碎石圖與雙標圖</h2>
+<section id="陡坡圖與雙標圖" class="slide level2 tight">
+<h2>陡坡圖與雙標圖</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href=""></a><span class="fu">plot</span>(batting.pca)                                      <span class="co"># 「碎石」圖</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href=""></a><span class="fu">screeplot</span>(pca, <span class="at">type =</span> <span class="st">"lines"</span>)               <span class="co"># 各主成分的變異數</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-12-1.png" class="quarto-figure quarto-figure-center" width="960"></p>
+<p><img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-13-1.png" class="quarto-figure quarto-figure-center" width="960"></p>
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href=""></a><span class="fu">biplot</span>(batting.pca, <span class="at">cex=</span><span class="fl">0.5</span>, <span class="at">col=</span><span class="fu">c</span>(<span class="st">"gray50"</span>, <span class="st">"black"</span>)) <span class="co"># 變數＋觀測</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href=""></a><span class="fu">biplot</span>(pca, <span class="at">cex =</span> <span class="fl">0.5</span>, <span class="at">col =</span> <span class="fu">c</span>(<span class="st">"gray40"</span>, <span class="st">"black"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-12-2.png" class="quarto-figure quarto-figure-center" width="960"></p>
+<p><img data-src="ch16-zh_files/figure-revealjs/unnamed-chunk-13-2.png" class="quarto-figure quarto-figure-center" width="960"></p>
 </figure>
 </div>
 </div>
 </div>
-<p>雙標圖把變數對成分 1–2 的貢獻<em>與</em>觀測畫在同一尺度上：一壘安打與保送主宰前兩個成分。（這份資料在第二十章的線性模型再登場。）</p>
+<p><strong>陡坡圖</strong>（scree plot）顯示各主成分的變異數下降得多快，有助於決定要保留幾個主成分。<strong>雙標圖</strong>（biplot）在前兩個主成分構成的平面上，同時畫出各州（以州名標示的點）和各變數（箭頭）；沿著犯罪箭頭方向越遠的州，犯罪率越高。</p>
 </section></section>
 <section>
 <section id="因素分析" class="title-slide slide level1 center">
@@ -491,12 +466,12 @@ Cumulative Var  0.111  0.222  0.333  0.444  0.556  0.667  0.778  0.889  1.000</c
 </section>
 <section id="factanal" class="slide level2">
 <h2>factanal</h2>
-<p>有些量觀測得到（測驗分數）、有些不行（智力）。<strong>因素分析</strong>從觀測變數推測隱藏因素——<code>stats</code> 的 <code>factanal</code>：</p>
+<p>有些量無法直接觀察，例如「語文能力」或「顧客滿意度」。<strong>因素分析</strong>（factor analysis）從好幾個觀察得到的變數（例如考試成績或問卷題目）估計這類隱藏的<strong>因素</strong>。R 使用 stats 套件的 <code>factanal()</code>：</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href=""></a><span class="fu">factanal</span>(x, factors, <span class="at">data =</span> <span class="cn">NULL</span>, <span class="at">covmat =</span> <span class="cn">NULL</span>, <span class="at">n.obs =</span> <span class="cn">NA</span>,</span>
-<span id="cb41-2"><a href=""></a>         subset, na.action, <span class="at">start =</span> <span class="cn">NULL</span>,</span>
-<span id="cb41-3"><a href=""></a>         <span class="at">scores =</span> <span class="fu">c</span>(<span class="st">"none"</span>, <span class="st">"regression"</span>, <span class="st">"Bartlett"</span>),</span>
-<span id="cb41-4"><a href=""></a>         <span class="at">rotation =</span> <span class="st">"varimax"</span>, <span class="at">control =</span> <span class="cn">NULL</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href=""></a><span class="fu">factanal</span>(x, factors, <span class="at">data =</span> <span class="cn">NULL</span>, <span class="at">covmat =</span> <span class="cn">NULL</span>, <span class="at">n.obs =</span> <span class="cn">NA</span>,</span>
+<span id="cb46-2"><a href=""></a>         subset, na.action, <span class="at">start =</span> <span class="cn">NULL</span>,</span>
+<span id="cb46-3"><a href=""></a>         <span class="at">scores =</span> <span class="fu">c</span>(<span class="st">"none"</span>, <span class="st">"regression"</span>, <span class="st">"Bartlett"</span>),</span>
+<span id="cb46-4"><a href=""></a>         <span class="at">rotation =</span> <span class="st">"varimax"</span>, <span class="at">control =</span> <span class="cn">NULL</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
 <colgroup>
@@ -506,93 +481,103 @@ Cumulative Var  0.111  0.222  0.333  0.444  0.556  0.667  0.778  0.889  1.000</c
 <thead>
 <tr class="header">
 <th>引數</th>
-<th>說明</th>
+<th>意義</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>x</code>／<code>data</code></td>
-<td>公式或數值矩陣（公式時加資料框）</td>
+<td><code>x</code>、<code>data</code></td>
+<td>公式（搭配 <code>data</code>），或觀察變數組成的數值矩陣</td>
 </tr>
 <tr class="even">
 <td><code>factors</code></td>
-<td>要配適幾個因素</td>
+<td>要估計的因素個數</td>
 </tr>
 <tr class="odd">
-<td><code>covmat</code>／<code>n.obs</code></td>
-<td>也可給共變異矩陣（或 <code>cov.wt</code> 輸出）＋觀測數</td>
+<td><code>covmat</code>、<code>n.obs</code></td>
+<td>不給原始資料時，改給共變異數矩陣和觀察值個數</td>
 </tr>
 <tr class="even">
-<td><code>subset</code>／<code>na.action</code>／<code>start</code></td>
-<td>老面孔</td>
+<td><code>subset</code>、<code>na.action</code>、<code>start</code></td>
+<td>要使用的列、<code>NA</code> 的處理方式、起始值</td>
 </tr>
 <tr class="odd">
 <td><code>scores</code></td>
-<td><code>"none"</code>、<code>"regression"</code>（Thompson）、<code>"Bartlett"</code>（加權最小平方）</td>
+<td>為每筆觀察值計算因素分數：<code>"none"</code>、<code>"regression"</code> 或 <code>"Bartlett"</code></td>
 </tr>
 <tr class="even">
 <td><code>rotation</code></td>
-<td>因素旋轉函式，預設 <code>"varimax"</code></td>
+<td>讓因素更容易解釋的轉軸方法，預設為 <code>"varimax"</code></td>
 </tr>
 </tbody>
 </table>
+<p>例如 <code>factanal(factors = 2, covmat = ability.cov)</code> 分析 R 內建資料 <code>ability.cov</code> 中的六項能力測驗。</p>
 </section></section>
 <section>
 <section id="拔靴重抽樣" class="title-slide slide level1 center">
 <h1>拔靴重抽樣</h1>
 
 </section>
-<section id="想法以及-boot" class="slide level2">
-<h2>想法，以及 boot</h2>
-<p>你的統計量對少數離群值敏感嗎？它的抽樣範圍多大？<strong>拔靴法（bootstrap）</strong>對<em>任意</em>統計量都能回答：反覆<strong>放回</strong>抽樣、重算統計量、觀察其散布——正式地說，是估計一個估計量的<strong>偏誤</strong>。</p>
+<section id="概念以及-boot" class="slide level2">
+<h2>概念，以及 boot</h2>
+<p>一個統計量有多精確？它有偏誤嗎？平均數有公式可算，中位數、比率或截尾平均數卻常常沒有。<strong>拔靴法</strong>（bootstrap）幾乎能為任何統計量回答這些問題：從資料中<strong>抽出放回</strong>地抽取許多新樣本，對每個樣本計算統計量，再看結果如何變動。結果的分散程度估計<strong>標準誤</strong>，結果的平均與原始值的差距則估計<strong>偏誤</strong>。</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href=""></a><span class="fu">library</span>(boot)</span>
-<span id="cb42-2"><a href=""></a><span class="fu">boot</span>(data, statistic, R, <span class="at">sim=</span><span class="st">"ordinary"</span>, <span class="at">stype=</span><span class="st">"i"</span>,</span>
-<span id="cb42-3"><a href=""></a>     <span class="at">strata=</span><span class="fu">rep</span>(<span class="dv">1</span>,n), <span class="at">L=</span><span class="cn">NULL</span>, <span class="at">m=</span><span class="dv">0</span>, <span class="at">weights=</span><span class="cn">NULL</span>,</span>
-<span id="cb42-4"><a href=""></a>     <span class="at">ran.gen=</span><span class="cf">function</span>(d, p) d, <span class="at">mle=</span><span class="cn">NULL</span>, <span class="at">simple=</span><span class="cn">FALSE</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href=""></a><span class="fu">library</span>(boot)</span>
+<span id="cb47-2"><a href=""></a><span class="fu">boot</span>(data, statistic, R, <span class="at">sim =</span> <span class="st">"ordinary"</span>, <span class="at">stype =</span> <span class="st">"i"</span>,</span>
+<span id="cb47-3"><a href=""></a>     <span class="at">strata =</span> <span class="fu">rep</span>(<span class="dv">1</span>, n), <span class="at">L =</span> <span class="cn">NULL</span>, <span class="at">m =</span> <span class="dv">0</span>, <span class="at">weights =</span> <span class="cn">NULL</span>,</span>
+<span id="cb47-4"><a href=""></a>     <span class="at">ran.gen =</span> <span class="cf">function</span>(d, p) d, <span class="at">mle =</span> <span class="cn">NULL</span>, <span class="at">simple =</span> <span class="cn">FALSE</span>, ...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>重點引數：<code>data</code>；<code>statistic</code>——一個<em>（資料, 選擇）的函式</em>，第二個引數的意義由 <code>stype</code> 決定（<code>"i"</code> 索引、<code>"f"</code> 次數、<code>"w"</code> 權重）；<code>R</code>——重抽次數；<code>sim</code>——<code>"ordinary"</code>、<code>"parametric"</code>、<code>"balanced"</code>、<code>"permutation"</code>、<code>"antithetic"</code>；多樣本問題用 <code>strata</code>；參數化模擬用 <code>ran.gen</code>／<code>mle</code>；<code>simple=TRUE</code> 以時間換記憶體。</p>
+<ul>
+<li><code>statistic</code>：函式 <code>function(data, i)</code>，從重新抽樣的第 <code>i</code> 列計算統計量（<code>stype = "i"</code>：索引）；</li>
+<li><code>R</code>：重新抽樣的次數，例如 1,000 次以上；</li>
+<li><code>sim</code>：一般的 <code>"ordinary"</code> 重新抽樣，或 <code>"parametric"</code>、<code>"balanced"</code>、<code>"permutation"</code>、<code>"antithetic"</code>；</li>
+<li><code>strata</code>：在組內重新抽樣；<code>ran.gen</code> 和 <code>mle</code> 用於參數型拔靴法。</li>
+</ul>
 </section>
-<section id="範例中位數有多偏" class="slide level2 tight">
-<h2>範例：中位數有多偏？</h2>
-<p>媒體報導房價<em>中位數</em>。對 2008 年 6 月舊金山成交價拔靴：</p>
+<section id="例子中位數的拔靴法" class="slide level2 tight">
+<h2>例子：中位數的拔靴法</h2>
+<p>臭氧濃度的分配是偏斜的，所以中位數比平均數更適合做摘要。樣本中位數有多精確？</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href=""></a>temp <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">".rda"</span>)</span>
-<span id="cb43-2"><a href=""></a><span class="fu">download.file</span>(<span class="st">"https://raw.githubusercontent.com/cran/nutshell/master/data/sanfrancisco.home.sales.rda"</span>,</span>
-<span id="cb43-3"><a href=""></a>              temp, <span class="at">mode =</span> <span class="st">"wb"</span>)</span>
-<span id="cb43-4"><a href=""></a><span class="fu">load</span>(temp)</span>
-<span id="cb43-5"><a href=""></a>home.sale.prices.june2008 <span class="ot">&lt;-</span> <span class="fu">subset</span>(sanfrancisco.home.sales,</span>
-<span id="cb43-6"><a href=""></a>  <span class="fu">format</span>(date, <span class="st">"%Y-%m"</span>)<span class="sc">==</span><span class="st">"2008-06"</span>)<span class="sc">$</span>price</span>
-<span id="cb43-7"><a href=""></a><span class="fu">library</span>(boot)</span>
-<span id="cb43-8"><a href=""></a>b <span class="ot">&lt;-</span> <span class="fu">boot</span>(<span class="at">data=</span>home.sale.prices.june2008,</span>
-<span id="cb43-9"><a href=""></a>          <span class="at">statistic=</span><span class="cf">function</span>(d, i) { <span class="fu">median</span>(d[i]) },</span>
-<span id="cb43-10"><a href=""></a>          <span class="at">R=</span><span class="dv">1000</span>)</span>
-<span id="cb43-11"><a href=""></a>b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href=""></a><span class="fu">library</span>(boot)</span>
+<span id="cb48-2"><a href=""></a>oz <span class="ot">&lt;-</span> <span class="fu">na.omit</span>(airquality<span class="sc">$</span>Ozone)</span>
+<span id="cb48-3"><a href=""></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb48-4"><a href=""></a>b <span class="ot">&lt;-</span> <span class="fu">boot</span>(<span class="at">data =</span> oz, <span class="at">statistic =</span> <span class="cf">function</span>(d, i) <span class="fu">median</span>(d[i]), <span class="at">R =</span> <span class="dv">1000</span>)</span>
+<span id="cb48-5"><a href=""></a>b</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 ORDINARY NONPARAMETRIC BOOTSTRAP
 
 
 Call:
-boot(data = home.sale.prices.june2008, statistic = function(d, 
-    i) {
-    median(d[i])
-}, R = 1000)
+boot(data = oz, statistic = function(d, i) median(d[i]), R = 1000)
 
 
 Bootstrap Statistics :
     original  bias    std. error
-t1*   845000   -2548    22045.34</code></pre>
+t1*     31.5  -0.185    3.681824</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href=""></a><span class="fu">boot.ci</span>(b, <span class="at">type =</span> <span class="st">"perc"</span>)     <span class="co"># 95% 百分位數信賴區間</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+Based on 1000 bootstrap replicates
+
+CALL : 
+boot.ci(boot.out = b, type = "perc")
+
+Intervals : 
+Level     Percentile     
+95%   (23, 38 )  
+Calculations and Intervals on Original Scale</code></pre>
 </div>
 </div>
-<p>結論：在這裡中位數是非常輕微有偏的估計量——而且我們順便拿到了它的標準誤，完全不靠常態假設。</p>
+<p><code>original</code> 是樣本中位數，<code>bias</code> 是估計的偏誤，<code>std. error</code> 是拔靴標準誤。這個信賴區間不需要假設資料為常態分配。</p>
 </section>
 <section id="版權聲明" class="slide level2">
 <h2>版權聲明</h2>
 <ul>
-<li><p><strong>版權。</strong> 本講義改編自 Joseph Adler 著、O’Reilly Media 出版之 <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）。原著作者與出版社保留一切權利。</p></li>
-<li><p><strong>僅限非商業用途。</strong> 本教材僅供教學使用，不得用於商業營利。</p></li>
-<li><p><strong>標示出處。</strong> 任何重製、散布或使用本教材，皆須妥善標註原始出處。</p></li>
+<li><strong>來源。</strong> 本章的主題安排參考 Adler, J. (2012). <em>R in a Nutshell: A Desktop Quick Reference</em>（第二版）第 16 章，O’Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。</li>
+<li><strong>軟體與資料。</strong> R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 <code>?mtcars</code>。</li>
+<li><strong>使用規範。</strong> 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。</li>
 </ul>
 
 </section></section>
