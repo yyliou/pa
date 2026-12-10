@@ -43,116 +43,119 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 # **R 與生物資訊**
 
-## Bioconductor 是什麼
+## 什麼是 Bioconductor
 
-全書大半與領域無關；本章是例外，聚焦**生物資訊**。**Bioconductor** 是一個開源的 R 套件專案，用於分析高通量基因體資料——微陣列、次世代定序等。它有自己的發布週期、自己的儲存庫（與 CRAN 分開），以及讓數百個套件互通的共用資料結構。
+本章轉向一個應用領域：**生物資訊**。**Bioconductor**（bioconductor.org）是一套開放原始碼的 R 套件集合，用來分析基因體資料，例如基因表現微陣列，以及 DNA 或 RNA 定序資料。它有自己的套件儲存庫，和 CRAN 分開，每年發行兩次，每一版都對應一個 R 版本。這些套件共用相同的資料類別，所以一個套件的輸出可以直接交給另一個套件使用。
 
 ::: {.callout-note}
-**安裝方式與 CRAN 不同。** Bioconductor 套件用自家安裝程式——以往是 `biocLite`，現在是 `BiocManager`：
+**安裝方式和 CRAN 不同。** Bioconductor 套件要用 `BiocManager` 套件安裝，它會挑選和你的 R 相符的版本：
 
 ```{r,eval=FALSE,echo=TRUE}
 install.packages("BiocManager")
-BiocManager::install(c("affy", "GEOquery", "limma"))
+BiocManager::install(c("affy", "affydata", "GEOquery", "limma", "ALL"))
 ```
 :::
 
 # 實作範例
 
-## 載入原始表現量資料
+## 讀入原始表現資料
 
-範例分析一份乳癌微陣列研究（GEO 編號 GSE2034，Affymetrix HG-U133A 平台）。Affymetrix 原始資料存在 **`.CEL`** 檔，用 `affy` 套件的 `ReadAffy` 批次讀入：
+一片 Affymetrix 微陣列可以測量一個樣本中數千個基因的活性。每片陣列的原始測量值存在一個 **`.CEL` 檔**中，`affy` 套件的 `ReadAffy()` 可以一次讀入資料夾裡所有的 CEL 檔。想不下載資料就先練習，`affydata` 套件附有 `Dilution`，是四片陣列的原始資料：
 
 ```{r,eval=FALSE,echo=TRUE}
 library(affy)
-GSE2034 <- ReadAffy()                          # 讀工作目錄下所有 .CEL
-# 或明確指名：
-GSE2034.smpl <- ReadAffy(filenames=paste0("GSM", 36777:36800, ".CEL"))
-GSE2034                                         # 一個 AffyBatch 物件
+library(affydata)
+data(Dilution)                              # 4 片陣列，已經讀入
+Dilution                                    # 一個 AffyBatch 物件
+raw <- ReadAffy(celfile.path = "cel_files") # 你自己的 CEL 檔
 ```
 
-`ReadAffy` 回傳一個 **`AffyBatch`**——未處理的探針層級強度，外加把探針對應到 HG-U133A 上 22,283 個探針集的晶片定義（`cdf`）。
+結果是一個 **`AffyBatch`**：每片陣列上每個探針的原始強度。另有一個晶片描述檔（CDF）記錄哪些探針屬於哪個**探針組**（probe set），一個探針組測量一個轉錄本。
 
 ## 從原始資料到表現量
 
-原始強度必須先**品管、背景校正、正規化、依探針集彙總、取對數**，才能分析：
+原始強度在不同陣列之間還不能直接比較，必須先經過**品質檢查、背景校正、標準化、依探針組彙總，以及對數轉換**：
 
 ```{r,eval=FALSE,echo=TRUE}
-library(simpleaffy)
-qc(GSE2034)                          # 品管報告
-
-# 一步完成正規化＋彙總（有多種方法）：
-eset <- rma(GSE2034)                 # robust multi-array average -> ExpressionSet
-# 或：vsnrma(GSE2034)、expresso(GSE2034, ...)
+boxplot(Dilution)      # 各陣列的強度分配應該相近
+hist(Dilution)         # 密度曲線，每片陣列一條
+eset <- rma(Dilution)  # 背景校正、標準化、彙總、log2：一次完成
+eset                   # 一個 ExpressionSet
 ```
 
-`rma`（及親戚 `vsnrma`、`expresso`）把 AffyBatch 收斂成一個 **`ExpressionSet`**——Bioconductor 的核心容器。
+`rma()`（robust multi-array average）是最常用的一步完成方法；`expresso()` 讓你分別選擇每個步驟，`arrayQualityMetrics` 套件則會產生完整的品質報告。結果是一個 **`ExpressionSet`**，也就是下一節介紹的標準容器。
 
-## 從 GEO 載入已處理資料
+## 從 GEO 讀入處理好的資料
 
-處理好的表現量集往往已公開——`GEOquery::getGEO` 直接下載：
+許多研究會把處理好的資料存放在 NCBI 的**基因表現資料庫**（Gene Expression Omnibus，GEO）。`GEOquery` 套件的 `getGEO()` 可以依登錄號下載一個資料系列。例子：GSE19804（Lu et al., 2010），台灣 60 位不吸菸女性的肺腫瘤組織與配對的正常組織，以 HG-U133 Plus 2.0 陣列（平台 GPL570）測量：
 
 ```{r,eval=FALSE,echo=TRUE}
 library(GEOquery)
-GSE2034.geo <- getGEO("GSE2034")     # 一個 ExpressionSet 串列
-class(GSE2034.geo[[1]])
-## [1] "ExpressionSet"
+lung_list <- getGEO("GSE19804")   # 一個串列，每個平台一個 ExpressionSet
+lung <- lung_list[[1]]
+dim(exprs(lung))                   # 探針組 x 樣本（120）
 ```
 
-不需要 `.CEL` 檔——分析可以從單一下載開始。
+不需要 CEL 檔：分析可以直接從處理好的數值開始。如果想自己做前處理，可以用 `getGEOSuppFiles()` 下載原始 CEL 檔。
 
 # ExpressionSet
 
-## 核心資料結構的解剖
+## 核心資料結構的組成
 
-**`ExpressionSet`** 把一個實驗所需的一切打包，並附存取函式：
+一個 **`ExpressionSet`** 把同一個實驗的各個部分放在一起，每個部分都有自己的存取函式：
 
-| 組件 | 存取函式 | 內容 |
+| 組成部分 | 存取函式 | 內容 |
 |---|---|---|
-| 表現量矩陣 | `exprs()` | 基因（列）× 樣本（欄） |
-| 表型資料 | `pData()`／`phenoData()` | 每*樣本*的詮釋資料（處置、結果……） |
-| 特徵資料 | `fData()`／`featureData()` | 每*基因*的註解 |
-| 實驗資訊 | `experimentData()` | 研究層級描述 |
-| 註解 | `annotation()` | 平台，例如 `"GPL96"` |
+| 表現量矩陣 | `exprs()` | 探針組（列）× 樣本（欄） |
+| 表型資料 | `pData()` / `phenoData()` | 每個*樣本*一列：處置、結果…… |
+| 特徵資料 | `fData()` / `featureData()` | 每個*探針組*一列：基因註解 |
+| 實驗資訊 | `experimentData()` | 研究的說明 |
+| 註解 | `annotation()` | 陣列種類，例如 `"hgu95av2"` |
+
+例子：`ALL` 資料套件，一項有 128 位病人的白血病研究：
 
 ```{r,eval=FALSE,echo=TRUE}
-dim(exprs(eset))            # 基因 x 樣本
-head(pData(eset))           # 樣本詮釋資料
+library(ALL); data(ALL)
+dim(exprs(ALL))                                  # 12,625 個探針組 x 128 位病人
+head(pData(ALL)[, c("sex", "age", "BT", "mol.biol")])
 ```
 
 ## 對齊表型資料
 
-真實研究需要把臨床／表型資料連結到表現量矩陣。替換或合併 `pData`：
+臨床資訊常常放在另一個檔案中。把它附加到 `ExpressionSet` 之前，要先讓它的列順序和表現量矩陣中的**樣本順序相同**。請依樣本編號比對，不要依位置對應：
 
 ```{r,eval=FALSE,echo=TRUE}
-# 建好表型資料再掛上
-pData(eset) <- new("AnnotatedDataFrame", data=clinical.df)
-# 或把 GEO 表型與自己的合併：
-merged <- merge(pData(GSE2034.geo[[1]]), my.clinical, by="sample")
-pData(GSE2034.geo[[1]]) <- merged
+clinical <- read.csv("clinical.csv")         # 每個樣本一列，含 sample_id 欄
+clinical <- clinical[match(sampleNames(eset), clinical$sample_id), ]
+stopifnot(identical(clinical$sample_id, sampleNames(eset)))   # 檢查順序
+rownames(clinical) <- clinical$sample_id
+pData(eset) <- clinical
 ```
 
-在兩個來源之間對齊樣本是麻煩所在——書中花了不少功夫讓列的順序對得上。
+`match()` 依照 `sampleNames(eset)` 的順序重新排列臨床資料表。如果有樣本缺漏或順序不對，`stopifnot()` 會停下來並報錯。這裡若沒有察覺對錯了，每片陣列都會被配上錯誤的結果。
 
-## 下游：差異表現
+## 後續分析：差異表現
 
-有了表型對齊的 `ExpressionSet`，標準的下一步是找出**差異表現基因**——套件 `limma`（微陣列線性模型）：
+表現量和表型資料放進同一個物件之後，常見的下一步是找出**差異表現基因**，也就是在不同組別之間表現量有差異的基因。`limma` 套件對每個探針組各估計一個線性模型：
 
 ```{r,eval=FALSE,echo=TRUE}
 library(limma)
-design <- model.matrix(~ pData(eset)$outcome)
-fit <- lmFit(eset, design)           # 每個基因配一個線性模型
-fit <- eBayes(fit)                   # 經驗貝氏調節
-topTable(fit, number=20)             # 前 20 個差異表現基因
+bcell <- ALL[, ALL$BT %in% c("B", "B1", "B2", "B3", "B4") &
+               ALL$mol.biol %in% c("BCR/ABL", "NEG")]
+group <- factor(bcell$mol.biol, levels = c("NEG", "BCR/ABL"))
+design <- model.matrix(~ group)
+fit <- eBayes(lmFit(bcell, design))   # 調節式 t 檢定，每個探針組一個
+topTable(fit, coef = 2, number = 10)  # BCR/ABL 病人差異最大的 10 個基因
 ```
 
+`eBayes()` 借用數千個基因的資訊來穩定每個基因的變異數估計；`topTable()` 報告調整後的 p 值，考慮了同時檢定這麼多基因的問題。
+
 ::: {.callout-tip}
-**為什麼要獨立的生態系？** 基因體資料龐大、結構化（基因 × 樣本 × 註解）、方法繁多。Bioconductor 的共用 `ExpressionSet`（及後繼者如 `SummarizedExperiment`）讓正規化、檢定、註解、視覺化等數十個套件能彼此接合。你學的 R 直接通用；只有資料結構與安裝程式是特殊的。
+**為什麼要有獨立的生態系？** 基因體資料量大而且有結構：特徵 × 樣本，再加上註解。`ExpressionSet` 和用於定序計數資料的 `SummarizedExperiment`（`DESeq2`、`edgeR` 都使用它）這類共用容器，讓標準化、檢定、註解和繪圖的套件可以互相搭配。其他部分都是你已經學會的 R。
 :::
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 25 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

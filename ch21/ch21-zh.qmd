@@ -43,45 +43,45 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 # **預測類別**
 
-## 迴歸的類別表親
+## 迴歸的類別版表親
 
-**分類模型**預測*類別*反應——垃圾信或正常信、患病或健康、屬於哪一類。工具與第二十章相互呼應，但反應變數是因子。本章的貫穿範例是 **Spambase**：4,601 封電子郵件、57 個數值特徵，各標記為垃圾信或否。
+**分類模型**預測的是**類別**反應變數：顧客會不會流失、貸款會不會違約、消費者會選哪一種產品。流程和第二十章相同，只是反應變數是因子。
 
-我們從線性方法（邏輯斯迴歸、判別分析）走到樹與集成（bagging、boosting、隨機森林），再到神經網路與 SVM。
+貫穿本章的例子：MASS 套件的 `Pima.tr` 和 `Pima.te` 資料。資料記錄美國亞利桑那州皮馬族（Pima）女性的七項健康測量值（`npreg` 懷孕次數、`glu` 血糖、`bp` 血壓、`skin` 皮脂厚度、`bmi`、`ped` 糖尿病家族指標、`age` 年齡），以及是否罹患糖尿病（`type`：Yes 或 No）。我們用 `Pima.tr` 的 200 位女性估計模型，再用 `Pima.te` 的 332 位測試。
+
+本章從線性方法（邏輯斯迴歸、判別分析）開始，接著是樹與集成方法，最後是類神經網路、支援向量機和最近鄰法。
 
 # 線性分類模型
 
 ## 邏輯斯迴歸
 
-**二元**反應的主力：`family=binomial` 的 `glm`，建模結果的對數勝算（log-odds）：
+對**二元**反應變數，標準的模型是 `family = binomial` 的 `glm()`。它把「Yes」的對數勝算（log-odds）建模成預測變數的線性函數：
 
-```{r,eval=FALSE,echo=TRUE}
-spam.model <- glm(is_spam ~ ., data=spambase, family=binomial(link="logit"))
-summary(spam.model)
-predict(spam.model, newdata, type="response")   # 預測機率
+```{r,echo=TRUE}
+library(MASS)
+fit_glm <- glm(type ~ ., data = Pima.tr, family = binomial)
+round(coef(summary(fit_glm)), 3)
+prob <- predict(fit_glm, newdata = Pima.te, type = "response")  # 機率
+pred <- ifelse(prob > 0.5, "Yes", "No")                          # 類別標籤
+table(predicted = pred, actual = Pima.te$type)                   # 混淆矩陣
 ```
 
-- `summary` 報告係數、z 值、p 值，外加**虛無與殘差離差（deviance）**及 **AIC**（不是 R²）。
-- `type="response"` 回傳機率；設門檻（如 0.5）轉成類別標籤。
-- 「Number of Fisher Scoring iterations」報告 IRLS 配適多快收斂。
-- 多類別延伸：`nnet::multinom`（多項對數線性模型），或有序結果用 `MASS::polr`。
+- 血糖（`glu`）和家族指標（`ped`）是最強的預測變數。
+- `type = "response"` 傳回機率，再用一個門檻（這裡是 0.5）轉成類別。在測試資料上，80% 的女性被正確分類（332 位中的 266 位）。
+- `summary()` 報告的是虛無與殘差**離差**（deviance）以及 **AIC**，而不是 R²。
+- 超過兩個類別：`nnet::multinom()`；有順序的類別：`MASS::polr()`。
 
 ## 線性與彈性判別分析
 
-判別分析找出最能*分隔*類別的（線性）預測變數組合——`MASS::lda`（二次邊界用 `qda`）：
+**線性判別分析**（linear discriminant analysis，LDA）找出最能區分各類別的預測變數線性組合。`MASS::lda()` 估計它，`qda()` 則允許彎曲的（二次）邊界：
 
-```{r,eval=FALSE,echo=TRUE}
-library(MASS)
-iris.lda <- lda(Species ~ ., data=iris)
-predict(iris.lda, iris)$class          # 預測類別
+```{r,echo=TRUE}
+fit_lda <- lda(type ~ ., data = Pima.tr)
+pred_lda <- predict(fit_lda, Pima.te)$class
+mean(pred_lda == Pima.te$type)          # 正確分類的比例
 ```
 
-更豐富的變體在套件 `mda`：
-
-- **`fda`**——*彈性*判別分析（透過迴歸做非線性邊界）；
-- **`mda`**——*混合*判別分析（每類別為高斯混合）。
-
-LDA 假設各類別共變異數相等、預測變數大致常態；QDA 鬆綁共變異數相等的假設。
+LDA 假設預測變數大致為常態分配，而且各類別的共變異數相同；QDA 放寬了共變異數相同的假設。`mda` 套件另外提供彈性判別分析（`fda()`）和混合判別分析（`mda()`），處理更複雜的邊界。
 
 ## 對數線性模型
 
@@ -99,89 +99,93 @@ loglm(~ Sex*Class + Survived, data=Titanic)     # Sex、Class 有關聯
 
 ## 分類樹：rpart
 
-`rpart` 以**遞迴分割**建樹——反覆挑出最能分隔類別的特徵來切：
+`rpart()` 用**遞迴分割**（recursive partitioning）長出一棵**樹**：它一再依照最能區分各類別的變數和切點把資料分開：
 
-```{r,eval=FALSE,echo=TRUE}
+```{r,echo=TRUE,fig.height=3.8}
 library(rpart)
-spam.tree <- rpart(is_spam ~ ., data=spambase)
-spam.tree                                  # 各分裂的文字描述
-printcp(spam.tree)                         # CP 表：複雜度 vs. 誤差
-plot(spam.tree); text(spam.tree)           # 畫出來
-spam.tree.pruned <- prune(spam.tree, cp=0.01)   # 修剪避免過度配適
+fit_tree <- rpart(type ~ ., data = Pima.tr)
+plot(fit_tree, margin = 0.1); text(fit_tree, cex = 0.7)
+mean(predict(fit_tree, Pima.te, type = "class") == Pima.te$type)
 ```
 
-`printcp`／`plotcp` 的輸出（CP、nsplit、rel error、xerror）指引**修剪**：選使交叉驗證誤差最小的複雜度參數。
+樹很容易閱讀：從上往下沿著分割走到一片葉子即可。大樹會**過度配適**訓練資料。`printcp(fit_tree)` 列出每種樹大小的交叉驗證誤差（`xerror`），`prune(fit_tree, cp = ...)` 則把樹修剪回誤差最小的大小。
 
 ## Bagging 與 Boosting
 
-單棵樹不穩定；樹的**集成**準得多：
+資料稍有變動，單一棵樹就可能大幅改變。由許多棵樹組成的**集成**（ensemble）比較穩定，通常也比較準確：
 
-- **Bagging**（拔靴聚合）——`ipred::bagging` 或 `adabag::bagging`：對拔靴樣本配多棵樹、平均／投票。降低變異。
-- **Boosting**——`ada::ada` 或 `adabag::boosting`（AdaBoost）、`gbm::gbm`（梯度提升）：*依序*配樹，每棵聚焦前一棵的錯誤。同時降低偏誤與變異。
+- **Bagging**（bootstrap aggregating），`ipred::bagging()` 或 `adabag::bagging()`：用拔靴樣本估計許多棵樹，再讓它們投票，主要用來降低變異。
+- **Boosting**，`adabag::boosting()` 和 `ada::ada()`（AdaBoost），或 `gbm::gbm()`（梯度提升）：**一棵接一棵**地估計樹，每一棵都專注在前面幾棵分錯的個案上。
 
 ```{r,eval=FALSE,echo=TRUE}
 library(adabag)
-spam.bag  <- bagging(is_spam ~ ., data=spambase)
-spam.boost <- boosting(is_spam ~ ., data=spambase)
-predict(spam.boost, newdata)$class
+fit_bag   <- bagging(type ~ ., data = Pima.tr)
+fit_boost <- boosting(type ~ ., data = Pima.tr)
+predict(fit_boost, newdata = Pima.te)$class
 ```
 
-這些是極易平行的——每棵樹獨立配適（第二十六章）。
+bagging 集成中的每棵樹彼此獨立，所以可以平行估計（第二十六章）。
 
 ## 隨機森林
 
-`randomForest` 既對樹做 bagging、*又*在每個分裂隨機限制可考慮的特徵，使樹彼此去相關——通常是最強的現成分類器：
+`randomForest()` 在 bagging 之外再加上第二種隨機性：每次分割時，只能從隨機挑選的一部分預測變數中選擇，讓各棵樹彼此較不相似：
 
 ```{r,eval=FALSE,echo=TRUE}
 library(randomForest)
-spam.rf <- randomForest(is_spam ~ ., data=spambase, ntree=500)
-spam.rf                                # OOB 誤差估計＋混淆矩陣
-importance(spam.rf)                    # 變數重要性
-predict(spam.rf, newdata)
+set.seed(1)
+fit_rf <- randomForest(type ~ ., data = Pima.tr, ntree = 500)
+fit_rf                       # 袋外（OOB）誤差與混淆矩陣
+importance(fit_rf)           # 各預測變數的貢獻程度
+predict(fit_rf, newdata = Pima.te)
 ```
 
-關鍵旋鈕：`ntree`（樹數）、`mtry`（每次分裂試的特徵數）。**袋外（OOB）**誤差是免費又誠實的準確度估計——不必另留測試集。
+主要的設定是 `ntree`（樹的數目）和 `mtry`（每次分割時可選的預測變數個數）。每棵樹都會留下約三分之一的資料沒有用到，預測這些被留下的個案就得到**袋外**（out-of-bag，OOB）誤差，這是不需要另外準備測試集的誠實準確度估計。
 
 # 神經網路與 SVM
 
-## 神經網路
+## 類神經網路
 
-`nnet::nnet` 配適單一隱藏層的前饋網路：
+`nnet::nnet()` 估計只有一個隱藏層的前饋式類神經網路：
 
 ```{r,eval=FALSE,echo=TRUE}
 library(nnet)
-spam.nn <- nnet(is_spam ~ ., data=spambase, size=10, decay=0.01, maxit=200)
-predict(spam.nn, newdata, type="class")
+fit_nn <- nnet(type ~ ., data = Pima.tr, size = 5, decay = 0.01, maxit = 500)
+predict(fit_nn, newdata = Pima.te, type = "class")
 ```
 
-`size` 設隱藏單元數、`decay` 是權重正則化（抑制過度配適）、`maxit` 限制迭代。（現代深度學習住在 `keras`／`torch`，想法相同、規模放大。）
+`size` 是隱藏單元的個數，`decay` 懲罰過大的權重以減少過度配適，`maxit` 限制疊代次數。請先把預測變數標準化（例如用 `scale()`），因為預測變數的範圍差異很大時，網路的訓練效果很差。多層的深度學習則使用 `torch`、`keras` 等套件。
 
 ## 支援向量機
 
-`e1071::svm` 找最大邊際的邊界，以核函數處理非線性：
+`e1071::svm()` 尋找各類別之間間隔（margin）最寬的邊界；**核函數**（kernel）讓邊界可以是彎曲的：
 
 ```{r,eval=FALSE,echo=TRUE}
 library(e1071)
-spam.svm <- svm(is_spam ~ ., data=spambase,
-                type="C-classification", kernel="radial")
-predict(spam.svm, newdata)
-naiveBayes(is_spam ~ ., data=spambase)   # 同套件還有單純貝氏
+fit_svm <- svm(type ~ ., data = Pima.tr, kernel = "radial")
+predict(fit_svm, newdata = Pima.te)
+naiveBayes(type ~ ., data = Pima.tr)     # 同一套件中的單純貝氏分類器
 ```
 
-`type="C-classification"` 是標準分類器；`kernel` 可為 `"linear"`、`"polynomial"`、`"radial"`（RBF）、`"sigmoid"`。用 `tune` 調 cost 與核參數。同套件的 `naiveBayes` 提供快速的機率式基準。
+反應變數是因子時，`svm()` 就做分類。`kernel` 可以是 `"linear"`、`"polynomial"`、`"radial"` 或 `"sigmoid"`，`tune()` 可以搜尋 `cost` 和 `gamma` 的適當值。同一套件的 `naiveBayes()` 是快速的機率型基準模型。
 
-## k 最近鄰，以及如何選模型
+## k 最近鄰法，以及如何選擇模型
 
-最簡單的分類器——`class::knn(train, test, cl, k)`——以最近 `k` 個鄰居的多數決替每點標記；根本沒有「配適」模型。
+最簡單的分類器 `class::knn(train, test, cl, k)`，以最接近的 `k` 筆訓練個案多數決，替每個新個案貼上標籤，事前不需要估計任何東西。請先把預測變數標準化，讓距離可以互相比較：
+
+```{r,echo=TRUE}
+library(class)
+train_x <- scale(Pima.tr[, 1:7])
+test_x  <- scale(Pima.te[, 1:7], center = attr(train_x, "scaled:center"),
+                 scale = attr(train_x, "scaled:scale"))
+mean(knn(train_x, test_x, cl = Pima.tr$type, k = 15) == Pima.te$type)
+```
 
 ::: {.callout-tip}
-**沒有萬用最佳解。** 邏輯斯迴歸好解釋；LDA 要檢查的假設少；樹好讀；**隨機森林與 boosting 通常在純準確度上勝出**；SVM 在高維出色；kNN 是快速基準。用獨立測試集或交叉驗證誠實比較，並以**混淆矩陣**判斷、別只看整體準確度。
+**沒有永遠最好的方法。** 在這 200 筆訓練資料上，邏輯斯迴歸和 LDA（正確率 80%）勝過分類樹（73%）和 kNN（77%）；資料量較大時，隨機森林等集成方法常常勝出。一定要用模型**沒有**訓練過的資料（測試集或交叉驗證）來比較，而且要看混淆矩陣，不能只看整體正確率：在這個例子裡，漏掉一位糖尿病患比誤判一位健康的人更嚴重。
 :::
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 21 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

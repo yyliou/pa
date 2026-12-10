@@ -45,106 +45,117 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 ## Measure First, Then Optimize
 
-The golden rule: **never optimize blindly**. Find where time and memory actually go, then fix *that*. R gives you tools for both.
+Most programs spend most of their time in a small part of the code. Guessing which part is usually wrong, so **measure first**: find where the time and memory actually go, fix that part, and stop when the program is fast enough. This chapter shows R's tools for measuring and the main ways to speed up R code.
 
 # Measuring Performance
 
 ## Timing: system.time
 
-The simplest measurement — wrap any expression:
+Wrap any expression in `system.time()` to see how long it takes:
 
 ```{r,echo=TRUE}
 system.time(for (i in 1:1e6) sqrt(i))
 ```
 
-Three numbers: **user time** (work R itself did), **system time** (work the OS did on R's behalf), **elapsed time** (wall clock). `gcFirst=TRUE` (the default) runs garbage collection first for a cleaner reading. (For careful microbenchmarks the modern `microbenchmark` and `bench` packages repeat and compare.)
+- **elapsed**: real (clock) time, usually the number you care about;
+- **user**: CPU time spent running R itself;
+- **system**: CPU time the operating system spent on R's behalf, for example reading files or allocating memory.
+
+Elapsed time can be larger than user + system when R waits for a disk or network, and smaller when work runs on several cores. `gcFirst = TRUE` (the default) frees unused memory before timing, so earlier work does not distort the result. Short timings are noisy: repeat them, or use the `bench` or `microbenchmark` packages, which run each expression many times.
 
 ## Profiling: Rprof and summaryRprof
 
-To see *where* the time goes across a whole program, **profile** it:
+To find **where** a longer program spends its time, **profile** it:
 
 ```{r,eval=FALSE,echo=TRUE}
-Rprof("Rprof.out", interval = 0.02, memory.profiling = FALSE)
-do.stuff()                       # ... your code ...
-Rprof(NULL)                      # stop profiling
-summaryRprof("Rprof.out")        # which functions ate the time
+Rprof("profile.out", interval = 0.02)   # start: record every 0.02 seconds
+my_analysis()                           # the code you want to study
+Rprof(NULL)                             # stop recording
+summaryRprof("profile.out")$by.self     # time spent in each function
 ```
 
-`Rprof` samples the call stack every `interval` seconds and writes to a file; `Rprof(NULL)` stops it. `summaryRprof` ranks functions by self- and total time (and, with `memory=`, by allocation). This is how you find the *one* line consuming most of the runtime — often a surprise.
+`Rprof()` notes which function is running at every `interval` and writes it to a file. `summaryRprof()` adds up these samples: `by.self` counts time in a function's own code, and `by.total` also includes the functions it calls. Start optimizing at the top of the list. The `profvis` package shows the same information as an interactive chart.
 
 ## Monitoring Memory
 
 ```{r,echo=TRUE}
-gc()                             # garbage-collect AND report usage
-object.size("Hello world!")      # approximate size of one object
+gc()                                             # free unused memory, report usage
+print(object.size(mtcars), units = "Kb")
+print(object.size(numeric(1e6)), units = "Mb")   # one million numbers
 ```
 
-- **`gc()`** forces garbage collection *and* reports memory in use.
-- **`object.size(x)`** estimates an object's footprint — invaluable when a "small" data frame is secretly huge.
-- **`memory.profile()`** breaks usage down by object type. (The old Windows-only `memory.size()`/`memory.limit()` were retired in R 4.2.)
-- **`Rprofmem(filename, threshold=)`** logs large allocations (R must be built with memory profiling).
+- **`gc()`** runs garbage collection (frees memory that nothing uses any more) and reports memory in use. R does this automatically, so you rarely need to call it.
+- **`object.size(x)`** estimates the memory an object takes. Each number takes 8 bytes, so a million take about 7.6 Mb.
+- **`memory.profile()`** counts objects by type. The Windows-only `memory.size()` and `memory.limit()` stopped working in R 4.2.
+- **`Rprofmem(filename, threshold)`** logs every allocation larger than `threshold` bytes, in R builds that have memory profiling enabled.
 
 # Optimizing Your Code
 
 ## Use Vector Operations
 
-R's single biggest speed lever: replace **iterative element-by-element code with whole-vector operations**. The Chapter 8 example, dramatized — growing a vector in a loop versus working on it at once:
+The biggest speed gain in R usually comes from replacing an element-by-element loop with **one operation on a whole vector**. Three ways to compute $1^2, 2^2, \dots, n^2$:
 
 ```{r,echo=TRUE}
-slow <- function(n) { v <- NA; for (i in 1:n) v[i] <- i^2; v }
-fast <- function(n) { (1:n)^2 }
-system.time(slow(50000))["elapsed"]
-system.time(fast(50000))["elapsed"]
+grow_c     <- function(n) { v <- c();        for (i in 1:n) v <- c(v, i^2); v }
+prealloc   <- function(n) { v <- numeric(n); for (i in 1:n) v[i] <- i^2;    v }
+vectorized <- function(n) (1:n)^2
+n <- 20000
+system.time(grow_c(n))["elapsed"]
+system.time(prealloc(n))["elapsed"]
+system.time(vectorized(n))["elapsed"]
 ```
 
-The vectorized version is dramatically faster *and* clearer. Two reasons: the loop's body re-dispatches R functions tens of thousands of times, and **growing a vector reallocates it on every step**. Pre-allocating (`v <- numeric(n)`) helps; vectorizing helps far more.
+`c(v, i^2)` copies the whole vector every time it adds one element, so the work grows with the square of `n`. Creating the full vector first with `numeric(n)` avoids the copying. The vectorized version also drops the R-level loop: one call does all the work in compiled C code, which is the fastest and the easiest to read.
 
 ## Transform Problems to Use Built-in Functions
 
-Many loops can be rephrased as calls to functions implemented in C:
+Many loops can be rewritten as calls to functions written in C:
 
-- the **apply family** — `sapply`, `lapply`, `vapply`, `mapply`, `tapply` (Chapters 9, 12);
-- **matrix algebra** — `%*%`, `crossprod`, `rowSums`, `colMeans` instead of nested loops;
-- **`outer`**, `cumsum`, `diff`, `tabulate`, `findInterval` for common patterns.
+- the **apply family**: `sapply()`, `lapply()`, `vapply()`, `mapply()`, `tapply()` (Chapters 9 and 12) make code shorter, although they still call an R function for each element;
+- **matrix algebra**: `%*%`, `crossprod()`, `rowSums()` and `colMeans()` instead of nested loops;
+- **vectorized helpers**: `outer()`, `cumsum()`, `diff()`, `tabulate()`, `findInterval()`.
 
 ```{r,echo=TRUE}
-m <- matrix(1:1e6, ncol=1000)
-system.time(apply(m, 2, sum))["elapsed"]      # readable
-system.time(colSums(m))["elapsed"]            # built-in, far faster
+m <- matrix(runif(1e6), ncol = 1000)
+system.time(apply(m, 2, sum))["elapsed"]   # calls sum() once per column
+system.time(colSums(m))["elapsed"]         # one call, all done in C
 ```
 
-The lesson: a built-in that does the loop *inside C* beats any R-level loop.
+Both give the same 1,000 column sums, but `colSums()` is faster because it avoids 1,000 separate calls to `sum()`. Exact times vary from run to run.
 
 ## Lookup Performance: Environments as Hash Tables
 
-Repeatedly looking values up by name? A **named vector or list** does a linear scan; an **environment** is a hash table with near-constant-time lookup. For thousands of keyed lookups, store the data in an environment:
+Looking up one name in a **named vector or list** scans the names from the start, so each lookup gets slower as the table grows. An **environment** is a hash table: a lookup takes about the same time however large it is.
 
 ```{r,echo=TRUE}
-e <- new.env()
-assign("BG", 42, envir=e)        # or e[["BG"]] <- 42
-get("BG", envir=e)               # O(1) lookup
+set.seed(1)
+keys <- paste0("id", 1:1e5)
+prices_vec <- setNames(runif(1e5), keys)                    # named vector
+prices_env <- list2env(as.list(prices_vec), hash = TRUE)   # environment
+wanted <- sample(keys, 1000)
+system.time(for (k in wanted) prices_vec[[k]])["elapsed"]   # scans the names
+system.time(for (k in wanted) prices_env[[k]])["elapsed"]   # hash lookup
 ```
 
-The book benchmarks this against named-vector lookup and finds environments dramatically faster as the table grows — the trick behind many high-performance R packages.
+When all the keys are known in advance, the vectorized `prices_vec[wanted]` is also fast, because R matches all the names in one pass.
 
 ## The Byte-Code Compiler, and Beyond
 
-R ships a **byte-code compiler** (`compiler` package) that speeds up pure-R functions — and since R 2.14, base and recommended packages are pre-compiled; since R 3.4, functions are JIT-compiled on use:
+R compiles functions to **byte code**, which runs faster than interpreting the source line by line. Since R 3.4 the just-in-time (JIT) compiler does this automatically the first time a function or loop runs, and packages are compiled when they are installed:
 
 ```{r,echo=TRUE}
 library(compiler)
-slow.c <- cmpfun(slow)           # compile to byte code
-system.time(slow.c(50000))["elapsed"]
+enableJIT(-1)       # current JIT level (3 = functions and loops are compiled)
 ```
 
+Compiling a function yourself with `cmpfun(f)` therefore seldom gives extra speed today.
+
 ::: {.callout-tip}
-**The optimization ladder.** (1) Vectorize. (2) Use built-in/C functions and matrix algebra. (3) Pre-allocate; use environments for lookups. (4) Compile hot functions. (5) Only then go parallel (Chapter 26) or rewrite the bottleneck in C++ (`Rcpp`). Always re-profile after each step — and stop when it's fast *enough*.
+**An order for speeding up code.** (1) Vectorize. (2) Use built-in functions and matrix algebra. (3) Create vectors at full size before filling them, and use environments for frequent lookups. (4) Only then run work in parallel (Chapter 26) or rewrite the slowest function in C++ with `Rcpp`. Measure again after each step, and stop when the code is fast enough.
 :::
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 24 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

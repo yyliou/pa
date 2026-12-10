@@ -45,14 +45,14 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 ## What Bioconductor Is
 
-Most of this book is field-agnostic; this chapter is the exception, focused on **bioinformatics**. **Bioconductor** is an open-source project of R packages for analyzing high-throughput genomic data — microarrays, next-generation sequencing, and more. It has its own release cycle, its own repository (separate from CRAN), and shared data structures that let its hundreds of packages interoperate.
+This chapter turns to one application field, **bioinformatics**. **Bioconductor** (bioconductor.org) is an open-source collection of R packages for analyzing genomic data, such as gene-expression microarrays and DNA or RNA sequencing. It has its own package repository, separate from CRAN, and releases twice a year, each release matched to one R version. Its packages share common data classes, so the output of one package can be passed directly to another.
 
 ::: {.callout-note}
-**Installation differs from CRAN.** Bioconductor packages install through its own installer — historically `biocLite`, today `BiocManager`:
+**Installation differs from CRAN.** Bioconductor packages are installed with the `BiocManager` package, which picks the versions that match your R:
 
 ```{r,eval=FALSE,echo=TRUE}
 install.packages("BiocManager")
-BiocManager::install(c("affy", "GEOquery", "limma"))
+BiocManager::install(c("affy", "affydata", "GEOquery", "limma", "ALL"))
 ```
 :::
 
@@ -60,99 +60,102 @@ BiocManager::install(c("affy", "GEOquery", "limma"))
 
 ## Loading Raw Expression Data
 
-The example analyzes a breast-cancer microarray study (GEO accession GSE2034, Affymetrix HG-U133A platform). Raw Affymetrix data lives in **`.CEL`** files, read in a batch with `ReadAffy` from the `affy` package:
+An Affymetrix microarray measures the activity of thousands of genes in one sample. The raw measurements of each array are stored in a **`.CEL` file**, and `ReadAffy()` from the `affy` package reads all CEL files in a folder at once. To practice without downloading, the `affydata` package includes `Dilution`, raw data from four arrays:
 
 ```{r,eval=FALSE,echo=TRUE}
 library(affy)
-GSE2034 <- ReadAffy()                          # reads all .CEL in the working dir
-# or name them explicitly:
-GSE2034.smpl <- ReadAffy(filenames=paste0("GSM", 36777:36800, ".CEL"))
-GSE2034                                         # an AffyBatch object
+library(affydata)
+data(Dilution)                              # 4 arrays, already read in
+Dilution                                    # an AffyBatch object
+raw <- ReadAffy(celfile.path = "cel_files") # your own CEL files
 ```
 
-`ReadAffy` returns an **`AffyBatch`** — unprocessed probe-level intensities plus the chip-definition (`cdf`) that maps probes to the 22,283 probe sets on HG-U133A.
+The result is an **`AffyBatch`**: raw intensities for every probe on every array. A chip description file (CDF) records which probes belong to which **probe set**. A probe set measures one transcript.
 
 ## From Raw Data to Expression
 
-Raw intensities must be **quality-checked, background-corrected, normalized, summarized by probe set, and log-transformed** before analysis:
+Raw intensities are not yet comparable across arrays. They must be **checked for quality, background-corrected, normalized, summarized for each probe set, and log-transformed**:
 
 ```{r,eval=FALSE,echo=TRUE}
-library(simpleaffy)
-qc(GSE2034)                          # quality-control report
-
-# normalize + summarize in one step (several methods available):
-eset <- rma(GSE2034)                 # robust multi-array average -> ExpressionSet
-# or: vsnrma(GSE2034), expresso(GSE2034, ...)
+boxplot(Dilution)      # intensity distributions should look similar
+hist(Dilution)         # density curves, one per array
+eset <- rma(Dilution)  # background, normalization, summary, log2: one call
+eset                   # an ExpressionSet
 ```
 
-`rma` (and relatives `vsnrma`, `expresso`) collapse the AffyBatch into an **`ExpressionSet`** — the central Bioconductor container.
+`rma()` (robust multi-array average) is the most widely used one-step method. `expresso()` lets you choose each step separately, and the `arrayQualityMetrics` package writes a full quality report. The result is an **`ExpressionSet`**, the standard container described in the next section.
 
 ## Loading Preprocessed Data from GEO
 
-Often the processed expression set is already public — `GEOquery::getGEO` downloads it directly:
+Many studies deposit their processed data in NCBI's **Gene Expression Omnibus (GEO)**. `getGEO()` from `GEOquery` downloads a data series by its accession number. Example: GSE19804 (Lu et al., 2010), lung tumors and paired normal tissue from 60 non-smoking women in Taiwan, measured on the HG-U133 Plus 2.0 array (platform GPL570):
 
 ```{r,eval=FALSE,echo=TRUE}
 library(GEOquery)
-GSE2034.geo <- getGEO("GSE2034")     # a list of ExpressionSet objects
-class(GSE2034.geo[[1]])
-## [1] "ExpressionSet"
+lung_list <- getGEO("GSE19804")   # a list, one ExpressionSet per platform
+lung <- lung_list[[1]]
+dim(exprs(lung))                   # probe sets x samples (120)
 ```
 
-No `.CEL` files needed — the analysis can start from a single download.
+No CEL files are needed: the analysis can start from the processed values. `getGEOSuppFiles()` downloads the raw CEL files if you want to preprocess them yourself.
 
 # The ExpressionSet
 
 ## Anatomy of the Central Data Structure
 
-An **`ExpressionSet`** bundles everything one experiment needs, with accessor functions:
+An **`ExpressionSet`** keeps all parts of one experiment together, each with its own accessor function:
 
 | Component | Accessor | Contents |
 |---|---|---|
-| Expression matrix | `exprs()` | genes (rows) × samples (columns) |
-| Phenotype data | `pData()` / `phenoData()` | per-*sample* metadata (treatment, outcome...) |
-| Feature data | `fData()` / `featureData()` | per-*gene* annotation |
-| Experiment info | `experimentData()` | study-level description |
-| Annotation | `annotation()` | the platform, e.g. `"GPL96"` |
+| Expression matrix | `exprs()` | probe sets (rows) × samples (columns) |
+| Phenotype data | `pData()` / `phenoData()` | one row per *sample*: treatment, outcome, ... |
+| Feature data | `fData()` / `featureData()` | one row per *probe set*: gene annotation |
+| Experiment info | `experimentData()` | description of the study |
+| Annotation | `annotation()` | the array type, e.g. `"hgu95av2"` |
+
+Example: the `ALL` data package, a leukemia study with 128 patients:
 
 ```{r,eval=FALSE,echo=TRUE}
-dim(exprs(eset))            # genes x samples
-head(pData(eset))           # sample metadata
+library(ALL); data(ALL)
+dim(exprs(ALL))                                  # 12,625 probe sets x 128 patients
+head(pData(ALL)[, c("sex", "age", "BT", "mol.biol")])
 ```
 
 ## Matching Phenotype Data
 
-Real studies need clinical/phenotype data joined to the expression matrix. Replace or merge the `pData`:
+Clinical information often comes in a separate file. Before you attach it to an `ExpressionSet`, put its rows in the **same order as the samples** in the expression matrix. Match by sample ID, never by position:
 
 ```{r,eval=FALSE,echo=TRUE}
-# build phenotype data and attach it
-pData(eset) <- new("AnnotatedDataFrame", data=clinical.df)
-# or merge GEO phenotype with your own:
-merged <- merge(pData(GSE2034.geo[[1]]), my.clinical, by="sample")
-pData(GSE2034.geo[[1]]) <- merged
+clinical <- read.csv("clinical.csv")         # one row per sample, column sample_id
+clinical <- clinical[match(sampleNames(eset), clinical$sample_id), ]
+stopifnot(identical(clinical$sample_id, sampleNames(eset)))   # check the order
+rownames(clinical) <- clinical$sample_id
+pData(eset) <- clinical
 ```
 
-Aligning samples between the two sources is the fiddly part — the book spends real effort getting the row order to match.
+`match()` reorders the clinical table to follow `sampleNames(eset)`. `stopifnot()` stops with an error if any sample is missing or out of order. A silent mismatch here would attach the wrong outcome to every array.
 
 ## Downstream: Differential Expression
 
-Once you have an `ExpressionSet` with matched phenotypes, the standard next step is finding **differentially expressed genes** — package `limma` (linear models for microarrays):
+With expression values and phenotype data in one object, a common next step is to find **differentially expressed genes**, genes whose expression differs between groups. The `limma` package fits one linear model per probe set:
 
 ```{r,eval=FALSE,echo=TRUE}
 library(limma)
-design <- model.matrix(~ pData(eset)$outcome)
-fit <- lmFit(eset, design)           # fit a linear model per gene
-fit <- eBayes(fit)                   # empirical-Bayes moderation
-topTable(fit, number=20)             # top differentially expressed genes
+bcell <- ALL[, ALL$BT %in% c("B", "B1", "B2", "B3", "B4") &
+               ALL$mol.biol %in% c("BCR/ABL", "NEG")]
+group <- factor(bcell$mol.biol, levels = c("NEG", "BCR/ABL"))
+design <- model.matrix(~ group)
+fit <- eBayes(lmFit(bcell, design))   # moderated t-tests, one per probe set
+topTable(fit, coef = 2, number = 10)  # 10 genes most different in BCR/ABL patients
 ```
 
+`eBayes()` borrows information across thousands of genes to stabilize each gene's variance, and `topTable()` reports the adjusted p-values that account for testing so many genes.
+
 ::: {.callout-tip}
-**Why a separate ecosystem?** Genomic data is huge, structured (genes × samples × annotation), and method-rich. Bioconductor's shared `ExpressionSet` (and successors like `SummarizedExperiment`) let dozens of packages — normalization, testing, annotation, visualization — plug together. The R you learned transfers directly; only the data structures and the installer are special.
+**Why a separate ecosystem?** Genomic data are large and structured: features × samples plus annotation. Shared containers such as `ExpressionSet`, and `SummarizedExperiment` for sequencing counts (used by `DESeq2` and `edgeR`), let packages for normalization, testing, annotation and plotting work together. Everything else is the R you already know.
 :::
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 25 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

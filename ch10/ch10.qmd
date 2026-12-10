@@ -45,214 +45,189 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## A Functional Language with OOP Support
 
-At heart R is a **functional** language — and writing functional programs is fine practice. But R also supports **object-oriented programming (OOP)**, the dominant paradigm of Java, C#, Ruby, C++... Many R packages are built with R objects, including the core `stats` package, `lattice`, and `ggplot2`. OOP shines when representing complicated things: statistical models, charts.
+R is mainly a **functional** language: you work by passing data through functions. It also supports **object-oriented programming (OOP)**, the style that organizes Java, C# and Python programs. Much of R itself is built with objects: model results from `lm()`, lattice and ggplot2 charts, dates and factors. Objects suit things with many parts, such as a fitted model or a chart.
 
-Two mechanisms coexist, both inherited from S:
+R has two classic object systems, both inherited from S:
 
-- **S3** (~1990): class attributes enabling single-argument methods. The classic modeling software uses S3, so it is everywhere.
-- **S4**: formal classes and methods — multiple dispatch, abstract types, sophisticated inheritance. Used by many newer packages, extensively in Bioconductor.
+- **S3** (around 1990): informal. A class is simply an attribute, and methods are found by their names. Most of base R and the classic modeling functions use S3.
+- **S4**: formal. Classes are declared with typed slots, objects are checked for validity, and methods can depend on several arguments. Bioconductor and many newer packages use S4.
 
-The book's advice: build *new* abstractions with **S4**; learn **S3** because you must read and extend the vast code that uses it.
+You need to *read* S3 because it is everywhere. S4 is a good choice when you *design* larger new classes yourself.
 
-## Key Ideas, via Time Series
+## Key Ideas, via Bank Accounts
 
-A time series — equally spaced measurements over time, with a start, end, frequency — makes every OOP concept concrete:
+A bank account is a handy example, because each OOP idea has an everyday meaning:
 
-- a **class** is the formal definition; each actual time series is an **instance**; a function operating on the class is a **method**;
-- hiding the storage details (data frame? vector? text?) behind methods is **encapsulation**;
-- a weight-history class that *reuses* the time-series machinery, adding only what differs, exhibits **inheritance** — time series is the **superclass**, weight history the **subclass**;
-- one name (`period`) doing the right thing for different classes is **polymorphism**;
-- building a class out of several component classes is **composition** — and inheriting from more than one class is **multiple inheritance**, which R permits.
+- A **class** is the blueprint (what every account records). Each actual account is an **instance**. A function written for the class, such as `deposit()`, is a **method**.
+- Users change the balance through `deposit()` instead of editing the stored number directly. Hiding the internal details this way is called **encapsulation**.
+- A savings account is an account plus an interest rate. It reuses everything an account has and adds only the difference. This is **inheritance**: `Account` is the **superclass** and `SavingsAccount` the **subclass**.
+- One function name that does the right thing for different classes (`summary()` of an account, of a number, of a model) is **polymorphism**.
+- A class can also be built from several parent classes at once. This is **multiple inheritance**, and R allows it.
 
-(Yes, R already has a time-series class — `ts`, an S3 class in `stats`. That is deliberate: we will rebuild it the S4 way, then dissect the S3 original.)
+The next slides build this example in S4.
 
 # An S4 Worked Example
 
-## setClass: Defining TimeSeries
+## setClass: Defining Account
 
-Slots are where an object stores information. We represent a time series by three slots — the data, a start time, an end time (units, frequency, and period are derivable):
+**Slots** are the named fields where an object stores its information. An account needs three:
 
 ```{r,echo=TRUE}
-setClass("TimeSeries",
+setClass("Account",
   representation(
-    data="numeric",
-    start="POSIXct",
-    end="POSIXct"
+    owner    = "character",
+    balance  = "numeric",
+    currency = "character"
   )
 )
 ```
 
-The `representation` names the class of object each slot holds.
+`representation()` lists each slot together with the class of object it must hold. Putting text into `balance`, for example, would be refused.
 
 ## new: Creating an Instance
 
-`new` is the generic constructor: first argument the class name, the rest fill the slots. The default S4 print method shows every slot:
+`new()` creates an object of a class. The first argument is the class name, and named arguments fill the slots. By default, printing an S4 object lists all of its slots:
 
 ```{r,echo=TRUE}
-my.TimeSeries <- new("TimeSeries",
-  data=c(1, 2, 3, 4, 5, 6),
-  start=as.POSIXct("07/01/2009 0:00:00", tz="GMT",
-                   format="%m/%d/%Y %H:%M:%S"),
-  end=as.POSIXct("07/01/2009 0:05:00", tz="GMT",
-                 format="%m/%d/%Y %H:%M:%S"))
-my.TimeSeries
+acct <- new("Account", owner = "Mia", balance = 1200, currency = "TWD")
+acct
+acct@balance          # @ reads a slot
 ```
 
 ## setValidity: Rejecting Bad Objects
 
-Not all slot values make sense: `end` must not precede `start`, and both must have length 1. Register a validity function with `setValidity` and check with `validObject`:
+The slot types alone do not guarantee sensible values. A balance should not be negative, and a currency code has three letters. `setValidity()` registers a check, which returns `TRUE` or a message describing the problem:
 
 ```{r,echo=TRUE}
-setValidity("TimeSeries",
-  function(object) {
-    object@start <= object@end &&
-    length(object@start) == 1 &&
-    length(object@end) == 1
-  }
-)
-validObject(my.TimeSeries)
+setValidity("Account", function(object) {
+  if (length(object@balance) != 1 || object@balance < 0)
+    return("balance must be a single non-negative number")
+  if (nchar(object@currency) != 3)
+    return("currency must be a 3-letter code such as TWD")
+  TRUE
+})
+validObject(acct)     # acct passes, so nothing is printed
 ```
 
-(You can also supply the validity function when calling `setClass` — see its full definition.)
+The check can also be given directly through the `validity` argument of `setClass()`.
 
 ## Validation in Action
 
-From now on, `new` checks each candidate and rejects the invalid:
+From now on, `new()` checks every object it creates:
 
 ```{r,error=TRUE,echo=TRUE}
-good.TimeSeries <- new("TimeSeries",
-  data=c(7, 8, 9, 10, 11, 12),
-  start=as.POSIXct("07/01/2009 0:06:00", tz="GMT",
-                   format="%m/%d/%Y %H:%M:%S"),
-  end=as.POSIXct("07/01/2009 0:11:00", tz="GMT",
-                 format="%m/%d/%Y %H:%M:%S"))
-bad.TimeSeries <- new("TimeSeries",
-  data=c(7, 8, 9, 10, 11, 12),
-  start=as.POSIXct("07/01/2009 0:06:00", tz="GMT",
-                   format="%m/%d/%Y %H:%M:%S"),
-  end=as.POSIXct("07/01/1999 0:11:00", tz="GMT",
-                 format="%m/%d/%Y %H:%M:%S"))   # ends before it starts!
+ok_acct  <- new("Account", owner = "Ben", balance = 50, currency = "USD")
+bad_acct <- new("Account", owner = "Cai", balance = -10, currency = "TWD")
 ```
 
-## A First Method: period
+The second account is refused with our message, so a negative balance can never exist.
 
-A plain function that computes the period from the slots:
+## A First Method: deposit
+
+A plain function that adds money to an account and returns the updated account:
 
 ```{r,echo=TRUE}
-period.TimeSeries <- function(object) {
-  if (length(object@data) > 1) {
-    (object@end - object@start) / (length(object@data) - 1)
-  } else {
-    Inf
-  }
+deposit_account <- function(object, amount) {
+  object@balance <- object@balance + amount
+  validObject(object)
+  object
 }
 ```
 
-The `@` operator reaches into slots — the implementer's view. Users should get nicer verbs; enter generic functions.
+The `@` operator reaches straight into the slots. That is fine for the person who writes the class. Users should get simple verbs instead, which is what **generic functions** provide.
 
-## setGeneric: series
+## setGeneric: balance
 
-To extract the data series from *any* suitable object — polymorphism — define a function and promote it to a **generic**; the old body becomes the default method:
-
-```{r,echo=TRUE}
-series <- function(object) { object@data }
-setGeneric("series")
-series(my.TimeSeries)
-showMethods("series")
-```
-
-(In OOP terms this is *overloading* the function name.)
-
-## setMethod: period for TimeSeries
-
-Create a generic `period`, then register `period.TimeSeries` as its method for the `TimeSeries` signature:
+A generic function can have different methods for different classes. Write an ordinary function, then turn it into a generic with `setGeneric()`. The original function becomes the default method:
 
 ```{r,echo=TRUE}
-period <- function(object) { object@period }
-setGeneric("period")
-setMethod(period, signature=c("TimeSeries"), definition=period.TimeSeries)
-period(my.TimeSeries)
+balance <- function(object) object@balance
+setGeneric("balance")
+balance(acct)
+showMethods("balance")
 ```
 
-Calling the generic dispatches to the right definition by class.
+Users now call `balance(acct)` and never need to know the slot names.
+
+## setMethod: deposit for Account
+
+A generic can also be declared first and filled with methods later. `standardGeneric()` marks the place where R chooses the method:
+
+```{r,echo=TRUE}
+setGeneric("deposit", function(object, amount) standardGeneric("deposit"))
+setMethod("deposit", signature = "Account", definition = deposit_account)
+acct <- deposit(acct, 300)
+balance(acct)
+```
+
+When `deposit()` is called, R looks at the class of the argument and runs the matching method. This step is called **dispatch**.
 
 ## Methods for Existing Generics — Even Operators
 
-You can attach methods to generics that already exist, like `summary` — or to **operators**:
+You can add methods to generics that already exist, including `show()` (used for automatic printing) and operators such as `+`:
 
 ```{r,echo=TRUE}
-setMethod("summary", signature="TimeSeries",
-  definition=function(object, ...) {
-    print(paste(object@start, " to ", object@end, sep="", collapse=""))
-    print(paste(object@data, sep="", collapse=","))
-  }
-)
-summary(my.TimeSeries)
-setMethod("[", signature=c("TimeSeries"),
-  definition=function(x, i, j, ..., drop) { x@data[i] }
-)
-my.TimeSeries[3]
+setMethod("show", signature = "Account", definition = function(object) {
+  cat("Account of", object@owner, ":", object@balance, object@currency, "\n")
+})
+acct                                   # printing now uses our show method
+setMethod("+", signature = c("Account", "numeric"),
+  definition = function(e1, e2) deposit(e1, e2))
+acct + 500
 ```
 
 ::: {.callout-note}
-One trap: *auto-printing* of S4 objects goes through `show()`, not `print` — define a `show` method to change how objects display at the console. `?S4groupGeneric` documents the *group* generics (`Arith`, `Compare`, `Ops`, …); the S3 section below explains more.
+S4 objects print through `show()`, not `print()`, so define a `show` method to change how they look at the console. Arithmetic and comparison operators belong to **group generics** (`Arith`, `Compare`, `Ops`), documented in `?S4groupGeneric`.
 :::
 
-## Inheritance: WeightHistory
+## Inheritance: SavingsAccount
 
-A weight history is a time series plus a person's name and height. `contains` declares the superclass; the new class adds only its extra slots:
+A savings account is an account with an interest rate. `contains` names the superclass, and the new class declares only its extra slot:
 
 ```{r,echo=TRUE}
-setClass("WeightHistory",
-  representation(height = "numeric", name = "character"),
-  contains = "TimeSeries")
-john.doe <- new("WeightHistory",
-  data=c(170, 169, 171, 168, 170, 169),
-  start=as.POSIXct("02/14/2009 0:00:00", tz="GMT",
-                   format="%m/%d/%Y %H:%M:%S"),
-  end=as.POSIXct("03/28/2009 0:00:00", tz="GMT",
-                 format="%m/%d/%Y %H:%M:%S"),
-  height=72, name="John Doe")
+setClass("SavingsAccount",
+  representation(rate = "numeric"),
+  contains = "Account")
+sav <- new("SavingsAccount", owner = "Ann", balance = 5000,
+           currency = "TWD", rate = 0.015)
+sav                    # uses the show method inherited from Account
+balance(sav)           # and the balance method
+is(sav, "Account")
 ```
 
-R validates the embedded TimeSeries automatically (try an invalid one yourself).
+The validity check of `Account` applies to savings accounts too, so a negative balance is still refused.
 
-## Multiple Inheritance: Person + TimeSeries
+## Multiple Inheritance: Person + Account
 
-A cleaner composition: define a `Person` class, then inherit from **both**:
+Information about the owner can also live in its own class. A personal account then inherits from **both** classes:
 
 ```{r,echo=TRUE}
 setClass("Person",
-  representation(height = "numeric", name = "character"))
-setClass("AltWeightHistory",
-  contains = c("TimeSeries", "Person"))
+  representation(name = "character", birth_year = "numeric"))
+setClass("PersonalAccount",
+  contains = c("Account", "Person"))
+pa <- new("PersonalAccount", owner = "Dan", balance = 800,
+          currency = "TWD", name = "Dan Lin", birth_year = 2005)
+is(pa, "Person"); is(pa, "Account")
 ```
 
-Identical behavior, slightly cleaner design — and `AltWeightHistory` now inherits methods from both parents.
+`PersonalAccount` has the slots of both parents and inherits the methods of both.
 
 ## Virtual Classes: setClassUnion
 
-Add a `Cat` class — cats have names too. To write one `is.fluffy` method covering people *and* cats, create a **virtual class** above both with `setClassUnion`:
+Companies can hold accounts too. To write one method that works for people **and** companies, create a **virtual class** above both with `setClassUnion()`:
 
 ```{r,echo=TRUE}
-setClass("Cat",
-  representation(breed = "character", name = "character"))
-setClassUnion("NamedThing", c("Person", "Cat"))
+setClass("Company",
+  representation(name = "character", tax_id = "character"))
+setClassUnion("Holder", c("Person", "Company"))
+setGeneric("greeting", function(who) standardGeneric("greeting"))
+setMethod("greeting", "Holder", function(who) paste("Dear", who@name))
+greeting(new("Company", name = "Lin Trading Co.", tax_id = "12345678"))
+greeting(pa)          # PersonalAccount is a Person, hence a Holder
 ```
 
-Methods can target `NamedThing`; objects cannot be created from it (its representation is ambiguous). A subclass method (say, `is.fluffy` for `Person`) would override the parent's. Bonus — class membership is testable:
-
-```{r,echo=TRUE}
-jane.doe <- new("AltWeightHistory",
-  data=c(130, 129, 131, 128, 130, 129),
-  start=as.POSIXct("02/14/2009 0:00:00", tz="GMT",
-                   format="%m/%d/%Y %H:%M:%S"),
-  end=as.POSIXct("03/28/2009 0:00:00", tz="GMT",
-                 format="%m/%d/%Y %H:%M:%S"),
-  height=67, name="Jane Doe")
-is(jane.doe, "NamedThing")
-is(john.doe, "TimeSeries")
-```
+A virtual class cannot have objects of its own. It only groups classes, so that methods can target all of them. A subclass can still override such a method with a more specific one.
 
 # S4 in Depth
 
@@ -261,189 +236,199 @@ is(john.doe, "TimeSeries")
 ```{r,eval=FALSE,echo=TRUE}
 setClass(Class, representation, prototype, contains=character(),
          validity, access, where, version, sealed, package,
-         S3methods = FALSE)
+         S3methods = FALSE, slots)
 ```
 
-| Argument | Description |
+| Argument | Meaning |
 |---|---|
-| `Class` | name of the new class (the only required argument) |
-| `representation` | named list of slots and their classes (`"ANY"` allows anything) |
-| `prototype` | object holding default slot values |
-| `contains` | names of superclasses this class extends |
-| `validity` | validity-checking function (default: none; changeable via `setValidity`) |
-| `where` | environment to store the definition (default: where `setClass` was called) |
-| `sealed` | may the class be redefined by another `setClass`? |
-| `package` | package name for the class |
-| `S3methods` | may S3 methods be written for this class? (default `FALSE`) |
-| `access`, `version` | unused; S-PLUS compatibility |
+| `Class` | name of the new class, the only required argument |
+| `representation` or `slots` | the slots and the class each must hold (`"ANY"` accepts anything) |
+| `prototype` | default values for the slots |
+| `contains` | superclasses that the new class extends |
+| `validity` | a validity-checking function (can also be set later with `setValidity()`) |
+| `where` | environment that will hold the class definition |
+| `sealed` | if `TRUE`, the class cannot be redefined later |
+| `package` | the package the class belongs to |
+| `S3methods` | may S3 methods be defined for this class? |
+| `access`, `version` | kept for compatibility with S-PLUS. Not used |
 
-Helpers `representation()` and `prototype()` (in `methods`) ease definitions that extend a basic type, have several superclasses, or mix both.
+Newer code usually writes `slots = c(owner = "character", ...)` instead of `representation(...)`. The two are equivalent.
 
 ## Slot Rules, .Data, and Friends
 
-- **Forbidden slot names** — reserved for attributes: `class`, `comment`, `dim`, `dimnames`, `names`, `row.names`, `tsp`. (Objects can have both slots *and* attributes.)
-- Extending a **basic type** (the table later in this chapter) yields a `.Data` slot holding the basic part — code written for the built-in type keeps working, acting on `.Data`.
-- `setIs(class1, class2, ...)` declares inheritance explicitly — an alternative to `contains`.
-- On creation, R runs the class's **`initialize`** method if defined — typically to compute derived slots.
-- `setClassUnion(name, members, where)` creates the virtual superclass seen earlier.
+- Some names are **reserved for attributes** and cannot be slot names: `class`, `comment`, `dim`, `dimnames`, `names`, `row.names` and `tsp`. An object can have slots and attributes at the same time.
+- A class that **extends a basic type** (for example `contains = "numeric"`) gets a special slot `.Data` holding the basic part. Functions written for the basic type keep working on it.
+- `setIs(class1, class2)` declares an inheritance relation explicitly, as an alternative to `contains`.
+- If a class has an **`initialize`** method, `new()` runs it, often to compute slots from other slots.
+- `setClassUnion(name, members)` creates a virtual superclass, as with `Holder` above.
 
 ## New Objects and Slot Access
 
-- `new(c, ...)` — the **constructor**: named arguments fill slots; an `initialize` method (if any) runs afterward.
-- Reading slots: `object@slotname`, or equivalently `slot(object, "slotname")`.
-- Writing slots uses ordinary assignment, with validity checked by default:
+- `new(Class, ...)` is the **constructor**. Named arguments fill the slots, and an `initialize` method, if defined, runs as part of it.
+- Read a slot with `object@slot`, or with `slot(object, "slot")` when the slot name is stored in a variable.
+- Change a slot with ordinary assignment. The new value must have the slot's class. Call `validObject()` afterwards to rerun the validity check:
 
 ```{r,eval=FALSE,echo=TRUE}
-birthdate@month <- "June"
-slot(birthdate, "month") <- "June"
-slot(birthdate, "month", check=FALSE) <- "June"   # skip validation: usually unwise
+acct@currency <- "USD"
+slot(acct, "currency") <- "USD"               # same thing
+slot(acct, "currency", check = FALSE) <- 99   # skips the type check: avoid
 ```
 
 ## Working with Objects, and Coercion
 
-Object inspection vocabulary:
+Functions for inspecting objects and classes:
 
-- `is(o, c)` — is object `o` a member of class `c`? `extends(c1, c2)` — does class `c1` extend `c2`?
-- `slotNames(o)` / `slotNames(c)` — slot names of an object / class; `getSlots(c)` — the *classes* of each slot (nonintuitively).
+- `is(obj, "Class")`: is the object a member of the class (or a subclass)? `extends("SavingsAccount", "Account")`: does one class extend another?
+- `slotNames(obj)` or `slotNames("Class")`: the names of the slots. `getSlots("Class")`: the class each slot must hold.
 
-Conversion: `as(o, c)` coerces object `o` to class `c`. For your own classes, register coercion methods with **`setAs`**:
+`as(obj, "Class")` converts an object to another class. For your own classes, define the conversion with **`setAs()`**:
 
-| Argument | Description |
+| Argument | Meaning |
 |---|---|
-| `from`, `to` | class names of input and output |
-| `def` | function performing the conversion |
-| `replace` | function for the replacement form (when `as` is assigned into) |
-| `where` | environment for the definition |
+| `from`, `to` | the class names of the input and the output |
+| `def` | the function that converts the object |
+| `replace` | a function used when `as(obj, "Class") <- value` is assigned |
+| `where` | environment that will hold the method |
 
 ## setGeneric and setMethod: Full Signatures
 
-`setGeneric(name, def=, group=list(), valueClass=character(), where=, package=, signature=, useAsDefault=, ...)` — key arguments:
+`setGeneric(name, def = , group = list(), valueClass = character(), where = , package = , signature = , useAsDefault = , ...)`:
 
-- `name` / `def` — name and optional defining function; `group` — group generic (see `?S4groupGeneric`);
-- `valueClass` — class(es) the return value must belong to; `signature` — formal-argument names and classes (`"ANY"` = anything);
-- `useAsDefault` — which function becomes the default method.
+- `name`, `def`: the generic's name and, optionally, a function defining its arguments;
+- `group`: the group generic it belongs to (see `?S4groupGeneric`);
+- `valueClass`: the class(es) that every method's result must have;
+- `signature`: the arguments used for choosing a method;
+- `useAsDefault`: the function to use when no method matches.
 
-`setMethod(f, signature=character(), definition, where=, valueClass=NULL, sealed=FALSE)`:
+`setMethod(f, signature = character(), definition, where = , valueClass = NULL, sealed = FALSE)`:
 
-- `f` — generic (or its name); `signature` — argument classes to match; `definition` — the function to call; `sealed` — prevent redefinition.
+- `f`: the generic or its name; `signature`: the argument classes this method handles;
+- `definition`: the function to run; `sealed`: if `TRUE`, the method cannot be redefined.
 
 ## Managing Generics and Methods
 
-Bookkeeping functions from the `methods` package:
+Housekeeping functions from the `methods` package:
 
-| Function | Description |
+| Function | Purpose |
 |---|---|
-| `isGeneric` / `isGroup` | does a generic / group generic of this name exist? |
-| `removeGeneric` / `removeMethods` | remove a generic with its methods / just the methods |
-| `getMethod`, `selectMethod` | fetch the method for a function + signature |
-| `existsMethod`, `hasMethod` | does such a method exist? |
-| `findMethod` | which package(s) contain it? |
-| `showMethods` | display all methods of an S4 generic |
-| `dumpMethod` / `dumpMethods` | dump one / all methods to code |
-| `findFunction` | where on the search list a function is defined |
+| `isGeneric()`, `isGroup()` | does a generic, or group generic, of this name exist? |
+| `removeGeneric()`, `removeMethods()` | delete a generic with all its methods, or only the methods |
+| `getMethod()`, `selectMethod()` | get the method for a given signature (exact match, or the one R would choose) |
+| `existsMethod()`, `hasMethod()` | does a method for this signature exist (exactly, or including inherited ones)? |
+| `showMethods()` | list all methods of a generic |
+| `findMethods()` | collect the methods of a generic as a list |
+| `findFunction()` | where on the search path a function is defined |
 
-More help: `library(help="methods")`.
+For the full list, see `library(help = "methods")`.
 
 ## Basic Classes
 
-Classes of the built-in types — everything is built on these, and you may write methods for them:
+Every built-in type has a corresponding class, and you can write methods for these classes too:
 
-| Category | Object type | Class |
+| Group | Type (`typeof`) | Class (`class`) |
 |---|---|---|
-| Vectors | `integer` / `double` / `complex` / `character` / `logical` / `raw` | `integer` / `numeric` / `complex` / `character` / `logical` / `raw` |
-| Compound | `list` / `pairlist` / `environment` | `list` / `pairlist` / `environment` |
+| Vectors | `integer`, `double`, `complex`, `character`, `logical`, `raw` | `integer`, `numeric`, `complex`, `character`, `logical`, `raw` |
+| Compound | `list`, `pairlist`, `environment` | `list`, `pairlist`, `environment` |
 | Special | `NULL` | `NULL` |
-| Language | `symbol` / `language` / `expression` | `name` / `call` / `expression` |
-| Functions | `closure` / `special` / `builtin` | `function` |
+| Language | `symbol`, `language`, `expression` | `name`, `call`, `expression` |
+| Functions | `closure`, `special`, `builtin` | `function` |
 | Other | `externalptr` | `externalptr` |
 
-The six vector classes all extend the virtual class `vector`.
+All six vector classes extend the virtual class `vector`.
 
 # Old-School OOP: S3
 
 ## S3 Classes Are Just Attributes {.tight}
 
-An S3 object is a primitive object wearing extra attributes — one of them named `class`. No formal definition exists; you can change the attributes by hand. (S3 resembles prototype-based languages like JavaScript.) Dissecting the built-in `ts` class:
+An S3 object is an ordinary object with a `class` attribute, and there is no formal class definition anywhere. The `Date` class from Chapter 7 is an S3 class:
 
 ```{r,echo=TRUE}
-my.ts <- ts(data=c(1, 2, 3, 4, 5), start=c(2009, 2), frequency=12)
-my.ts
-attributes(my.ts)
-typeof(my.ts)
-unclass(my.ts)
+d <- as.Date("2026-09-15")
+attributes(d)
+typeof(d)
+unclass(d)      # days since 1970-01-01
 ```
 
-A `ts` is a double vector plus `class` and `tsp` attributes. And S4 tools don't apply:
+A date is a double (the number of days since 1 January 1970) plus a class attribute. S4 tools do not apply:
 
 ```{r,error=TRUE,echo=TRUE}
-my.ts@tsp
+d@class        # @ works only for S4 slots
 ```
 
-S3 inheritance is informal — a class attribute with several elements means the first is the class, the rest are "inherited" classes, making inheritance a property of *objects*, not classes. Encapsulation is unenforced; parametric polymorphism is absent. Simple polymorphism, however, works — via S3 generics.
+If the class attribute has several elements, as in `c("glm", "lm")`, the first is the object's class and the rest are the classes it inherits from. So in S3, inheritance belongs to each object, not to a class definition. Nothing stops anyone from editing an object's internals.
 
 ## S3 Methods: Naming Convention + UseMethod
 
-S3 generics dispatch **by naming convention**, not registration:
+S3 methods are found **by their names**:
 
-1. pick a generic name, say `gname`;
-2. define `gname` with body `UseMethod("gname")`;
-3. for each class, define `gname.classname` whose first argument is such an object.
-
-The real thing:
+1. choose a generic name, for example `print`;
+2. the generic's body is `UseMethod("print")`;
+3. the method for class `receipt` is a function named `print.receipt`.
 
 ```{r,echo=TRUE}
-plot
+print
 ```
 
-`UseMethod` walks the object's class vector looking for `plot.class`; failing everything, it tries `plot.default`. (`NextMethod`, callable inside a method, hands off to the next available method.)
+`UseMethod()` looks at the object's class attribute and calls `print.<class>` for the first class that has a method. If none exists, it calls `print.default`. Inside a method, `NextMethod()` passes the work on to the method of the next class.
 
-## Adding an S3 Method to Our S4 Class
+## Writing Your Own S3 Class and Method
 
-Give `TimeSeries` a plot method by *merely naming a function correctly*:
+Creating an S3 object takes only a list and a class attribute. A method is a function with the right name:
 
 ```{r,echo=TRUE}
-plot.TimeSeries <- function(x, ...) {
-  plot(x@data, ...)
+r <- structure(list(items = c("tea", "cake"), total = 180), class = "receipt")
+print.receipt <- function(x, ...) {
+  cat("Receipt:", paste(x$items, collapse = ", "), "\n")
+  cat("Total:", x$total, "NTD\n")
+  invisible(x)
 }
-plot(my.TimeSeries)
+r                 # automatic printing finds print.receipt
 ```
 
-`plot(my.TimeSeries)` quietly becomes `plot.TimeSeries(my.TimeSeries)`.
+This is why S3 is popular: very little code is needed. The cost is that nothing checks whether a `receipt` really has `items` and `total`.
 
 ## S3 Inside S4: setOldClass
 
-S4 slots cannot hold an S3 class directly — first wrap it with `setOldClass(Classes, prototype, where, test=FALSE, S4Class)`:
+An S4 slot can hold an S3 object only after the S3 class has been registered with `setOldClass()`:
 
-- `Classes` — name(s) of the old-style class;
-- `prototype` — default object for the S4 class;
-- `test` — set `TRUE` if there can be multiple inheritance;
-- `S4Class` — an S4 class definition to base the new class on.
+```{r,echo=TRUE}
+setOldClass("receipt")
+setClass("Order", representation(id = "character", receipt = "receipt"))
+o <- new("Order", id = "A-001", receipt = r)
+o@receipt
+```
+
+Main arguments of `setOldClass(Classes, prototype, where, test = FALSE, S4Class)`:
+
+- `Classes`: the S3 class name, or the vector of names including the inherited classes;
+- `prototype`: a default object for the class;
+- `test`: whether to test the inheritance of each object, for S3 classes whose class vectors vary;
+- `S4Class`: an S4 class definition to use as the basis.
 
 ## Finding Hidden S3 Methods
 
-Package authors may **hide** individual methods to push you toward the generic — encapsulation by obscurity:
+Packages often keep their S3 methods **unexported**: R can dispatch to them, but you cannot call them by name. `methods()` lists what is available for a class:
 
 ```{r,error=TRUE,echo=TRUE}
-library(lattice)
-methods(histogram)
-histogram.factor()
+fit <- lm(mpg ~ wt, data = mtcars)
+methods(class = "lm")
+print.lm(fit)        # hidden: cannot be called directly
 ```
 
-To read the hidden code anyway:
+To read the code of a hidden method anyway:
 
 ```{r,eval=FALSE,echo=TRUE}
-getS3method(f="histogram", class="formula")
-getAnywhere(histogram.formula)
+getS3method("print", "lm")
+stats:::print.lm             # ::: reaches unexported objects
+getAnywhere("print.lm")
 ```
 
 ::: {.callout-tip}
-**Modern footnote.** Today's ecosystem adds further systems — `R6` for mutable reference objects and `S7` as the planned successor unifying S3/S4. The concepts you just learned (classes, methods, dispatch, inheritance) transfer directly.
+**Other object systems.** Packages add more: **R6** for objects that can be changed in place (as in Python or Java), and **S7**, designed as a successor that combines the strengths of S3 and S4. The ideas from this chapter (classes, methods, dispatch, inheritance) carry over to all of them.
 :::
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 10 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

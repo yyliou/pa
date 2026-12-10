@@ -43,37 +43,29 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 # **基礎繪圖**
 
-## 三套繪圖系統，各佔一章
+## 三套繪圖系統，各占一章
 
-R 繪圖的方式很多；本書聚焦三個最流行的套件：
+R 有好幾種畫圖的方式，本課程介紹最普遍的三套系統：
 
-- **graphics**（本章）——經典系統：好客製、好修改、可在螢幕上互動；
-- **lattice**（第十四章）——專為*依條件變數拆分資料*而生；
-- **ggplot2**（第十五章）——另一套隱喻，讓複雜又漂亮的圖變得容易。
+- **基本繪圖**（`graphics` 套件，本章）：上手快，也容易逐項調整；
+- **lattice**（第十四章）：專為在並排的面板中比較不同群組而設計；
+- **ggplot2**（第十五章）：依照「圖形文法」（grammar of graphics），一層一層地建構圖形。
 
-本章路線：常見圖型巡禮 → 繪圖裝置 → 完整的客製化機制（`par`、低階函式）。
+本章先介紹常見的圖形種類，再說明繪圖裝置（圖要畫在哪裡或存到哪裡），最後介紹如何用 `par()` 和低階繪圖函式自訂圖形。除非另外註明，範例都使用 R 內建的資料集。
 
 # 散布圖
 
-## plot：泛型入口
+## plot：泛型的入口
 
-範例資料：2008 年癌症病例（美國癌症協會）與 2006 年各州毒物排放（EPA），打包成 `toxins.and.cancer`：
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/toxins.and.cancer.rda",
-              temp, mode = "wb")
-load(temp)
-```
-
-`plot` 是泛型函式——向量、表格、時間序列都能畫。兩個向量時執行的是 `plot.default`。癌症死亡率 vs. 毒物排放率：
+`plot()` 是泛型函式，可以畫向量、表格、時間序列、模型物件等。給它兩個數值向量，它會呼叫 `plot.default()` 畫出散布圖。下面是 1973 年夏天紐約每天的臭氧濃度對氣溫：
 
 ```{r,echo=TRUE}
-attach(toxins.and.cancer)
-plot(total_toxic_chemicals/Surface_Area, deaths_total/Population)
+plot(airquality$Temp, airquality$Ozone)
 ```
 
-## plot.default：引數
+每個點代表一天。氣溫越高的日子，臭氧濃度往往越高。臭氧值缺漏（`NA`）的日子會直接被略過。
+
+## plot.default 的引數
 
 ```{r,eval=FALSE,echo=TRUE}
 plot(x, y = NULL, type = "p", xlim = NULL, ylim = NULL, log = "",
@@ -82,371 +74,374 @@ plot(x, y = NULL, type = "p", xlim = NULL, ylim = NULL, log = "",
      panel.first = NULL, panel.last = NULL, asp = NA, ...)
 ```
 
-| 引數 | 說明 |
+| 引數 | 意義 |
 |---|---|
-| `x`、`y` | 資料：兩個向量，或時間序列／公式／串列／兩欄矩陣（見 `?xy.coords`） |
-| `type` | `"p"` 點、`"l"` 線、`"o"` 點線重疊、`"b"` 點線相連、`"s"` 階梯、`"h"` 垂直線、`"n"` 不畫 |
-| `xlim`／`ylim` | 座標軸範圍 |
-| `log` | 對數軸：`""`、`"x"`、`"y"`、`"xy"` |
-| `main`／`sub`／`xlab`／`ylab` | 標題與軸標籤 |
-| `ann`／`axes`／`frame.plot` | 畫註記／座標軸／外框？ |
-| `panel.first`／`panel.last` | 畫點之前／之後評估的運算式 |
-| `asp` | 長寬比 y/x |
-| `...` | 圖形參數（見後） |
+| `x`、`y` | 資料：兩個向量，或一個物件，例如兩欄的矩陣或公式（見 `?xy.coords`） |
+| `type` | `"p"` 點、`"l"` 線、`"b"` 點加線、`"o"` 線畫在點上、`"s"` 階梯、`"h"` 垂直線、`"n"` 什麼都不畫（只建立座標軸） |
+| `xlim`、`ylim` | 各座標軸的範圍，例如 `c(0, 100)` |
+| `log` | 對 `"x"`、`"y"` 或 `"xy"` 使用對數尺度 |
+| `main`、`sub`、`xlab`、`ylab` | 標題、副標題與座標軸標籤 |
+| `ann`、`axes`、`frame.plot` | 是否畫出標籤、座標軸，以及圖周圍的外框？ |
+| `panel.first`、`panel.last` | 在畫點之前或之後執行的程式碼，例如畫格線 |
+| `asp` | 長寬比 y/x；`asp = 1` 讓兩軸上的一個單位一樣長 |
+| `...` | 其他繪圖參數，例如 `col`、`pch`、`cex`（見後文） |
 
-## 互動式辨識與標籤
+## 互動式辨識，以及標籤
 
-*空氣*毒物與*肺癌*之間的相關更強：
+替點加上標籤，就能看出*哪一個*個案是哪一個。內建的 `state.x77` 矩陣收錄美國 50 州的統計數字（約 1975 年），`state.abb` 是各州的兩字母代碼：
 
 ```{r,echo=TRUE}
-plot(air_on_site/Surface_Area, deaths_lung/Population,
-     xlab="Air Release Rate of Toxic Chemicals",
-     ylab="Lung Cancer Death Rate")
-text(air_on_site/Surface_Area, deaths_lung/Population,
-     labels=State_Abbrev, cex=0.5, adj=c(0,-1))
+states <- as.data.frame(state.x77)
+plot(states$Illiteracy, states$Murder,
+     xlab = "Illiteracy (% of population)", ylab = "Murder rate per 100,000")
+text(states$Illiteracy, states$Murder, labels = state.abb, cex = 0.5, pos = 3)
 ```
 
-- 互動工具：`locator(1)` 印出你點擊位置的座標；`identify(x, y, labels)` 邊點邊標記。
-- 一次標出全部，用 `text`（這裡以 `cex` 縮小、`adj` 調位）。這個關係*確實*統計顯著（第十八章）——但僅憑這點談不上因果。
+- `text()` 一次寫出所有標籤；`cex` 設定文字大小，`pos = 3` 把每個標籤放在點的上方。
+- 在互動式的工作階段中，`identify(x, y, labels)` 只標示你點選的點，`locator(1)` 則傳回一次點選的座標。
+- 這兩個比率明顯相關，但光憑一張圖無法證明其中一個造成另一個。
 
 ## matplot、smoothScatter、pairs
 
-三個特殊場合的親戚：
+三個適合特殊情況的相關函式：
 
-- **`matplot(x, y, type=, lty=, lwd=, pch=, col=, cex=, ..., add=)`** 把一個矩陣的各欄對另一個矩陣的各欄作圖；常見的 `par` 式引數在此接受*向量*，一個序列一個值。
-- **`smoothScatter`** 依點的*密度*塗色——點太多疊成一團時的解藥（見第十六章）。
-- **`pairs`** 替每對變數畫散布圖矩陣：
+- **`matplot(x, y, ...)`**：把一個矩陣的每一欄對另一個矩陣的每一欄作圖。`col`、`lty`、`pch` 等引數接受向量，每一欄一個值。
+- **`smoothScatter(x, y)`**：依點的密集程度為區域上色。點多到彼此遮蓋時很有用。
+- **`pairs()`**：畫出**散布圖矩陣**，每一對變數各一張小散布圖。
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/batting.2008.rda",
-              temp, mode = "wb")
-load(temp)
-pairs(batting.2008[batting.2008$AB>100, c("H", "R", "SO", "BB", "HR")])
+```{r,echo=TRUE}
+pairs(airquality[, 1:4])
 ```
 
 # 繪製時間序列
 
 ## plot.ts 與 acf
 
-`plot` 有時間序列方法（`plot.type` 可選 `"multiple"`／`"single"`，另有 `panel`、`nc`、`yax.flip` 與邊界控制……）。第七章的火雞價格：
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/turkey.price.ts.rda",
-              temp, mode = "wb")
-load(temp)
-plot(turkey.price.ts)
-```
-
-季節性強烈：十一、十二月大特價（感恩節、聖誕節），春天小降價（大概是復活節）。
-
-## 相關圖（Correlogram）
-
-**自我相關函數**顯示各時間差下序列與自身過去的相關——`acf` 計算並預設畫圖：
+`plot()` 有時間序列的方法，引數包括 `plot.type`（多條序列時用 `"multiple"` 個面板或一個 `"single"` 面板）和 `nc`（面板的欄數）。內建的 `nottem` 是 1920 到 1939 年英國諾丁漢每月的平均氣溫（°F）：
 
 ```{r,echo=TRUE}
-acf(turkey.price.ts)
+plot(nottem, ylab = "Temperature (deg F)")
 ```
 
-12 個月週期正相關、6 個月週期負相關。（時間序列分析正篇：第二十三章。）
+這條序列每年夏天升到高峰、冬天落到谷底：一個週期 12 個月的強烈**季節性**型態。
+
+## 自我相關圖
+
+**自我相關函數**（autocorrelation function，ACF）衡量一條序列和它自己往前若干期（**落後期數**，lag）的值有多相關。`acf()` 計算它，並畫成**自我相關圖**（correlogram）：
+
+```{r,echo=TRUE}
+acf(nottem)
+```
+
+落後期數的單位是年，所以 1.0 代表 12 個月。氣溫和一年前同一個月高度正相關，和六個月前（季節正好相反）負相關。第二十三章會介紹時間序列分析。
 
 # 長條圖
 
 ## barplot 基礎
 
-2001–2006 年美國博士學位授予數（Statistical Abstract），直接輸入：
+內建矩陣 `WorldPhones` 記錄 1951 到 1961 年間幾個年份，世界七個區域的電話數量（單位：千具）：
 
 ```{r,echo=TRUE}
-doctorates <- data.frame(
-  year=c(2001, 2002, 2003, 2004, 2005, 2006),
-  engineering=c(5323, 5511, 5079, 5280, 5777, 6425),
-  science=c(20643, 20017, 19529, 20001, 20498, 21564),
-  education=c(6436, 6349, 6503, 6643, 6635, 6226),
-  health=c(1591, 1541, 1654, 1633, 1720, 1785),
-  humanities=c(5213, 5178, 5051, 5020, 5013, 4949),
-  other=c(2159, 2141, 2209, 2180, 2480, 2436))
-doctorates.m <- as.matrix(doctorates[2:7])   # barplot 要矩陣，
-rownames(doctorates.m) <- doctorates[, 1]    # 不收資料框
-barplot(doctorates.m[1, ])
+WorldPhones
+barplot(WorldPhones["1961", ])
 ```
 
-預設行為：畫 y 軸、不畫 x 軸線、以欄名替長條命名。
+`barplot()` 接收向量或**矩陣**，不接收資料框。給它向量時，每個元素畫一根長條，並用元素的名稱當作長條的標籤。
 
-## 並排與堆疊 {.tight .fit-a}
+## 分組與堆疊長條圖 {.tight .fit-a}
 
-並排的水平長條加圖例；然後是堆疊直條（先轉置使欄＝年份，加寬 `ylim` 容納圖例）：
+給它矩陣時，每一欄成為一組長條。`beside = TRUE` 讓它們並排，否則就堆疊起來：
 
 ```{r,echo=TRUE}
-barplot(doctorates.m, beside=TRUE, horiz=TRUE, legend=TRUE, cex.names=.75)
-barplot(t(doctorates.m), legend=TRUE, ylim=c(0, 66000))
+barplot(WorldPhones[c("1951", "1961"), ], beside = TRUE,
+        legend.text = TRUE, cex.names = 0.7)
+barplot(t(WorldPhones), legend.text = TRUE,
+        args.legend = list(x = "topleft", cex = 0.6))
 ```
 
-## barplot：引數
+第二張圖先用 `t()` 轉置矩陣，所以每一年變成一根由各區域堆疊而成的長條。
 
-重點引數（不只這些）：
+## barplot 的引數
 
-| 引數 | 說明 |
+最常用的引數：
+
+| 引數 | 意義 |
 |---|---|
-| `height` | 向量，或矩陣（`beside=FALSE` 堆疊、`TRUE` 並排） |
-| `width`／`space` | 條寬／間距（`beside=TRUE` 時可給 `c(組內, 組間)`） |
-| `names.arg`／`legend.text` | 條的標籤／圖例（邏輯值＝用列名） |
-| `beside`／`horiz` | 並排 vs. 堆疊／水平 vs. 垂直 |
-| `density`／`angle` | 每英寸陰影線數／陰影線斜率 |
-| `col`／`border` | 條色／邊框色 |
-| `main`、`sub`、`xlab`、`ylab`、`xlim`、`ylim`、`log`、`axes` | 慣常的註記 |
-| `xpd` | 允許條超出繪圖區？ |
-| `cex.axis`／`cex.names`／`axisnames`／`axis.lty` | 軸文字大小與樣式 |
-| `inside`／`offset`／`add`／`args.legend` | 分隔線、基線位移、疊圖、圖例選項 |
+| `height` | 向量，或矩陣（堆疊長條；`beside = TRUE` 時為分組長條） |
+| `width`、`space` | 長條寬度，以及長條間的間隔（`beside = TRUE` 時：組內與組間） |
+| `names.arg`、`legend.text` | 長條標籤，以及圖例文字（`TRUE` 表示使用列名） |
+| `beside`、`horiz` | 分組而非堆疊，以及水平而非垂直 |
+| `col`、`border` | 填色與邊框顏色 |
+| `density`、`angle` | 用斜線代替實心填色，以及斜線的角度 |
+| `main`、`xlab`、`ylab`、`xlim`、`ylim`、`log`、`axes` | 一般的標題與座標軸設定 |
+| `cex.names`、`cex.axis`、`las` | 長條標籤與座標軸數字的大小、標籤方向 |
+| `args.legend` | 傳給 `legend()` 的選項串列，例如圖例位置 |
+| `add`、`offset`、`xpd` | 畫在既有的圖上、移動長條的基準、允許長條超出繪圖區 |
 
 # 圓餅圖
 
-## pie——慎用
+## pie：少用為妙
 
-2006 年美國漁獲的去向（百萬磅）：
+一個虛構的學生每月預算（新台幣）畫成圓餅圖，旁邊是同一組數字的點圖：
 
-```{r,echo=TRUE}
-domestic.catch.2006 <- c(7752, 1166, 463, 108)
-names(domestic.catch.2006) <- c("Fresh and frozen",
-  "Reduced to meal, oil, etc.", "Canned", "Cured")
-pie(domestic.catch.2006, init.angle=100, cex=.6)
+```{r,echo=TRUE,fig.height=3.5}
+budget <- c(Rent = 8000, Food = 6000, Transport = 1500, Phone = 600, Other = 2500)
+par(mfrow = c(1, 2))
+pie(budget, main = "pie()")
+dotchart(sort(budget), main = "dotchart()")
+par(mfrow = c(1, 1))
 ```
 
-引數：`x`（非負值）、`labels`、`edges`（圓的平滑度）、`radius`、`clockwise` 與 `init.angle`、`density`／`angle` 陰影、`col`（預設六種粉彩色）、`border`、`lty`、`main`。
+`pie()` 的主要引數：`x`（非負數值）、`labels`、`radius`、`clockwise`、`init.angle`（起始角度）、`col`、`border` 和 `main`。
 
 ::: {.callout-warning}
-**說明檔自己都這麼說：**「圓餅圖是非常糟糕的資訊呈現方式。人眼擅長判斷線性長度、不擅長判斷相對面積。長條圖或點圖是呈現這類資料更好的選擇。」
+**R 自己的說明文件也不建議使用圓餅圖**（見 `?pie`）。人比較長度和位置，遠比比較角度或面積準確。在點圖裡，Food、Other、Transport 的大小順序一眼就看得出來；在圓餅圖裡卻要費一番功夫。
 :::
 
 # 繪製類別資料
 
-## 條件密度：cdplot
+## 條件密度圖：cdplot
 
-*類別*結果如何沿*數值*軸變化？`cdplot` 以核密度估計平滑（底層是 `density`；`bw`、`n`、`from`、`to` 會轉傳；`ylevels` 重排順序；支援公式＋`data`＋`subset`）。打擊慣用手 vs. 打擊率：
-
-```{r,echo=TRUE}
-batting.w.names.2008 <- transform(batting.2008,
-  AVG=H/AB, bats=as.factor(bats), throws=as.factor(throws))
-cdplot(bats~AVG, data=batting.w.names.2008,
-       subset=(batting.w.names.2008$AB>100))
-```
-
-左右開弓（`B`）的比例隨打擊率上升。
-
-## 馬賽克圖、脊柱圖、關聯圖
-
-兩個因子的列聯結構，三種畫法：
+**類別**結果如何隨**數值**變數而變化？`cdplot()` 用核密度估計，算出數值變數在每個值上各類別所占的比例。內建的 `iris` 資料測量了三個品種共 150 朵花：
 
 ```{r,echo=TRUE}
-mosaicplot(formula=bats~throws, data=batting.w.names.2008, color=TRUE)
+cdplot(Species ~ Petal.Length, data = iris)
 ```
 
-- `mosaicplot` 的方塊面積與次數成比例；其餘引數：`sort`、`off`（間距）、`dir`（方向）、`shade`（延伸圖，依對數線性模型殘差上色）、`margin`、`type`（`"pearson"`／`"deviance"`／`"FT"` 殘差）。
-- `spineplot(bats~throws, data=...)`——近親。
-- `assocplot(table(bats, throws))`——以長條顯示各格*偏離獨立*的程度（Cohen–Friendly 關聯圖）。
-- 另見 `stars` 與 `fourfoldplot`。
+請沿垂直方向閱讀這張圖：花瓣長 2 公分時，幾乎都是 *setosa*；4.5 公分左右，大多是 *versicolor*；超過 5.5 公分，幾乎全是 *virginica*。`cdplot()` 接受公式、`data` 和 `subset`，並把 `bw`、`n` 轉交給 `density()`。
+
+## 馬賽克圖、脊柱圖與關聯圖
+
+三種呈現兩個**類別**變數之間關係的圖形。內建表格 `Titanic` 依艙等、性別、年齡和是否生還，統計鐵達尼號的乘客與船員人數：
+
+```{r,echo=TRUE}
+mosaicplot(~ Class + Survived, data = Titanic, color = TRUE)
+```
+
+- 在**馬賽克圖**（mosaic plot）中，每一塊的面積和它的人數成正比。這裡生還者的比例從頭等艙、三等艙到船員逐漸下降。
+- `spineplot(margin.table(Titanic, c(1, 4)))` 畫出非常相近的**脊柱圖**（spine plot）。
+- `assocplot()` 顯示每一格的人數比「兩變數獨立」時的預期高出或低多少。
+- `mosaicplot()` 的選項包括 `shade = TRUE`（依殘差上色）、`dir` 和 `off`（版面配置）。
 
 # 三維資料
 
-## 優勝美地高程資料
+## 火山高度資料
 
-所有 3D 函式都畫一個**矩陣**：列索引＝x、欄索引＝y、格值＝z。書中範例：USGS 的優勝美地谷高程，以 GridFloat 下載（562×253 的 4 位元組浮點流，用 `readBin(..., size=4, endian="little")` 讀入再設 `dim`）；打包為 `yosemite`：
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/yosemite.rda",
-              temp, mode = "wb")
-load(temp)
-dim(yosemite)
-```
-
-## persp：透視曲面
-
-重點引數：`x`／`y`（列／欄的座標）、`z`（矩陣）、`theta`／`phi`（視角方位角／餘緯度）、`r`／`d`（視點距離、透視強度）、`expand`（z 誇張倍率）、`col`／`border`、`ltheta`／`lphi`（光源）、`shade`、`box`／`axes`／`nticks`／`ticktype`。
-
-望向半圓頂——先左右翻轉欄（persp 的 y 由下往上畫），取方形的 253 欄子集（小心柵欄錯誤的 `+1`！），再旋轉、打光：
+三維資料的圖形接收一個**矩陣**：列索引代表 x 位置，欄索引代表 y 位置，每一格存的是高度 z。R 內建的 `volcano` 矩陣記錄紐西蘭奧克蘭的 Maunga Whau 火山在 10 公尺 × 10 公尺網格上的海拔（公尺）：
 
 ```{r,echo=TRUE}
-halfdome <- yosemite[(nrow(yosemite) - ncol(yosemite) + 1):562,
-                     seq(from=253, to=1)]
-persp(halfdome, col=grey(.25), border=NA, expand=.15,
-      theta=225, phi=20, ltheta=45, lphi=20, shade=.75)
+dim(volcano)        # 87 列、61 欄的網格點
+range(volcano)      # 最低與最高海拔
 ```
+
+接下來三頁把這個矩陣分別畫成曲面、彩色地圖和等高線。
+
+## persp：透視曲面圖
+
+`persp()` 畫出三維曲面。主要引數有：`z`（矩陣，可另給 `x`、`y` 座標）、`theta` 和 `phi`（觀看角度：繞著曲面轉，以及往下俯視的角度）、`expand`（拉高或壓扁高度）、`col`、`border`、`shade` 搭配 `ltheta` 和 `lphi`（光源），以及 `box`、`axes`、`ticktype`：
+
+```{r,echo=TRUE}
+persp(volcano, theta = 135, phi = 30, expand = 0.5,
+      col = "darkseagreen2", border = NA, shade = 0.5, ltheta = 120)
+```
+
+`border = NA` 移除網格線，否則它們會蓋住陰影。
 
 ## image 與 heatmap
 
-`image` 把矩陣畫成上色的格網（引數：`zlim`、`col`——常用 `heat.colors`、`topo.colors`、`terrain.colors`、`breaks`、`oldstyle`、`add`）：
+`image()` 依照每一格的值替它上色。引數包括 `col`（調色盤，例如 `terrain.colors(n)`、`heat.colors(n)` 或 `hcl.colors(n)`）、`zlim` 和 `breaks`：
 
 ```{r,echo=TRUE}
-image(yosemite, asp=253/562, ylim=c(1,0), col=sapply((0:32)/32, gray))
+image(volcano, col = terrain.colors(50), asp = ncol(volcano) / nrow(volcano))
 ```
 
-（微調：長寬比配合資料、y 軸反向、33 階灰 `(0:32)/32`。）生物學風味的親戚 **`heatmap`** 在邊緣加上可選的**樹狀圖（dendrogram）**——`Rowv`／`Colv`、`distfun`／`hclustfun`、`scale`、`margins`、`cexRow`／`cexCol` 等。
+`asp` 讓地圖的比例保持正確。相關的函式 **`heatmap()`** 會替資料矩陣上色，並依相似程度重新排列列與欄，在邊緣畫出分群樹（**樹狀圖**，dendrogram）（`Rowv`、`Colv`、`scale`、`margins`）。
 
 ## contour
 
-`contour` 以等值線連接相同的值——引數 `nlevels`／`levels`、`labels`／`labcex`／`drawlabels`／`method`（標籤位置：`"simple"`、`"edge"`、`"flattest"`）、`vfont`，加上慣常的 `col`／`lty`／`lwd`／`add`：
+`contour()` 把值相等的點連成線，就像登山地圖上的等高線。常用的引數有 `nlevels` 或 `levels`、`labcex`、`drawlabels`、`col`、`lty` 和 `add`：
 
 ```{r,echo=TRUE}
-contour(yosemite, asp=253/562, ylim=c(1, 0))
+image(volcano, col = terrain.colors(50), asp = ncol(volcano) / nrow(volcano))
+contour(volcano, nlevels = 12, add = TRUE)
 ```
 
-等值線常*疊加在* image 圖上（`add=TRUE`）。
+設定 `add = TRUE`，等高線就會畫在既有的影像上。
 
 # 繪製分布
 
 ## 直方圖 {.tight .fit-a}
 
-2008 年每位打者的打席數（PA ＝ AB+BB+HBP+SF+SH）：
+`faithful` 記錄了老忠實間歇泉的 272 次噴發，`waiting` 是兩次噴發之間的時間（分鐘）：
 
 ```{r,echo=TRUE}
-batting.2008 <- transform(batting.2008, PA=AB+BB+HBP+SF+SH)
-hist(batting.2008$PA)
+hist(faithful$waiting)
 ```
 
-一大群打席不到 50 的球員——算比率統計時值得剔除。拉近並細分組距：
+等待時間似乎分成兩群。增加區間數並加上適當的標籤，形狀會更清楚：
 
 ```{r,echo=TRUE}
-hist(batting.2008[batting.2008$PA>25, "PA"], breaks=50, cex.main=.8)
+hist(faithful$waiting, breaks = 30, main = "Old Faithful",
+     xlab = "Minutes between eruptions", cex.main = 0.9)
 ```
 
 ## 密度圖與 rug
 
-許多統計學家偏好**密度圖**——更穩健、更好讀。用 `density` 計算、`plot` 繪製、`rug` 點綴（沿軸的帶狀小線段）：
+**密度圖**用一條平滑曲線代替長條，所以結果不受區間邊界位置的影響。用 `density()` 計算、用 `plot()` 畫出，再加上一條 **rug**（沿著座標軸，每筆觀察值畫一個刻度）：
 
 ```{r,echo=TRUE}
-plot(density(batting.2008[batting.2008$PA>25, "PA"]))
-rug(batting.2008[batting.2008$PA>25, "PA"])
+plot(density(faithful$waiting), main = "Waiting time between eruptions")
+rug(faithful$waiting)
 ```
 
-## 分位數—分位數圖
+大約 55 分鐘和 80 分鐘的兩個高峰，現在一目了然。
 
-**Q-Q 圖**把樣本分位數對理論分位數作圖——點落在 45° 對角線上代表分布吻合。`qqnorm` 對照常態；`qqplot` 對照任意兩個分布：
+## 分位數–分位數圖
 
-```{r,echo=TRUE}
-qqnorm(batting.2008$AB)
+**Q-Q 圖**比較樣本的分位數和某個理論分配的分位數。如果資料符合該分配，點會落在一條直線附近。`qqnorm()` 和常態分配比較，`qqline()` 加上參考直線，`qqplot()` 則比較兩個樣本：
+
+```{r,echo=TRUE,fig.height=3.5}
+set.seed(1)
+z <- rnorm(200)
+par(mfrow = c(1, 2))
+qqnorm(z, main = "Simulated normal data"); qqline(z)
+qqnorm(faithful$waiting, main = "Old Faithful waiting"); qqline(faithful$waiting)
+par(mfrow = c(1, 1))
 ```
 
-打數顯然*不*常態——彎曲的形狀一眼就說明了。
+左圖的點沿著直線分布；右圖的點則呈 S 形偏離直線，因為兩群等待時間無法構成一個常態分配。
 
 # 盒鬚圖
 
-## 構造與函式
+## 構造與功能
 
-**盒鬚圖**壓縮一個分布：盒＝四分位距（25–75 百分位）、盒內線＝中位數、鬚＝*鄰接值*（≤ Q3 + 1.5·IQR 的最大觀測；≥ Q1 − 1.5·IQR 的最小觀測）、散點＝外圍值。
+**盒形圖**（box plot）用五個部分摘要一個分配：
 
-`boxplot` 重點引數：公式 `y~grp` ＋ `data` ＋ `subset`（或直接給向量）；`range`（鬚的長度）、`width`／`varwidth`（∝ √n）、`notch`（±1.58·IQR/√n 的凹口）、`outline`、`names`、`plot`（FALSE 時回傳統計量）、`border`／`col`、`log`、`horizontal`、`add`、`at`、`pars`。
+- **盒子**涵蓋資料中間的一半，從第 25 百分位數到第 75 百分位數（四分位距，IQR）；
+- 盒子裡的**線**標示中位數；
+- **鬚**延伸到距離盒子 1.5 × IQR 以內最極端的觀察值；
+- 鬚以外的**點**個別畫出，是可能的離群值。
 
-## 各隊的上壘率
+常用的 `boxplot()` 引數：公式 `y ~ group` 搭配 `data` 和 `subset`；`range`（鬚的長度，預設 1.5）；`varwidth`（盒子寬度隨組別大小增加）；`notch`（有助於比較中位數的凹口）；`horizontal`；`col`、`names` 和 `las`。`plot = FALSE` 只傳回數字、不畫圖。
 
-美聯各隊的上壘率，只算常規球員：
+## 分組盒形圖
+
+內建的 `chickwts` 記錄小雞吃了六種飼料其中一種、經過六週後的體重：
 
 ```{r,echo=TRUE}
-batting.2008 <- transform(batting.2008, OBP=(H+BB+HBP)/(AB+BB+HBP+SF))
-boxplot(OBP~teamID,
-        data=batting.2008[batting.2008$PA>100 & batting.2008$lgID=="AL",],
-        cex.axis=.7)
+boxplot(weight ~ feed, data = chickwts, col = "lightgray",
+        ylab = "Weight after six weeks (g)", las = 2, xlab = "")
 ```
+
+吃酪蛋白（casein）或葵花子（sunflower）的小雞長得最好，吃蠶豆（horsebean）的最差；各組內的差異也看得出來。
 
 # 繪圖裝置
 
 ## 螢幕與檔案
 
-圖形落在**裝置（device）**上。各平台預設：`windows`（Windows）、`X11`（Unix）、`quartz`（macOS）。檔案裝置：`bmp`、`jpeg`、`png`、`tiff`，加上 `postscript`、`pdf`、`pictex`（LaTeX）、`xfig`、`bitmap`。
+每張圖都畫在一個**繪圖裝置**（graphics device）上。螢幕裝置依平台而定（`windows()`、macOS 的 `quartz()`、Linux 的 `x11()`），RStudio 則有自己的 Plots 窗格。**檔案裝置**把圖寫進檔案：`png()`、`jpeg()`、`tiff()`、`bmp()`、`pdf()`、`svg()` 和 `postscript()`。
 
-- 多數接受 `width`、`height`、`pointsize`；檔案裝置收 `file` 引數。（嚴格說 bmp/jpeg/png/tiff 叫 `filename`——但拜部分比對之賜，寫 `file` 處處通行。）
-- **用 `dev.off()` 關閉裝置**檔案才真正寫入。書中的圖正是這樣產生的：
+- 檔案裝置要給檔名，再加上 `width` 和 `height`（PNG 等點陣格式還有 `units` 和 `res`）。
+- 先開啟裝置、畫圖，再**用 `dev.off()` 關閉**。關閉之後檔案才算完成：
 
 ```{r,eval=FALSE,echo=TRUE}
-png("scatter.1.png", width=4.3, height=4.3, units="in", res=72)
-plot(total_toxic_chemicals/Surface_Area, deaths_total/Population)
+png("ozone_temp.png", width = 6, height = 4, units = "in", res = 150)
+plot(airquality$Temp, airquality$Ozone)
 dev.off()
 ```
 
+報告裡的圖請用 `pdf()` 或 `svg()`，這些向量格式放大縮小都很清晰。
+
 # 客製化圖表
 
-## 四條路，與共同引數
+## 四種途徑與共通的引數
 
-客製化的途徑：(1) 繪圖函式的引數、(2) 工作階段參數（`par`）、(3) 修改既有圖表的函式、(4) 從零自寫函式。多數繪圖函式共享的引數：`add`、`axes`、`log`、`type`、`xlab`／`ylab`、`main`、`sub`。
+自訂圖形有四種方式：(1) 繪圖函式的引數，(2) 用 `par()` 設定的繪圖參數，(3) 在既有的圖上加東西的函式，(4) 結合以上方法的自訂函式。大多數繪圖函式都有 `add`、`axes`、`log`、`type`、`main`、`sub`、`xlab` 和 `ylab` 這些引數。
 
-**`par`** 查詢與設定作用中裝置的參數——設一次、影響之後每張圖：
+**`par()`** 讀取和設定目前裝置的繪圖參數。用 `par()` 設定的值，會套用到之後在這個裝置上畫的每一張圖：
 
 ```{r,echo=TRUE}
 par("bg")
 ```
 
 ```{r,eval=FALSE,echo=TRUE}
-par(bg="white")           # 設定
-par()                     # 列出全部
+op <- par(bg = "lightyellow")   # 設定，並保留舊值
+par()                           # 列出所有參數
+par(op)                         # 恢復舊的設定
 ```
 
-所有參數皆可讀寫，唯讀的只有 `cin`、`cra`、`csi`、`cxy`、`din`。注意：有些函式的引數與參數同名但意義不同（如 `points` 的 `bg` ＝點的底色）。
+少數參數（`cin`、`cra`、`csi`、`cxy`、`din`）只能讀取。有些函式用相同的名稱表示不同的意思，例如在 `points()` 裡，`bg` 是符號的填充色。
 
-## 版面：邊界與多圖
+## 版面：邊界與多張圖
 
-- **邊界：** `mai`（英寸）／`mar`（文字行數，預設 `c(5.1, 4.1, 4.1, 2.1)` 對應下左上右）／`mex`（行高倍率）；標題與標籤間距用 `mgp`；裝置尺寸看唯讀的 `din`；正方形繪圖區設 `pty="s"`。
-- **多圖：** `mfcol=c(3,2)`（先填欄）或 `mfrow`（先填列）切割裝置；`mfg` 跳到指定格。外邊界：`omi`／`oma`／`omd`。各圖幾何：`pin`、`plt`、`fig`。裁切：`xpd`。
+- **邊界：** `mar` 以文字行數設定四邊的邊界（下、左、上、右；預設 `c(5.1, 4.1, 4.1, 2.1)`），`mai` 則以英吋設定。`mgp` 設定座標軸標題與標籤的距離，`oma` 加上外邊界，`pty = "s"` 讓繪圖區成為正方形。
+- **一頁多張圖：** `mfrow = c(列數, 欄數)` 逐列填滿網格，`mfcol` 逐欄填滿；`layout()` 允許大小不同的格子。
 
 ```{r,echo=TRUE,fig.height=5}
-par(mfcol=c(3, 2))
-pie(c(5, 4, 3)); plot(x=c(1,2,3,4,5), y=c(1.1,1.9,3,3.9,6))
-barplot(c(1,2,3,4,5)); barplot(c(1,2,3,4,5), horiz=TRUE)
-pie(c(5,4,3,2,1)); plot(c(1,2,3,4,5,6), c(4,3,6,2,1,1))
-par(mfcol=c(1, 1))
+op <- par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
+hist(faithful$waiting, main = "Histogram")
+boxplot(weight ~ feed, data = chickwts, main = "Box plot", las = 2, xlab = "")
+plot(airquality$Temp, airquality$Ozone, main = "Scatter plot")
+barplot(WorldPhones["1961", ], main = "Bar chart", las = 2)
+par(op)
 ```
 
-（更輕鬆的替代：`layout`、`split.screen`——或乾脆用 grid／lattice。）
+## 文字、線條、顏色、座標軸、點
 
-## 文字、線條、顏色、座標軸、點 {.tight}
-
-- **文字大小：** `ps`（點數）×`cex`（整體倍率）×`cex.axis`／`cex.lab`／`cex.main`／`cex.sub`。**字體：** `family`；樣式用 `font`（另有 `.axis`、`.lab`、`.main`、`.sub`）。對齊 `adj`、行距 `lheight`、旋轉 `crt`（單字元）／`srt`（整串）。
-- **線條：** 型式 `lty`（0 無、1 實線、2 虛線、3 點線、4 點虛、5 長虛、6 雙虛）、寬度 `lwd`、線端 `lend`、接點 `ljoin`／`lmitre`；外框樣式 `bty`（`"o"`、`"l"`、`"7"`、`"]"`、`"c"`、`"u"`、`"n"`）。
-- **顏色：** `bg`、`fg`、`col`（另有 `.axis`、`.lab`、`.main`、`.sub`）。可用名稱（`colors()`）、`"#RRGGBB"`、調色盤索引（`palette()`）；生成函式：`rgb`、`hsv`、`hcl`、`gray`、`rainbow`。
-- **座標軸：** `lab`（刻度數）、`las`（標籤方向）、`mgp`、刻度長 `tcl`／`tck`、刻度位置 `xaxp`／`yaxp`、區間算法 `xaxs`／`yaxs`（`"r"` 外擴 4%、`"i"` 內含）、`xaxt="n"`／`yaxt="n"` 隱藏；對數旗標 `xlog`／`ylog`。
-- **點：** 符號用 `pch`（19 實心圓、20 小圓點、21 填色圓、22 方、23 菱、24/25 三角；見 `?points`）；歷史上符號大小是 `mkh`。
-- 其他：`ann`（註記開關）、`ask`（換頁前詢問）、`new`（假裝新畫布以疊圖）、`usr`（使用者座標極值）、`smo`、`err`。
+- **文字：** `cex` 縮放所有文字，`cex.axis`、`cex.lab`、`cex.main`、`cex.sub` 分別縮放各部分。`font` 設定字型樣式（1 一般、2 粗體、3 斜體），`family` 設定字體；`adj` 對齊文字，`srt` 旋轉文字。
+- **線條：** `lty` 設定線型（0 不畫、1 實線、2 虛線、3 點線、4 點虛線、5 長虛線、6 雙虛線），`lwd` 設定寬度，`lend`、`ljoin` 設定線端與接合處；`bty` 設定外框樣式（`"o"`、`"l"`、`"n"`……）。
+- **顏色：** `col`（另有 `col.axis`、`col.lab`、`col.main`、`col.sub`）、`bg` 和 `fg`。可以用名稱（見 `colors()`）、`"#RRGGBB"`，或 `rgb()`、`hcl()`、`gray()` 以及 `hcl.colors()` 等調色盤指定顏色。
+- **座標軸：** `las` 轉動標籤（1 = 水平），`tck`、`tcl` 設定刻度長度，`xaxs`、`yaxs` 設定座標軸範圍（`"i"` 表示不加額外 4% 的邊界），`xaxt = "n"` 不畫座標軸，讓你用 `axis()` 自己畫。
+- **點：** `pch` 選擇符號（1 空心圓、19 實心圓、21–25 可用 `bg` 填色的符號，見 `?points`）。
+- **其他：** `ann`（是否畫標籤）、`ask`（每換一頁前先暫停）、`usr`（目前這張圖的座標範圍）。
 
 # 基礎繪圖函式
 
-## 低階層
+## 低階繪圖層
 
-高階函式是*由低階函式組裝的*——`plot` 呼叫 `title`、`plot.new`、`plot.window`、`points`、`lines`、`axis`、`box`；`pie` 呼叫 `polygon`、`lines`、`text`、`title`；`boxplot` 把活交給 `bxp`；依此類推。懂低階層，就能把客製化*穿過*高階函式傳下去，或從零組出圖表。
+`plot()`、`barplot()`、`boxplot()` 等高階函式，是由一個個只畫一種元素的**低階**函式組合而成的。你也可以自己一塊一塊地拼出一張圖：
 
-- **`points(x, y, type="p", ...)`**——加點（好用的：`col`、`bg`、`pch`、`cex`、`lwd`）；矩陣版 `matpoints`。
-- **`lines(x, y, ...)`**——加折線（好用的：`lty`、`lwd`、`col`、`lend`、`ljoin`、`lmitre`）；矩陣版 `matlines`。
-- **`curve(expr, from, to, n=101, add=, ...)`**——畫 `x` 的運算式或函式名。
+```{r,echo=TRUE,fig.height=3.5}
+plot.new()                                      # 開始一張空白的圖
+plot.window(xlim = c(0, 10), ylim = c(0, 100))  # 設定座標
+points(c(2, 5, 8), c(20, 60, 90), pch = 19)
+lines(c(2, 5, 8), c(20, 60, 90))
+axis(1); axis(2); box()
+title(main = "Built from low-level pieces", xlab = "x", ylab = "y")
+```
+
+其他低階函式：`matpoints()` 和 `matlines()`（矩陣的每一欄一條序列），以及畫出函數圖形的 `curve(expr, from, to)`，例如 `curve(dnorm(x), -3, 3)`。
 
 ## 直線、形狀、線段
 
-**`abline`** 橫貫繪圖區畫一條線——截距＋斜率（`a`、`b`）、水平（`h`）、垂直（`v`）、迴歸物件（`reg`）或 `coef`；對數軸上 `untf` 控制是否反變換：
+**`abline()`** 在圖上畫一條橫跨的直線：水平（`h`）、垂直（`v`）、指定截距與斜率（`a`、`b`），或來自估計好的模型（`reg`）：
 
 ```{r,echo=TRUE}
-plot(x=c(0, 10), y=c(0, 10))
-abline(h=4); abline(v=3)
-abline(a=1, b=1); abline(coef=c(10, -1))
-polygon(x=c(2, 2, 4, 4), y=c(2, 4, 4, 2))
-segments(x0=6, y0=6, x1=8, y1=9)
+plot(airquality$Temp, airquality$Ozone, pch = 20, col = "grey40")
+abline(h = 70, lty = 2)                                   # 水平參考線
+abline(v = mean(airquality$Temp), lty = 3)                # 平均氣溫
+abline(lm(Ozone ~ Temp, data = airquality), col = "red")  # 迴歸直線
+rect(88, 100, 97, 170, border = "blue")                   # 框出一個區域
+arrows(72, 150, 87, 130, length = 0.1)                    # 用箭頭指向它
 ```
 
-向量引數一次畫多條（`abline(h=1:10, v=1:10)`）——但要畫格線，請改用 `grid(nx, ny, col, lty, lwd)`。形狀：`polygon(x, y, density, angle, border, col, lty)`；矩形用 `rect(xleft, ybottom, xright, ytop, ...)`；點對線段用 `segments(x0, y0, x1, y1, ...)`；箭頭用 `arrows`。
+其他形狀：`polygon(x, y)` 畫任何封閉形狀，`segments(x0, y0, x1, y1)` 畫一段段分開的線，`grid()` 畫背景格線。引數給向量就能一次畫好幾條線，例如 `abline(h = c(50, 100))`。
 
 ## text、mtext、title、legend
 
-- **`text(x, y, labels, adj, pos, offset, vfont, cex, col, font)`**——在座標處放文字（`pos`：1 下、2 左、3 上、4 右）。
-- **`mtext(text, side=3, line=0, outer=, at=, ...)`**——在*邊界*放文字（side 1–4 ＝下／左／上／右）。
-- **`title(main, sub, xlab, ylab, line=, outer=)`**——事後補註記。
-- **`legend(x, y, legend, ...)`**——應有盡有：`fill`（色塊）、`col`／`lty`／`lwd`／`pch`（示例線與點）、`bty`／`bg`／`box.*`（圖例外框）、`pt.bg`／`pt.cex`／`pt.lwd`、`xjust`／`yjust`、`x.intersp`／`y.intersp`／`adj`／`text.width`／`text.col`、`merge`、`ncol`／`horiz`、`title`、`inset`、`xpd`。
+- **`text(x, y, labels, pos, offset, cex, col, font)`**：在資料座標上寫字。`pos` 為 1 下、2 左、3 上、4 右。
+- **`mtext(text, side = 3, line = 0, outer = FALSE, at)`**：在**邊界**上寫字。第 1 到 4 邊分別是下、左、上、右。
+- **`title(main, sub, xlab, ylab)`**：替既有的圖加上標題。
+- **`legend(x, y, legend, ...)`**：說明顏色與符號。`x` 可以是 `"topright"` 之類的關鍵字；`fill` 畫色塊，`col`、`lty`、`lwd`、`pch` 畫示範用的線或點；`bty = "n"` 去掉外框，`ncol` 或 `horiz` 安排各項目的排列，另外還有 `title` 和 `inset`。
 
 ## axis、box、trans3d
 
-- **`axis(side, at, labels, tick, line, pos, outer, font, lty, lwd, lwd.ticks, col, col.ticks, hadj, padj)`**——想在哪畫軸、怎麼畫，悉聽尊便（side 1–4 同前）。
-- **`box(which="plot", lty="solid")`**——替 `"plot"`、`"figure"`、`"inner"` 或 `"outer"` 區域加框。
-- **`trans3d(x, y, z, pmat)`**——把 3D 點投影到 `persp` 圖上，使用 `persp` 回傳的透視矩陣。3D 曲面與 2D 註記之間的橋。
+- **`axis(side, at, labels, tick, line, pos, las, col, ...)`**：在任一邊（1–4）畫座標軸，刻度和標籤的位置由你決定。搭配 `xaxt = "n"`，可以換掉預設的座標軸，例如改成顯示月份名稱。
+- **`box(which = "plot", lty = "solid")`**：在繪圖區、整張圖、內部或外部區域外畫框。
+- **`trans3d(x, y, z, pmat)`**：把三維座標轉換成 `persp()` 圖上的二維位置。`persp()` 會傳回所需的矩陣 `pmat`，讓你在曲面上加點或線。
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 13 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

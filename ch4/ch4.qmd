@@ -45,319 +45,299 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## What Is a Package?
 
-A **package** is a bundled set of related functions, help files, and data files — the unit in which R functionality is shared.
+A **package** is a collection of R functions, documentation and (often) example data, distributed as one unit. Packages are how R grows: almost every new method reaches users as a package.
 
-- Rough analogues elsewhere: modules in Perl, libraries in C/C++, classes in Java. (Careful, C programmers: in R, "library" means the *place packages live*, not the package itself.)
-- Typically the contents are thematically related: the `stats` package collects statistical analysis functions.
-- The ecosystem is enormous: graphics packages, statistical tests, cutting-edge machine learning — and industry-specific tools for microarray data, credit risk modeling, the social sciences...
-- Some packages ship with R; thousands more live in public repositories; and you can build your own. This chapter covers all three.
+- R comes with a set of packages. For example, `stats` contains the statistical functions and `graphics` the basic plotting functions.
+- Thousands more are published online, covering everything from data import and charts to finance, marketing analytics and genomics.
+- You can also write your own package to organize and share your code.
+- A word that confuses beginners: a **library** in R is the *folder* where installed packages are stored, not a package.
 
 ## Libraries, and Why Packages Must Be Loaded
 
-Two steps precede using any package:
+Using a package takes two steps:
 
-1. it must be **installed** into a local **library** (by default one system-level library; you can add more);
-2. it must be **loaded** into the current session.
+1. **install** it once, which copies it into a library folder on your computer;
+2. **load** it in every new R session with `library()`.
 
-Why insist on explicit loading instead of loading everything?
+R does not load every installed package automatically, for two reasons:
 
-- **Help-system speed:** every loaded package slows help searches (the book's author learned this writing with dozens loaded).
-- **Name conflicts:** two packages may define objects with the same name — you could silently call the wrong `fit`, with strange and unexpected results. Loading only what you need minimizes the risk.
+- **Speed and memory.** A typical installation contains hundreds of packages. Loading all of them would make R slow to start.
+- **Name clashes.** Two packages may use the same name for different functions. When both are loaded, the one loaded last hides (**masks**) the other, and R prints a message saying so. Loading only what you need keeps such surprises rare.
 
 # Listing Packages
 
 ## What Is Loaded, What Is Available
 
-Three quick diagnostics:
+Three quick checks:
 
 ```{r,echo=TRUE}
-getOption("defaultPackages")   # loaded at startup (omits base, always loaded)
-(.packages())                  # currently loaded (note the outer parentheses)
+getOption("defaultPackages")   # packages attached at startup (base not listed)
+(.packages())                  # packages attached right now
 ```
 
 ```{r,eval=FALSE,echo=TRUE}
-(.packages(all.available=TRUE))  # everything installed in your libraries
-library()                        # same idea, shown in a window
+(.packages(all.available = TRUE))  # every package installed in your libraries
+library()                          # the same list, shown in a separate window
 ```
 
-- `base` is missing from the default list because it implements core language features and is *always* loaded.
+- `base` is missing from the first list because it contains the core of the language and is always attached.
+- The outer parentheses in `(.packages())` force the result to print.
 
 ## Included Packages (1): Infrastructure
 
-R ships with a curated set of packages. The first group implements the language and environment themselves:
+Every R installation includes the **base packages**. The ones marked ✓ are attached when R starts:
 
-| Package | Default | Purpose |
+| Package | Attached | What it provides |
 |---|---|---|
-| `base` | ✓ | Core language: arithmetic, I/O, programming support |
-| `utils` | ✓ | Utilities: package management, file I/O, editing |
-| `methods` | ✓ | Formal (S4) classes and methods |
-| `stats` | ✓ | Statistical tests, distributions, modeling tools |
-| `graphics` | ✓ | Base graphics functions |
-| `grDevices` | ✓ | Graphics devices for base and grid graphics |
-| `datasets` | ✓ | Famous example data sets |
-| `grid` |  | Lower-level engine for sophisticated graphics |
-| `compiler` |  | Byte-code compiler for R |
-| `parallel` |  | Parallel computation, parallel RNG |
-| `tools` |  | Package-development tools |
-| `tcltk` |  | Tcl/Tk interface for platform-independent UIs |
-| `codetools` |  | Code-analysis tools |
+| `base` | ✓ | The core language: arithmetic, input/output, control flow |
+| `utils` | ✓ | Everyday tools, including package installation and `head()` |
+| `methods` | ✓ | Formal (S4) classes and methods (Chapter 10) |
+| `stats` | ✓ | Statistical tests, probability distributions, models |
+| `graphics` | ✓ | Base graphics (Chapter 13) |
+| `grDevices` | ✓ | Output devices such as PDF and PNG, and color tools |
+| `datasets` | ✓ | Example data sets such as `mtcars` and `airquality` |
+| `grid` |  | A low-level drawing system used by lattice and ggplot2 |
+| `compiler` |  | The byte-code compiler that speeds up R functions |
+| `parallel` |  | Running computations on several CPU cores |
+| `tools` |  | Utilities for package developers |
+| `tcltk` |  | An interface for building simple windows and dialogs |
+
+`splines` and `stats4` complete the list of base packages.
 
 ## Included Packages (2): Statistics and Modeling {.tight}
 
-The second group provides widely used statistical methods — for many analyses you never need anything else:
+R also installs a set of **recommended packages** with widely used methods. They are installed but must be loaded with `library()`:
 
-| Package | Purpose |
+| Package | Typical use |
 |---|---|
-| `MASS` | Functions and data from Venables & Ripley's *Modern Applied Statistics with S* — a trove of useful statistics |
-| `cluster` | Clustering algorithms |
-| `class` | Classification: nearest neighbors, SOMs, LVQ |
-| `nnet` | Feed-forward neural networks, multinomial log-linear models |
-| `rpart` | Recursive partitioning and regression trees |
-| `survival` | Survival analysis |
-| `nlme` | Linear and nonlinear mixed-effects models |
-| `mgcv` | Generalized additive (mixed) models |
-| `splines` | Regression splines |
+| `MASS` | Functions and data from Venables and Ripley's book *Modern Applied Statistics with S* |
+| `lattice` | Multi-panel (Trellis) charts (Chapter 14) |
+| `Matrix` | Large and sparse matrices |
+| `nlme`, `mgcv` | Mixed-effects models, generalized additive models |
+| `survival` | Time-to-event (survival) analysis |
+| `rpart` | Classification and regression trees |
+| `nnet` | Simple neural networks, multinomial logit models |
+| `class`, `cluster` | Nearest-neighbor classification, cluster analysis |
 | `boot` | Bootstrap resampling |
-| `KernSmooth` | Kernel smoothing |
-| `spatial` | Kriging, point-pattern analysis |
-| `foreign` | Reading Stata, SAS, SPSS files |
-| `lattice` | Trellis graphics — prettier than the defaults |
-| `stats4` | Statistics as S4 classes/methods |
+| `KernSmooth`, `spatial` | Kernel smoothing, spatial statistics |
+| `foreign` | Reading files from Stata, SPSS, SAS and others |
 
 # Loading Packages
 
 ## The `library()` Command
 
-Use a function from an unloaded package and R refuses:
+`MASS` is installed with R but not attached. Calling one of its functions before loading the package fails:
 
 ```{r,error=TRUE,echo=TRUE}
-fit <- rpart(Kyphosis ~ Age + Number + Start, data = kyphosis)
+fractions(0.75)
 ```
 
-Load the package first, and all is well:
+After loading the package, the same call works:
 
 ```{r,echo=TRUE}
-library(rpart)
+library(MASS)
+fractions(0.75)
 ```
 
-- A sibling command, `require()`, takes slightly different arguments (and returns `FALSE` instead of an error when the package is missing) — see the help files.
-- GUIs offer menu-driven loading too — but **always put the `library()` call in your script anyway**, or the script will fail when run elsewhere.
+- `require()` also loads a package. If the package is missing, it returns `FALSE` with a warning instead of stopping with an error.
+- Menus can load packages too, but **always write the `library()` line into your script**. Otherwise the script fails on another computer or in a fresh session.
 
 ## Loading via the GUI, per Platform
 
-- **Windows / Linux GUI:** choose *Load package* from the *Packages* menu; a window lists the packages available to load.
-- **macOS:** fancier — choose *Package Manager* from the *Packages & Data* menu. The Package Manager shows which packages are loaded, loads them with a click, and even browses each package's help file.
-- RStudio users: the *Packages* pane does the same job with checkboxes — and writes the `library()` call to the console so you can copy it into your script.
+- **Windows (RGui):** *Packages* → *Load package...*, then pick a package from the list.
+- **macOS (R.app):** *Packages & Data* → *Package Manager*. The window shows which packages are loaded, and ticking a box loads one.
+- **RStudio:** the *Packages* pane lists installed packages. Ticking a box loads the package and prints the matching `library()` call in the console, ready to copy into your script.
 
 # Exploring Package Repositories
 
-## CRAN, Bioconductor, R-Forge
+## CRAN, Bioconductor, GitHub
 
-Thousands of packages live online; the two biggest sources:
+Packages are published in **repositories**:
 
-- **CRAN** (Comprehensive R Archive Network) — hosted by the R Foundation, mirrored worldwide (pick a nearby mirror: faster for you, kinder to the servers). The book counted 1,698 packages in February 2009; today the count exceeds 20,000. If you know Perl: CRAN is R's CPAN.
-- **Bioconductor** — an open-source project for genomic-data analysis tools, built on R, distributed as R packages through its own channel (mostly *not* on CRAN).
-- **R-Forge** — collaborative development site for works in progress; interesting but read the disclaimers — many projects there are unfinished.
+- **CRAN**, the Comprehensive R Archive Network, run by the R project. It holds more than 20,000 packages, and every package passes automatic checks before it is accepted. `install.packages()` uses CRAN by default.
+- **Bioconductor**, a separate repository for genomics and other biological data analysis (Chapter 25).
+- **GitHub** and similar sites, where developers publish packages, and new versions, that are not (yet) on CRAN.
 
-R can install from arbitrary repositories, but in practice nearly all projects publish on CRAN (some books even distribute sample code and data there). The modern exception: development versions on **GitHub** — covered shortly.
+For coursework, install from CRAN unless there is a clear reason not to. CRAN versions have been checked and are the most stable.
 
 ## Finding Packages on the Web
 
-R's own GUI installs packages well but *searches* them poorly. Use the browser:
+R's installer windows are fine for installing but poor at searching. Look in the browser instead:
 
-| Repository | URL |
+| Resource | URL |
 |---|---|
-| CRAN | <https://cran.r-project.org/web/packages/> (authoritative list; use your local mirror) |
+| CRAN package list | <https://cran.r-project.org/web/packages/> |
+| CRAN Task Views (packages grouped by field, e.g. Finance, Econometrics) | <https://cran.r-project.org/web/views/> |
+| R-universe (searches CRAN, Bioconductor and GitHub together) | <https://r-universe.dev> |
 | Bioconductor | <https://www.bioconductor.org/packages/release/BiocViews.html> |
-| R-Forge | <https://r-forge.r-project.org/> |
 
-A search engine works too: the book's tip is to search for **"R package" + the application name**. Its example: searching *"R package multivariate additive regression splines"* surfaces the `mda` package with its `mars` function — though the author later found the `earth` package a better choice for that algorithm. (Today, sites like <https://r-universe.dev> and CRAN Task Views make this search far easier.)
+A search engine also works. Search for **"R package"** plus the method you need, for example *"R package conjoint analysis"*. Then compare the candidates: recent updates, good documentation and many users are good signs.
 
 # Installing Packages
 
 ## Windows and Linux GUIs
 
-Installing through the Windows GUI:
+Installing through the Windows menus:
 
-1. *(Optional)* By default R fetches from the "CRAN" and "CRAN (extra)" categories; pick more via *Select repositories* on the *Packages* menu.
-2. From the *Packages* menu, choose *Install package(s)*.
-3. First install of the session? R asks you to pick a **mirror** — choose one nearby.
-4. Click the package you want and press OK; R downloads and installs it.
+1. Choose *Packages* → *Install package(s)...*.
+2. In your first installation of a session, R asks for a **CRAN mirror**. Pick "0-Cloud" or any mirror near you.
+3. Select the package in the list and click OK. R downloads and installs it, together with the packages it depends on.
+4. *(Optional)* *Packages* → *Select repositories...* adds other repositories, such as Bioconductor.
 
-Permissions matter here exactly as in Chapter 1: an Administrator account installs anywhere; a standard account may need R installed in its own directory, or R run as Administrator, to add packages.
+Installing packages needs write permission for the library folder. Without administrator rights, R offers to create a personal library in your user folder. Accept it.
 
 ## macOS GUI
 
-The macOS installer interface shows more information but is a bit more confusing:
+On a Mac, the installer is a separate window:
 
-1. From the *Packages & Data* menu, select *Package Installer*.
-2. *(Optional)* A menu at the top-left selects the package category — initially "CRAN (binaries)".
-3. Click **Get List** to display available packages.
-4. The search box filters the list — but only *after* you've clicked Get List.
-5. Select the packages you want and press **Install Selected**.
+1. Choose *Packages & Data* → *Package Installer*.
+2. Check that the repository menu at the top shows CRAN (binaries).
+3. Click **Get List** to load the list of packages. The search box works only after this step.
+4. Select one or more packages and click **Install Selected**.
 
-Two cautions from the book: R installs **system-wide by default** (choose an alternative location if you lack permissions), and this interface does **not** install dependencies automatically — loading a package whose dependencies are missing yields an error.
+If a package needs other packages that are missing, loading it fails with an error. Installing from the console with `install.packages()` (next slide) fetches those dependencies automatically.
 
 ## Installing from the R Console
 
-The console route works everywhere — and is the one to put in scripts. The book's example, installing `tree` and `maptree` in one call:
+The console works on every platform, and it is the method to use in scripts. Several packages can be installed in one call:
 
 ```{r,eval=FALSE,echo=TRUE}
-install.packages(c("tree", "maptree"))
+install.packages(c("ggplot2", "readxl"))
 ```
 
-R reports the download of each package and stores them in the default library (the location named by `.Library`). To uninstall, name the packages *and* the library they went into:
+R downloads each package, plus any packages it depends on, and installs them into the first library listed by `.libPaths()`. To uninstall a package:
 
 ```{r,eval=FALSE,echo=TRUE}
-remove.packages(c("tree", "maptree"), .Library)
+remove.packages("readxl")
 ```
 
 ::: {.callout-note}
-Modern `install.packages()` resolves and installs **dependencies automatically** — one of the quiet improvements since the book's edition.
+Install a package **once**. Load it with `library()` in **every** session. Do not leave `install.packages()` in a script you hand in, because it reinstalls the package each time the script runs.
 :::
 
 ## The Package-Management Vocabulary
 
-The full family of console commands:
+The console has a function for each package-management task:
 
-| Command | Description |
-|---|---|
-| `installed.packages` | Matrix describing all installed packages |
-| `available.packages` | All packages available on the repository |
-| `old.packages` | Installed packages with newer versions available |
-| `new.packages` | Available packages not yet installed |
-| `download.packages` | Download packages to a local directory |
-| `install.packages` | Install packages from the repository |
-| `remove.packages` | Remove installed packages |
-| `update.packages` | Update installed packages to latest versions |
-| `setRepositories` | Set the list of package repositories |
+- **What do I have?** `installed.packages()` describes the installed packages. `old.packages()` lists those with newer versions available.
+- **What could I get?** `available.packages()` lists the packages in the repository. `new.packages()` lists those not yet installed.
+- **Change things:** `install.packages()`, `update.packages()`, `remove.packages()`.
+- **Download only:** `download.packages()` saves package files without installing them.
+- **Choose sources:** `setRepositories()` selects the repositories that R searches.
 
-`update.packages()` at the start of term keeps your toolbox current.
+Running `update.packages()` at the start of a semester keeps your packages current.
 
 ## Installing from the System Command Line
 
-Downloaded a package file yourself? Install it without launching the R shell, via `R CMD INSTALL`. The book's example with `aplpack` ("Another PLotting PACKage"):
+A package file that you have already downloaded (a `.tar.gz` source file, for example) can be installed without opening R. Run `R CMD INSTALL` from Terminal or Command Prompt:
 
 ```{bash,eval=FALSE,echo=TRUE}
-$ R CMD INSTALL aplpack_1.1.1.tgz
+$ R CMD INSTALL mytools_1.0.tar.gz
 ```
 
-A successful run reports:
+R prints its progress and ends with `DONE (mytools)` when the installation succeeds. Installing from source code may need compilers: Rtools on Windows, or the Xcode command line tools on macOS.
 
-```
-* Installing to library '/Library/Frameworks/R.framework/Resources/library'
-* Installing *binary* package 'aplpack' ...
-* DONE (aplpack)
-```
+## Installing from Other Repositories: GitHub
 
-## Installing from Other Repositories: devtools
-
-Not everything lives on CRAN. The **devtools** package installs from git repositories and other URLs — the book's example is the development version of ggplot2, which Hadley Wickham hosts on GitHub:
+Packages that are only on GitHub, or development versions of CRAN packages, can be installed with the `remotes` package. Give the repository as `"owner/repository"`:
 
 ```{r,eval=FALSE,echo=TRUE}
-# first time only:
-install.packages("devtools")
-
-library(devtools)
-install_github("tidyverse/ggplot2")   # modern repo path: owner/repo
+install.packages("remotes")              # first time only
+remotes::install_github("tidyverse/readxl")
 ```
 
-(The book's call was `install_github("ggplot2")`; the function now requires the `owner/repo` form. The lighter-weight `remotes` package provides the same `install_github()` today.)
+- `pkg::fun()` calls `fun()` from package `pkg` without attaching the whole package.
+- `devtools::install_github()` does the same job, and the newer `pak` package (`pak::pak("tidyverse/readxl")`) is a faster alternative.
+- Development versions can contain bugs. For coursework, prefer the CRAN version.
 
 # Custom Packages
 
 ## Why Build Your Own?
 
-Building a package is the right move when you want to **share code or data** with others — or simply to pack your own work into a reusable, documented form. The book practices what it preaches: its data sets ship as the `nutshell` package, created exactly this way.
+A package is the standard way to **share** R code and data, and a good way to organize your own work: functions, documentation, data and tests stay together and install with one command.
 
-The easy path has three stops: create the directory skeleton, edit the metadata, build and check.
+For example, the data sets used throughout these slides, such as `mtcars` and `airquality`, are distributed in the `datasets` package. A company or a course can share its own data and helper functions the same way. The next slides show the minimal route: create a skeleton, fill in the description, then build and check the package.
 
 ## Creating a Package Directory: `package.skeleton`
 
-`package.skeleton` lays out the required directory structure and can copy a set of R objects into it:
+`package.skeleton()` creates the folder structure of a new package and copies chosen R objects into it:
 
 ```{r,eval=FALSE,echo=TRUE}
 package.skeleton(name = "anRpackage", list, environment = .GlobalEnv,
                  path = ".", force = FALSE, code_files = character())
 ```
 
-| Argument | Description | Default |
+| Argument | Meaning | Default |
 |---|---|---|
-| `name` | Name for the new package | `"anRpackage"` (the book: possibly the least useful default in all of R) |
-| `list` | Names of R objects to include | |
-| `environment` | Where to evaluate `list` | `.GlobalEnv` |
-| `path` | Filesystem location | `"."` |
-| `force` | Overwrite an existing directory? | `FALSE` |
-| `code_files` | Paths of files containing R code | `character()` |
+| `name` | Name of the new package (always change this) | `"anRpackage"` |
+| `list` | Names of the R objects to put in the package | |
+| `environment` | Where to look for those objects | `.GlobalEnv` |
+| `path` | Folder in which to create the package | `"."` (working directory) |
+| `force` | Overwrite an existing folder? | `FALSE` |
+| `code_files` | R script files to copy in, instead of objects | `character()` |
 
 ## What the Skeleton Contains
 
-The book's own invocation:
+Suppose you wrote `add_tax()` (Chapter 3) and want to package it:
 
 ```{r,eval=FALSE,echo=TRUE}
-package.skeleton(name = "nutshell", path = "~/Documents/book/current/")
+add_tax <- function(price, rate = 0.05) price * (1 + rate)
+package.skeleton(name = "mytools", list = "add_tax", path = "~/Rpackages")
 ```
 
-R reports creating directories, a DESCRIPTION file, a Read-and-delete-me, saved functions and data, and help files. The key directories:
+R creates the folder `~/Rpackages/mytools` with:
 
-- **`man/`** — help files;
-- **`R/`** — R source files;
-- **`data/`** — data files, in any of three forms: R data files (`save()` output, suffix `.rda`/`.Rdata`), comma-separated `.csv` files, or R source `.R` files;
-- **`DESCRIPTION`** — the package's metadata, at the root.
+- **`DESCRIPTION`**: the package's name, version, author and license (next slide);
+- **`R/`**: the R code, here `add_tax.R`;
+- **`man/`**: help files (`.Rd`), one per object, to be filled in;
+- **`data/`**: data sets, if any were included (`.rda` files saved with `save()`, `.csv` files or `.R` scripts that create the data);
+- a `Read-and-delete-me` file with instructions for the next steps.
 
 ## The DESCRIPTION File
 
-The generated template — every line meant to be edited:
+The generated file contains placeholders that you must replace:
 
 ```
-Package: nutshell
+Package: mytools
 Type: Package
 Title: What the package does (short line)
 Version: 1.0
-Date: 2012-03-13
+Date: 2026-09-15
 Author: Who wrote it
-Maintainer: Whom to complain to <yourfault@somewhere.net>
+Maintainer: Who to complain to <yourfault@somewhere.net>
 Description: More about what it does (maybe more than one line)
 License: What license is it under?
 ```
 
-Useful optional fields:
+Common additional fields:
 
-- **`LazyData`** — if `yes`, datasets load as lightweight *promises* rather than into memory (without it, call `data()` first); full access, (almost) no space.
-- **`LazyLoad`** — the historical analogue for R code; ignored since R 2.14 (code is always lazy-loaded now).
-- **`Depends`** — requirements on R or other packages, e.g. `Depends: R(>= 2.8), nnet`.
+- **`Depends`** / **`Imports`**: the R version and packages yours needs, e.g. `Depends: R (>= 4.1)` and `Imports: stats`. `Depends` also attaches those packages for the user, while `Imports` only makes them available to your code.
+- **`LazyData: true`**: data sets become available as soon as the package is attached, without calling `data()` first, and are read into memory only when used.
 
 ## Documenting the Package
 
-R automates much of the help-file boilerplate with the `prompt` family:
+Every exported object needs a help file in `man/`. The `prompt` family writes a template for you to complete:
 
-- `prompt` — generic documentation for an object;
-- `promptData` — for data files;
-- `promptMethods` — for methods of a generic function;
-- `promptClass` — for a class.
+- `prompt()` for a function or other object;
+- `promptData()` for a data set;
+- `promptClass()` and `promptMethods()` for S4 classes and methods (Chapter 10).
 
-Each writes a skeleton `.Rd` file into `man/` for you to complete. See their help pages for details. (Most modern developers generate `.Rd` files from inline comments with the `roxygen2` package instead.)
+Most developers today write the documentation as special comments directly above each function and let the **roxygen2** package generate the `.Rd` files. The **usethis** and **devtools** packages automate the remaining setup steps.
 
 ## Building and Checking
 
-With all materials in place, finish from the system command line (not the R shell). First verify the package complies with the rules and builds correctly:
+Finish in a terminal window (a shell, not the R console). First **build** the package into a single file, then **check** that file:
 
 ```{bash,eval=FALSE,echo=TRUE}
-$ R CMD check nutshell
+$ R CMD build mytools                 # creates mytools_1.0.tar.gz
+$ R CMD check mytools_1.0.tar.gz      # runs the standard quality checks
 ```
 
-Then build it:
-
-```{bash,eval=FALSE,echo=TRUE}
-$ R CMD build nutshell
-```
-
-Both accept `--help` for options. The definitive reference for serious package authors is the CRAN manual *Writing R Extensions*: <https://cran.r-project.org/doc/manuals/R-exts.pdf>.
+- `R CMD check` runs the examples, checks the documentation and reports problems as ERROR, WARNING or NOTE. CRAN accepts only packages that pass.
+- Both commands list their options with `--help`. The official guide is the manual *Writing R Extensions*: <https://cran.r-project.org/doc/manuals/r-release/R-exts.html>.
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 4 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

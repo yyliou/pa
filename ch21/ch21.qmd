@@ -45,43 +45,43 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 ## Regression's Categorical Cousin
 
-A **classification model** predicts a *categorical* response — spam or not, disease or healthy, which of several classes. The toolkit parallels Chapter 20, but the response is a factor. The chapter's running example is **Spambase**: 4,601 emails with 57 numeric features, each labeled spam or not.
+A **classification model** predicts a **categorical** response: whether a customer will churn, whether a loan will default, which product a shopper will choose. The workflow is the same as in Chapter 20, but the response is a factor.
 
-We move from linear methods (logistic regression, discriminant analysis) to trees and ensembles (bagging, boosting, random forests) to neural networks and SVMs.
+Running example: the `Pima.tr` and `Pima.te` data from the MASS package. They describe women of Pima heritage in Arizona, with seven health measurements (`npreg` pregnancies, `glu` glucose, `bp` blood pressure, `skin` skinfold, `bmi`, `ped` diabetes pedigree, `age`) and whether they have diabetes (`type`: Yes or No). We fit models on the 200 women in `Pima.tr` and test them on the 332 in `Pima.te`.
+
+The chapter moves from linear methods (logistic regression, discriminant analysis) to trees and ensembles, and then to neural networks, support vector machines and nearest neighbors.
 
 # Linear Classification Models
 
 ## Logistic Regression
 
-The workhorse for a **binary** response: a `glm` with `family=binomial`, modeling the log-odds of the outcome:
+For a **binary** response, the standard model is a `glm()` with `family = binomial`. It models the log-odds of "Yes" as a linear function of the predictors:
 
-```{r,eval=FALSE,echo=TRUE}
-spam.model <- glm(is_spam ~ ., data=spambase, family=binomial(link="logit"))
-summary(spam.model)
-predict(spam.model, newdata, type="response")   # predicted probabilities
+```{r,echo=TRUE}
+library(MASS)
+fit_glm <- glm(type ~ ., data = Pima.tr, family = binomial)
+round(coef(summary(fit_glm)), 3)
+prob <- predict(fit_glm, newdata = Pima.te, type = "response")  # probabilities
+pred <- ifelse(prob > 0.5, "Yes", "No")                          # class labels
+table(predicted = pred, actual = Pima.te$type)                   # confusion matrix
 ```
 
-- `summary` reports coefficients, z-values, p-values, plus **null and residual deviance** and **AIC** (not R²).
-- `type="response"` returns probabilities; threshold them (e.g., at 0.5) to get class labels.
-- "Number of Fisher Scoring iterations" reports how quickly the IRLS fit converged.
-- Multi-class extension: `nnet::multinom` (multinomial log-linear model), or ordered outcomes via `MASS::polr`.
+- Glucose (`glu`) and the pedigree score (`ped`) are the strongest predictors.
+- `type = "response"` returns probabilities, and a cut-off (here 0.5) turns them into classes. On the test data, 80% of the women are classified correctly (266 of 332).
+- `summary()` reports the null and residual **deviance** and the **AIC** instead of R².
+- More than two classes: `nnet::multinom()`. Ordered classes: `MASS::polr()`.
 
 ## Linear and Flexible Discriminant Analysis
 
-Discriminant analysis finds the (linear) combinations of predictors that best *separate* the classes — `MASS::lda` (and `qda` for quadratic boundaries):
+**Linear discriminant analysis (LDA)** looks for weighted sums of the predictors along which the classes lie as far apart as possible. `MASS::lda()` fits it, and `qda()` allows curved (quadratic) boundaries:
 
-```{r,eval=FALSE,echo=TRUE}
-library(MASS)
-iris.lda <- lda(Species ~ ., data=iris)
-predict(iris.lda, iris)$class          # predicted classes
+```{r,echo=TRUE}
+fit_lda <- lda(type ~ ., data = Pima.tr)
+pred_lda <- predict(fit_lda, Pima.te)$class
+mean(pred_lda == Pima.te$type)          # share classified correctly
 ```
 
-Richer variants in package `mda`:
-
-- **`fda`** — *flexible* discriminant analysis (nonlinear boundaries via regression);
-- **`mda`** — *mixture* discriminant analysis (each class a mixture of Gaussians).
-
-LDA assumes equal class covariances and roughly normal predictors; QDA relaxes the equal-covariance assumption.
+LDA assumes roughly normal predictors with the same covariance in every class. QDA drops the equal-covariance assumption. The `mda` package adds flexible (`fda()`) and mixture (`mda()`) discriminant analysis for more complex boundaries.
 
 ## Log-Linear Models
 
@@ -99,89 +99,93 @@ Arguments to `loglin`: the table, a list of margin vectors to fit, an optional s
 
 ## Classification Trees: rpart
 
-`rpart` builds a tree by **recursive partitioning** — repeatedly splitting on the feature that best separates classes:
+`rpart()` grows a **tree** by **recursive partitioning**. It splits the data again and again on the variable and cut point that best separate the classes:
 
-```{r,eval=FALSE,echo=TRUE}
+```{r,echo=TRUE,fig.height=3.8}
 library(rpart)
-spam.tree <- rpart(is_spam ~ ., data=spambase)
-spam.tree                                  # text description of the splits
-printcp(spam.tree)                         # CP table: complexity vs. error
-plot(spam.tree); text(spam.tree)           # draw it
-spam.tree.pruned <- prune(spam.tree, cp=0.01)   # prune to avoid overfitting
+fit_tree <- rpart(type ~ ., data = Pima.tr)
+plot(fit_tree, margin = 0.1); text(fit_tree, cex = 0.7)
+mean(predict(fit_tree, Pima.te, type = "class") == Pima.te$type)
 ```
 
-The `printcp`/`plotcp` output (CP, nsplit, rel error, xerror) guides **pruning**: pick the complexity parameter that minimizes cross-validated error.
+A tree is easy to read: follow the splits from the top to a leaf. Large trees **overfit** the training data. `printcp(fit_tree)` lists the cross-validated error (`xerror`) for each tree size, and `prune(fit_tree, cp = ...)` cuts the tree back to the size with the lowest error.
 
 ## Bagging and Boosting
 
-Single trees are unstable; **ensembles** of trees are far more accurate:
+A single tree changes a lot when the data change slightly. **Ensembles** of many trees are more stable and usually more accurate:
 
-- **Bagging** (bootstrap aggregating) — `ipred::bagging` or `adabag::bagging`: fit many trees to bootstrap samples, average/vote. Reduces variance.
-- **Boosting** — `ada::ada` or `adabag::boosting` (AdaBoost), `gbm::gbm` (gradient boosting): fit trees *sequentially*, each focusing on the previous one's errors. Reduces bias and variance.
+- **Bagging** (bootstrap aggregating), `ipred::bagging()` or `adabag::bagging()`: fit many trees on bootstrap samples and let them vote. This mainly reduces variance.
+- **Boosting**, `adabag::boosting()` and `ada::ada()` (AdaBoost) or `gbm::gbm()` (gradient boosting): fit trees **one after another**, each concentrating on the cases the previous ones got wrong.
 
 ```{r,eval=FALSE,echo=TRUE}
 library(adabag)
-spam.bag  <- bagging(is_spam ~ ., data=spambase)
-spam.boost <- boosting(is_spam ~ ., data=spambase)
-predict(spam.boost, newdata)$class
+fit_bag   <- bagging(type ~ ., data = Pima.tr)
+fit_boost <- boosting(type ~ ., data = Pima.tr)
+predict(fit_boost, newdata = Pima.te)$class
 ```
 
-These are embarrassingly parallel — each tree fits independently (Chapter 26).
+The trees of a bagged ensemble are independent of each other, so they can be fitted in parallel (Chapter 26).
 
 ## Random Forests
 
-`randomForest` bags trees *and* randomizes the features considered at each split, decorrelating them — usually the strongest off-the-shelf classifier:
+`randomForest()` combines bagging with a second source of randomness. At each split, only a random subset of the predictors may be used, which makes the trees less similar to each other:
 
 ```{r,eval=FALSE,echo=TRUE}
 library(randomForest)
-spam.rf <- randomForest(is_spam ~ ., data=spambase, ntree=500)
-spam.rf                                # OOB error estimate + confusion matrix
-importance(spam.rf)                    # variable importance
-predict(spam.rf, newdata)
+set.seed(1)
+fit_rf <- randomForest(type ~ ., data = Pima.tr, ntree = 500)
+fit_rf                       # out-of-bag (OOB) error and confusion matrix
+importance(fit_rf)           # how much each predictor contributes
+predict(fit_rf, newdata = Pima.te)
 ```
 
-Key knobs: `ntree` (number of trees), `mtry` (features tried per split). The **out-of-bag (OOB)** error is a free, honest accuracy estimate — no separate test set needed.
+The main settings are `ntree` (number of trees) and `mtry` (number of predictors tried at each split). Each tree leaves out about a third of the data, and predicting those left-out cases gives the **out-of-bag (OOB)** error, an honest accuracy estimate that needs no separate test set.
 
 # Neural Networks and SVMs
 
 ## Neural Networks
 
-`nnet::nnet` fits a single-hidden-layer feed-forward network:
+`nnet::nnet()` fits a feed-forward neural network with one hidden layer:
 
 ```{r,eval=FALSE,echo=TRUE}
 library(nnet)
-spam.nn <- nnet(is_spam ~ ., data=spambase, size=10, decay=0.01, maxit=200)
-predict(spam.nn, newdata, type="class")
+fit_nn <- nnet(type ~ ., data = Pima.tr, size = 5, decay = 0.01, maxit = 500)
+predict(fit_nn, newdata = Pima.te, type = "class")
 ```
 
-`size` sets the hidden units, `decay` is weight regularization (curbing overfitting), `maxit` caps iterations. (Modern deep learning lives in `keras`/`torch`, but the idea is the same, scaled up.)
+`size` is the number of hidden units, `decay` penalizes large weights to reduce overfitting, and `maxit` limits the number of iterations. Scale the predictors first (for example with `scale()`), because the network trains poorly when predictors have very different ranges. Deep learning with many layers uses packages such as `torch` and `keras`.
 
 ## Support Vector Machines
 
-`e1071::svm` finds the maximum-margin boundary, kernelized for nonlinearity:
+`e1071::svm()` looks for the boundary with the widest margin between the classes. **Kernels** allow curved boundaries:
 
 ```{r,eval=FALSE,echo=TRUE}
 library(e1071)
-spam.svm <- svm(is_spam ~ ., data=spambase,
-                type="C-classification", kernel="radial")
-predict(spam.svm, newdata)
-naiveBayes(is_spam ~ ., data=spambase)   # also in e1071: naive Bayes
+fit_svm <- svm(type ~ ., data = Pima.tr, kernel = "radial")
+predict(fit_svm, newdata = Pima.te)
+naiveBayes(type ~ ., data = Pima.tr)     # also in e1071: naive Bayes
 ```
 
-`type="C-classification"` is the standard classifier; `kernel` may be `"linear"`, `"polynomial"`, `"radial"` (RBF), or `"sigmoid"`. Tune cost and kernel parameters with `tune`. The same package's `naiveBayes` gives a fast probabilistic baseline.
+With a factor response, `svm()` performs classification. `kernel` can be `"linear"`, `"polynomial"`, `"radial"` or `"sigmoid"`, and `tune()` searches for good values of `cost` and `gamma`. `naiveBayes()` from the same package is a fast probabilistic baseline.
 
 ## k-Nearest Neighbors, and Choosing a Model
 
-The simplest classifier of all — `class::knn(train, test, cl, k)` — labels each point by majority vote of its `k` nearest neighbors; no model is "fit" at all.
+The simplest classifier, `class::knn(train, test, cl, k)`, labels each new case by a majority vote of its `k` nearest training cases. Nothing is fitted in advance. Scale the predictors so that distances are comparable:
+
+```{r,echo=TRUE}
+library(class)
+train_x <- scale(Pima.tr[, 1:7])
+test_x  <- scale(Pima.te[, 1:7], center = attr(train_x, "scaled:center"),
+                 scale = attr(train_x, "scaled:scale"))
+mean(knn(train_x, test_x, cl = Pima.tr$type, k = 15) == Pima.te$type)
+```
 
 ::: {.callout-tip}
-**No universal best.** Logistic regression is interpretable; LDA needs few assumptions checked; trees are readable; **random forests and boosting usually win on raw accuracy**; SVMs shine in high dimensions; kNN is a quick baseline. Compare honestly with a held-out test set or cross-validation, and judge with a **confusion matrix**, not just overall accuracy.
+**No method always wins.** On these 200 training cases, logistic regression and LDA (80% correct) beat the tree (73%) and kNN (77%). Ensembles such as random forests often win on larger data sets. Always compare models on data they were **not** trained on (a test set or cross-validation), and look at the confusion matrix, not only overall accuracy. Here, missing a diabetic patient is worse than a false alarm.
 :::
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 21 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

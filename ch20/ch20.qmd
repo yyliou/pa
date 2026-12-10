@@ -45,99 +45,97 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 ## What Regression Is For
 
-A **regression model** relates a continuous **response** (dependent variable) to a set of **predictors** (independent/stimulus variables). Three uses:
+A **regression model** describes how a numeric **response** (the dependent variable) changes with one or more **predictors** (independent variables). It serves three purposes:
 
-- **prediction** — a warfarin dose from a patient's weight; a credit customer's balance;
-- **explanation** — how weight relates to food intake, *adjusting for* age, exercise, genetics;
-- **inference** — visualizing trends, ANOVA, testing variable significance.
+- **prediction**: estimate a value that is not yet known, such as next month's sales or the price of a house;
+- **explanation**: measure the link between one variable and the response while holding other variables constant, for example the effect of price on sales controlling for advertising;
+- **inference**: test whether a relationship is distinguishable from chance.
 
-This chapter starts with the simplest model — **linear regression by ordinary least squares (OLS)** — then builds, evaluates, refines it, and surveys richer model types. Classification waits for Chapter 21.
+This chapter starts with **linear regression by ordinary least squares (OLS)**. It shows how to fit, inspect, check and improve such a model, and then surveys other regression methods. Predicting categories (classification) follows in Chapter 21.
 
 # A Simple Linear Model
 
 ## The Data and the Question
 
-Which batting metrics predict a team's runs? Team batting 2000–2008 (extracted by SQL in Chapter 16, packaged as `team.batting.00to08`):
+Why do some countries save more than others? The built-in data set `LifeCycleSavings` gives averages for 1960–1970 for 50 countries: the savings rate `sr` (personal savings as % of disposable income), the population shares under 15 (`pop15`) and over 75 (`pop75`), per-capita disposable income `dpi` (US dollars) and its growth rate `ddpi` (%).
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/team.batting.00to08.rda",
-              temp, mode = "wb")
-load(temp)
-```
-
-A lattice scatter of runs against each variable hints at importance — home runs and *walks* both track runs strongly:
+A first look: savings rate against each predictor, one panel per predictor:
 
 ```{r,echo=TRUE,fig.height=3.6}
 library(lattice)
-attach(team.batting.00to08)
-forplot <- make.groups(
-  singles=data.frame(value=singles, runs), doubles=data.frame(value=doubles, runs),
-  triples=data.frame(value=triples, runs), homeruns=data.frame(value=homeruns, runs),
-  walks=data.frame(value=walks, runs))
-detach(team.batting.00to08)
-xyplot(runs~value|which, data=forplot, scales=list(relation="free"),
-       pch=19, cex=.2, layout=c(5,1))
+long <- make.groups(pop15 = data.frame(value = LifeCycleSavings$pop15, sr = LifeCycleSavings$sr),
+                    pop75 = data.frame(value = LifeCycleSavings$pop75, sr = LifeCycleSavings$sr),
+                    dpi   = data.frame(value = LifeCycleSavings$dpi,   sr = LifeCycleSavings$sr),
+                    ddpi  = data.frame(value = LifeCycleSavings$ddpi,  sr = LifeCycleSavings$sr))
+xyplot(sr ~ value | which, data = long, scales = list(x = list(relation = "free")),
+       pch = 19, cex = 0.4, layout = c(4, 1))
 ```
+
+Countries with many young people (`pop15`) tend to save less, and faster income growth (`ddpi`) goes with more saving.
 
 ## lm: Fitting
 
-`lm` fits a linear model by OLS. Note: in formulas `+ * - ^` are *special*; wrap literal arithmetic in `I()`, and generate polynomial terms with `poly(x, degree=)`.
+`lm()` fits a linear model by OLS. Remember that `+`, `*`, `-` and `^` have special meanings in a formula. Wrap arithmetic in `I()`, and use `poly(x, degree)` for polynomial terms.
 
 ```{r,echo=TRUE}
-runs.mdl <- lm(
-  formula=runs~singles+doubles+triples+homeruns+
-            walks+hitbypitch+sacrificeflies+
-            stolenbases+caughtstealing,
-  data=team.batting.00to08)
-runs.mdl
+savings_fit <- lm(sr ~ pop15 + pop75 + dpi + ddpi, data = LifeCycleSavings)
+savings_fit
 ```
 
-R prints almost nothing on fitting — **information comes from helper functions** (a deliberate contrast with SAS/SPSS).
+Printing the fit shows only the call and the coefficients. Everything else comes from **helper functions** applied to the model object, as the next slides show.
 
 ## Inspecting a Model: summary
 
 ```{r,echo=TRUE}
-summary(runs.mdl)
+summary(savings_fit)
 ```
 
-The report: residual distribution; a **coefficient table** (estimate, std. error, t-value, p-value, significance stars); and fit statistics — **R² = 0.914**, adjusted R² = 0.911, an overwhelmingly significant F-statistic. Singles, doubles, triples, home runs, walks, HBP, sac flies all matter; stolen bases and caught-stealing do not.
+- Each coefficient is the expected change in `sr` for a one-unit increase in that predictor, **holding the others constant**. One more percentage point of young population goes with a savings rate about 0.46 points lower.
+- `pop15` (p = 0.003) and `ddpi` (p = 0.04) are significant at the 5% level, while `pop75` and `dpi` are not.
+- R² = 0.34: the model explains about a third of the variation in savings rates. The F-test (p < 0.001) says the predictors together explain more than chance would.
 
 ## Model Accessors
 
-Beyond `summary`, a family of extractors:
+Helper functions extract parts of a fitted model:
 
 ```{r,echo=TRUE}
-formula(runs.mdl)          # the formula used
-coef(runs.mdl)[1:4]        # coefficients (alias: coefficients)
-head(residuals(runs.mdl))  # residuals; fitted() gives fitted values
-confint(runs.mdl)[1:4, ]   # confidence intervals for coefficients
+formula(savings_fit)            # the formula used
+coef(savings_fit)               # the coefficients
+head(residuals(savings_fit), 3) # residuals; fitted() gives the fitted values
+confint(savings_fit)            # 95% confidence intervals for the coefficients
 ```
 
-Others: `effects` (orthogonal effects), `vcov` (variance-covariance matrix), `deviance`, `influence` / `influence.measures`, `anova` (ANOVA table).
+Others: `vcov()` (covariance matrix of the coefficients), `deviance()` (residual sum of squares), `anova()` (ANOVA table), `influence.measures()` (influential observations) and `effects()`.
 
 ## Predicting New Values
 
-`predict(object, newdata, interval=c("none","confidence","prediction"), level=0.95, ...)` applies the model to fresh data — optionally with intervals:
+`predict(object, newdata, interval = c("none", "confidence", "prediction"), level = 0.95)` applies the model to new data. A **confidence** interval covers the *average* savings rate of countries with these characteristics. A **prediction** interval covers a *single* new country and is therefore wider:
 
 ```{r,echo=TRUE}
-newdata <- team.batting.00to08[1, ]
-predict(runs.mdl, newdata, interval="confidence")
+new_country <- data.frame(pop15 = 30, pop75 = 2, dpi = 1000, ddpi = 3)
+predict(savings_fit, new_country, interval = "confidence")
+predict(savings_fit, new_country, interval = "prediction")
 ```
 
-`anova(model1, model2, ...)` compares nested models; `update(model, formula)` refits after a formula change — far cheaper than building from scratch on large data.
+`update(model, new_formula)` refits a changed model, and `anova(smaller, larger)` tests whether the extra terms help:
+
+```{r,echo=TRUE}
+anova(update(savings_fit, . ~ . - dpi), savings_fit)
+```
+
+Dropping `dpi` does not make the fit worse (p = 0.72).
 
 ## Diagnostic Plots
 
-`plot(lm.object)` draws the standard diagnostics — residuals vs. fitted, a normal Q-Q of residuals, scale-location, and residuals vs. leverage:
+`plot()` on a fitted model draws four diagnostic plots, titled *Residuals vs Fitted*, *Q-Q Residuals*, *Scale-Location* and *Residuals vs Leverage*:
 
 ```{r,echo=TRUE,fig.height=4.5}
-par(mfrow=c(2,2))
-plot(runs.mdl)
-par(mfrow=c(1,1))
+par(mfrow = c(2, 2))
+plot(savings_fit)
+par(mfrow = c(1, 1))
 ```
 
-Look for: structure in residuals (nonlinearity), departures from the Q-Q line (non-normality), a fanning scale-location (heteroscedasticity), and high-leverage outliers.
+What to look for: a curved pattern in the residuals (the relationship is not linear), points far from the Q-Q line (non-normal errors), a funnel shape (non-constant variance) and points with high leverage *and* large residuals. Here the residuals show no clear pattern. Zambia and Chile have the largest residuals, and Libya has by far the highest leverage. `influence.measures()` flags these three, plus the United States, as potentially influential.
 
 ## lm in Detail
 
@@ -147,120 +145,124 @@ lm(formula, data, subset, weights, na.action,
    qr = TRUE, singular.ok = TRUE, contrasts = NULL, offset, ...)
 ```
 
-The model is $y = c_0 + c_1 x_1 + \cdots + c_n x_n + \varepsilon$; OLS chooses the $c_i$ minimizing the sum of squared **residuals**. Key arguments: `formula` (required); `data`, `subset`, `weights`, `na.action`; `contrasts` controls factor coding (treatment, Helmert, ...); `weights` gives weighted least squares. Companions `glm`, `nls`, `loess`, `rlm` share many of these argument names.
+The model is $y = c_0 + c_1 x_1 + \cdots + c_n x_n + \varepsilon$. OLS picks the coefficients $c_i$ that make the sum of squared **residuals** (observed minus fitted values) as small as possible. The main arguments: `formula` (required); `data`, `subset` and `na.action`; `weights` for weighted least squares; `contrasts` for how factors are coded as dummy variables. `glm()`, `nls()`, `loess()` and `rlm()` share many of these argument names.
 
 # When OLS Isn't Enough
 
 ## Assumptions and Their Tests
 
-OLS is technically valid only under assumptions — yet often predicts well even when they're bent:
+OLS estimates and tests rely on assumptions. Predictions are often still useful when the assumptions hold only roughly:
 
-- **linearity** of the response in the predictors;
-- **constant error variance** (homoscedasticity) — test with `car::ncvTest` (non-constant variance score test);
-- predictors not collinear (singular fits);
-- normally distributed, independent errors.
+- the response is a **linear** function of the predictors;
+- the errors have **constant variance** (homoscedasticity), which `car::ncvTest()` can test;
+- no predictor is an exact linear combination of others (perfect **collinearity** makes the fit fail);
+- the errors are **independent** and, for small samples, roughly **normal**.
 
-When they fail badly, reach for the alternatives below.
+If the diagnostics show serious violations, the methods on the next slides can help.
 
 ## Robust and Resistant Regression
 
-Outliers wreck OLS. Two defenses (package `MASS`):
+A few extreme points can pull an OLS line far off. The `MASS` package offers two defenses:
 
-- **Resistant regression** — `lqs` (least trimmed squares, least median of squares): fits using a *subset* of points, ignoring extreme ones;
-- **Robust regression** — `rlm`: M-estimation, down-weighting (rather than discarding) large residuals iteratively.
+- **resistant regression**, `lqs()`: fits using only part of the data (least trimmed squares), so extreme points are ignored;
+- **robust regression**, `rlm()`: gives large residuals less weight instead of dropping them (M-estimation).
 
-```{r,eval=FALSE,echo=TRUE}
+```{r,echo=TRUE}
 library(MASS)
-lqs(runs~homeruns+walks, data=team.batting.00to08)   # resistant
-rlm(runs~homeruns+walks, data=team.batting.00to08)   # robust
+coef(lm(sr ~ pop15 + ddpi, data = LifeCycleSavings))    # OLS
+coef(rlm(sr ~ pop15 + ddpi, data = LifeCycleSavings))   # robust
 ```
+
+The robust coefficients are close to the OLS ones. The few unusual countries do not drive the main conclusions.
 
 ## Subset Selection and Shrinkage
 
-Too many predictors? Three remedies:
+With many candidate predictors, three approaches help:
 
-- **Stepwise selection** — `step` (and `MASS::stepAIC`, wider model range) add/drop terms by AIC.
-- **Ridge regression** — `MASS::lm.ridge(formula, data, lambda=)` shrinks coefficients toward zero (L2 penalty), taming collinearity.
-- **Lasso / least angle regression** — `lars::lars(x, y, type=c("lasso","lar","forward.stagewise","stepwise"))` (L1 penalty) shrinks *and* selects, zeroing some coefficients; it computes the entire path at once.
+- **Stepwise selection:** `step()` (or `MASS::stepAIC()`) adds and drops terms to minimize the AIC. Here it removes `dpi`.
+- **Ridge regression:** `MASS::lm.ridge(formula, data, lambda)` shrinks coefficients towards zero (an L2 penalty), which stabilizes them when predictors are correlated.
+- **Lasso:** an L1 penalty that shrinks coefficients and sets some exactly to zero, selecting variables at the same time. The `lars` package computes it, and `glmnet` fits ridge, lasso and their mixtures.
 
-Ridge and lasso are both **penalized regression**; the modern unified tool is `glmnet`.
+```{r,echo=TRUE}
+formula(step(savings_fit, trace = 0))   # stepwise by AIC
+```
 
 ```{r,eval=FALSE,echo=TRUE}
-step(runs.mdl)                          # stepwise by AIC
-MASS::lm.ridge(runs~., team.batting.00to08, lambda=seq(0,1,0.1))
+MASS::lm.ridge(sr ~ ., data = LifeCycleSavings, lambda = seq(0, 10, 1))
 ```
 
 ## Principal Components and PLS Regression
 
-When predictors are many and correlated, regress on *components* instead — package `pls`, both via `mvr` (aliases `pcr`, `plsr`):
+When there are many correlated predictors, regress on a few **components** built from them. The `pls` package provides both methods through `mvr()`, with the shortcuts `pcr()` and `plsr()`:
 
-- **Principal components regression (`pcr`)** — regress on the leading principal components of the predictors;
-- **Partial least squares (`plsr`)** — components chosen to also correlate with the response.
+- **Principal components regression** (`pcr()`) uses the leading principal components of the predictors (Chapter 16);
+- **Partial least squares** (`plsr()`) chooses components that also relate strongly to the response.
 
 # Generalized and Nonlinear Models
 
 ## glm: Generalized Linear Models
 
-`glm` extends linear models to non-normal responses via a **family** and a **link function** — predicting the link of the expected response:
+`glm()` extends linear models to responses that are not normal, such as counts or yes/no outcomes. It models a transformation of the expected response, called the **link function**, as a linear function of the predictors. The **family** describes the response distribution:
 
 ```{r,eval=FALSE,echo=TRUE}
 glm(formula, family = gaussian, data, weights, subset,
     na.action, start = NULL, ...)
 ```
 
-| Family | Typical link | Use |
+| Family | Usual link | Typical response |
 |---|---|---|
-| `gaussian` | identity | ordinary linear regression |
-| `binomial` | logit | binary / proportion outcomes (Chapter 21) |
-| `poisson` | log | counts |
-| `Gamma` | inverse | positive continuous, skewed |
-| `inverse.gaussian` | 1/μ² | |
+| `gaussian` | identity | continuous values (same as `lm()`) |
+| `binomial` | logit | yes/no outcomes or proportions (Chapter 21) |
+| `poisson` | log | counts, e.g. number of complaints per day |
+| `Gamma` | inverse | positive, right-skewed values such as costs |
+| `inverse.gaussian` | $1/\mu^2$ | positive, strongly skewed values |
 
-(`glmnet` also fits *penalized* GLMs — `family`, `lambda`, `alpha` choosing ridge↔lasso.)
+The `glmnet` package also fits ridge and lasso versions of these models.
 
 ## Nonlinear Models
 
-When the relationship isn't linear in the parameters:
+Some relationships are not linear in their parameters:
 
-- **`nls(formula, data, start, ...)`** — nonlinear least squares; you supply the functional form and starting values.
-- **Survival models** — `survival::survreg` (parametric) and `coxph` (Cox proportional hazards), reporting Wald tests on coefficients.
+- **`nls(formula, data, start)`**: nonlinear least squares. You write the functional form and give starting values for its parameters.
+- **Survival models**: the `survival` package fits parametric models with `survreg()` and the Cox proportional hazards model with `coxph()`, for time-to-event data (time until a customer cancels, a machine fails, ...).
 
 ```{r,eval=FALSE,echo=TRUE}
-nls(y ~ a * exp(b * x), data=d, start=list(a=1, b=0.1))
+nls(sales ~ a * (1 - exp(-b * ads)), data = d, start = list(a = 100, b = 0.1))
 library(survival)
-coxph(Surv(time, status) ~ age + sex, data=lung)
+coxph(Surv(time, status) ~ age + sex, data = lung)
 ```
+
+The first model describes sales that rise with advertising but level off at `a` (diminishing returns).
 
 ## Smoothing: Splines, Surfaces, Kernels
 
-For flexible, nonparametric trends:
+To follow a trend without choosing a formula, use a **smoother**:
 
-- **Splines** — `smooth.spline`, and `splines::ns`/`bs` for use inside formulas;
-- **Polynomial surfaces** — `loess` (local regression) fits a smooth surface from local polynomial fits;
-- **Kernel smoothing** — `ksmooth`, `density`.
+- **splines**: `smooth.spline()`, and `splines::ns()` or `bs()` inside model formulas;
+- **local regression**: `loess()` fits many small weighted regressions, one around each point;
+- **kernel smoothing**: `ksmooth()`, and `density()` for distributions.
 
 ```{r,echo=TRUE,fig.height=3.4}
-plot(cars$speed, cars$dist)
-lines(smooth.spline(cars$speed, cars$dist), col="blue")
-lines(loess.smooth(cars$speed, cars$dist), col="red")
+plot(faithful$eruptions, faithful$waiting,
+     xlab = "Eruption length (min)", ylab = "Waiting time (min)")
+lines(smooth.spline(faithful$eruptions, faithful$waiting), col = "blue")
+lines(loess.smooth(faithful$eruptions, faithful$waiting), col = "red")
 ```
 
 ## Machine-Learning Regression
 
-The chapter closes by previewing tree-based regression (full treatment: Chapters 21–22):
+Tree-based methods can also predict numeric values (details in Chapters 21–22):
 
-- **`rpart`** — recursive partitioning (regression trees);
-- **bagging**, **boosting** (`gbm`), **random forests** (`randomForest`) — ensembles of trees, each highly parallelizable (Chapter 26);
-- **PRIM** (patient rule induction method) — bump hunting.
+- **`rpart`**: a regression tree that splits the data into groups with similar responses;
+- **bagging**, **boosting** (`gbm`) and **random forests** (`randomForest`): many trees combined into an ensemble. The trees can be fitted in parallel (Chapter 26);
+- **PRIM** (patient rule induction method): searches for regions of the predictor space where the response is especially high or low.
 
 ::: {.callout-tip}
-**A workflow, not a function.** Fit with `lm`, *read* `summary`, *look* at `plot`, then iterate with `update` — adding, dropping, or transforming terms. Reach for robust/penalized/nonlinear tools only when the diagnostics demand it.
+**Regression is a cycle, not one function call.** Fit with `lm()`, read `summary()`, check `plot()`, then improve with `update()` by adding, dropping or transforming terms. Turn to robust, penalized or nonlinear methods when the diagnostics call for them.
 :::
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 20 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

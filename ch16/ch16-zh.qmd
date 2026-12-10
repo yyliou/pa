@@ -45,152 +45,143 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 ## 摘要統計量：mean、min、max
 
-之後一切的積木。用第十二章的 `dow30` 報價資料（收錄於 `nutshell`）：
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/dow30.rda",
-              temp, mode = "wb")
-load(temp)
-mean(dow30$Open); min(dow30$Open); max(dow30$Open)
-```
-
-兩個值得背下來的引數：
+摘要統計量是每一項分析的起點。`airquality` 的每日最高氣溫（°F）：
 
 ```{r,echo=TRUE}
-mean(c(1, 2, 3, 4, 5, NA))                  # 一個 NA 就毒死整個結果……
-mean(c(1, 2, 3, 4, 5, NA), na.rm=TRUE)      # ……除非把它剔除
-mean(c(-1, 0:100, 2000))                    # 離群值拖著平均跑……
-mean(c(-1, 0:100, 2000), trim=0.1)          # ……trim 過濾掉這個比例
+mean(airquality$Temp); min(airquality$Temp); max(airquality$Temp)
+```
+
+有兩個引數值得記住：
+
+```{r,echo=TRUE}
+mean(airquality$Ozone)                   # 只要有一個 NA，結果就是 NA……
+mean(airquality$Ozone, na.rm = TRUE)     # ……除非先移除缺漏值
+income <- c(32, 35, 38, 40, 41, 45, 47, 50, 52, 900)   # 千元；有一個極端值
+mean(income)                             # 被極端值拉高
+mean(income, trim = 0.1)                 # 先去掉最高和最低各 10%
 ```
 
 ## range、quantile、fivenum、IQR
 
 ```{r,echo=TRUE}
-range(dow30$Open)
-quantile(dow30$Open, probs=c(0, 0.25, 0.5, 0.75, 1.0))
-fivenum(dow30$Open)
-IQR(dow30$Open)
+range(airquality$Temp)
+quantile(airquality$Temp, probs = c(0, 0.25, 0.5, 0.75, 1))
+fivenum(airquality$Temp)     # Tukey 的五數摘要
+IQR(airquality$Temp)         # 四分位距：第 75 百分位數減第 25 百分位數
 ```
 
-這些函式都能與 `apply`／`tapply` 自然搭配，逐組計算統計量（第十二章）。
+搭配 `tapply()` 或 `aggregate()`（第十二章），就能依組別（例如月份）計算這些統計量。
 
 ## summary 與 str
 
-最方便的總覽是泛型的 `summary`——數值給四分位數＋平均、因子給高頻計數（純字元向量則沒有有意義的資訊）：
+泛型函式 `summary()` 提供最快速的概覽：數值欄位會列出四分位數、平均數和 `NA` 的個數，因子則列出各水準的次數：
 
 ```{r,echo=TRUE}
-summary(dow30[, c("Open", "Volume")])
+summary(airquality[, c("Ozone", "Temp")])
 ```
 
-熱門替代品 `str` 顯示物件的*結構*：
+`str()` 顯示物件的**結構**：類別、大小，以及每一欄的型別和前幾個值：
 
 ```{r,echo=TRUE}
-str(dow30)
+str(airquality)
 ```
 
-## stem：文字版直方圖
+## stem：文字版的直方圖
 
-`stem(x, scale=1, width=80, atom=1e-08)` 直接在主控台畫莖葉圖。2005 年 NFL *失手*射門的距離：
+`stem(x, scale = 1, width = 80, atom = 1e-08)` 在主控台印出**莖葉圖**（stem-and-leaf plot）：左邊的「莖」是前幾位數字，右邊每一筆觀察值加上一個「葉」數字。`mtcars` 中 32 款車的油耗：
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/field.goals.rda",
-              temp, mode = "wb")
-load(temp)
-stem(subset(field.goals, play.type=="FG no")$yards)
+```{r,echo=TRUE}
+stem(mtcars$mpg)
 ```
+
+第一行 `10 | 44` 代表有兩款車是 10.4 mpg。和直方圖不同，莖葉圖保留了實際的數值。
 
 # 相關與共變異
 
 ## 三種相關係數
 
-相關回答「x 上升時 y 是否跟著上升、咬得多緊？」，以 −1…1 度量**線性相依**。三種統計量：
+**相關係數**衡量兩個變數同步變動的程度，範圍從 −1（完全反向）、0（沒有關係）到 +1（完全同向）。R 提供三種：
 
-- **Pearson**——Excel 的 `CORREL`；植根於常態理論，最適合近似常態的資料；
-- **Spearman**——無母數、不做分布假設（對*等級*做相關）；
-- **Kendall 的 tau**——比較*成對排序*的一致與不一致對數。
+- **Pearson**：衡量線性關係，是一般的預設，容易受極端值影響；
+- **Spearman**：對資料的**排名**計算 Pearson 相關係數，能捕捉任何持續遞增或遞減的關係，也較不受極端值影響；
+- **Kendall's tau**：同樣以排名為基礎，比較有多少對觀察值在兩個變數上的順序相同。
 
 ```{r,eval=FALSE,echo=TRUE}
 cor(x, y = NULL, use = "everything",
     method = c("pearson", "kendall", "spearman"))
 ```
 
-`x`、`y` 可以是兩個向量，或一個資料框／矩陣（→ 相關*矩陣*）。`use` 處理 `NA`：`"all.obs"`（報錯）、`"everything"`（結果為 NA）、`"complete.obs"`／`"na.or.complete"`（丟不完整列）、`"pairwise.complete.obs"`（逐對丟）。
+可以給兩個向量，或一個矩陣或資料框（結果是**相關矩陣**）。`use` 決定遇到 `NA` 時怎麼辦：`"everything"` 傳回 `NA`，`"complete.obs"` 刪除不完整的列，`"pairwise.complete.obs"` 則每一對變數分別刪除。
 
-## 範例：孕期增重與出生體重
+## 例子：臭氧與氣溫
 
-母親增重與寶寶體重相關嗎？先清理（有效值、單胞胎、妊娠 > 35 週），再看圖——十萬多點得用 `smoothScatter`、不能用 `plot`：
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/births2006.smpl.rda",
-              temp, mode = "wb")
-load(temp)
-births2006.cln <- births2006.smpl[
-  !is.na(births2006.smpl$WTGAIN) & !is.na(births2006.smpl$DBWT) &
-  births2006.smpl$DPLURAL == "1 Single" & births2006.smpl$ESTGEST>35,]
-smoothScatter(births2006.cln$WTGAIN, births2006.cln$DBWT)
-cor(births2006.cln$WTGAIN, births2006.cln$DBWT)
-cor(births2006.cln$WTGAIN, births2006.cln$DBWT, method="spearman")
-```
-
-兩種度量都顯示中等偏弱的相關——那團雲確實有點傾角，但只是一點。（書中用的是 320 萬筆的完整檔；我們的 10% 樣本給出幾乎相同的值。）
-
-## 共變異
-
-**共變異（covariance）**就是 Pearson 公式的分子——引數與 `cor` 相同：
+炎熱的日子臭氧也比較高嗎？`Ozone` 有缺漏值，所以要指定 `use`：
 
 ```{r,echo=TRUE}
-cov(births2006.cln$WTGAIN, births2006.cln$DBWT)
+cor(airquality$Ozone, airquality$Temp)                          # NA
+cor(airquality$Ozone, airquality$Temp, use = "complete.obs")
+cor(airquality$Ozone, airquality$Temp, use = "complete.obs",
+    method = "spearman")
 ```
 
-親戚：`cov2cor` 把共變異矩陣轉成相關矩陣；`cov.wt(x, wt=, cor=, center=, method=c("unbiased","ML"))` 計算*加權*共變異。
+兩種係數都顯示強烈的正相關（約 0.70 和 0.77）。相關矩陣可以一次比較好幾個變數：
+
+```{r,echo=TRUE}
+round(cor(mtcars[, c("mpg", "wt", "hp", "qsec")]), 2)
+```
+
+越重、馬力越大的車，mpg 越低。但光憑相關係數，看不出是哪個變數影響哪個變數。
+
+## 共變異數
+
+**共變異數**（covariance）是未經標準化的 Pearson 相關。它的大小取決於變數的單位，所以比較難解讀。`cov()` 的引數和 `cor()` 相同：
+
+```{r,echo=TRUE}
+cov(airquality$Ozone, airquality$Temp, use = "complete.obs")
+cov2cor(cov(mtcars[, c("mpg", "wt", "hp")]))   # 共變異數矩陣轉成相關矩陣
+```
+
+`cov.wt(x, wt, cor = FALSE, center = TRUE, method = c("unbiased", "ML"))` 計算**加權**的共變異數矩陣。
 
 # 主成分分析
 
 ## prcomp 與 princomp {.tight}
 
-**PCA** 把（可能相關的）變數改寫成互不相關的成分。兩個實作：`prcomp`（建議使用；公式法 `prcomp(~..., data=, subset=, na.action=)`，預設法有 `retx`、`center=TRUE`、`scale.`、`tol`）與 S-PLUS 相容的 `princomp`（對相關／共變異矩陣做特徵分解）——書中示範的是後者。
+**主成分分析**（principal components analysis，PCA）用較少個彼此不相關的**主成分**，取代好幾個彼此相關的變數，同時保留大部分的變異。R 有兩個函式：`prcomp()`（建議使用；引數包括 `center`、`scale.`、`retx`）和 `princomp()`（為了相容 S-PLUS 而保留）。
 
-資料：2000–2008 各隊打擊統計，從 Baseball Databank 以 SQL 取出（縮寫改成易讀的名稱），打包為 `team.batting.00to08`：
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/team.batting.00to08.rda",
-              temp, mode = "wb")
-load(temp)
-batting.pca <- princomp(~singles+doubles+triples+homeruns+
-                          walks+hitbypitch+sacrificeflies+
-                          stolenbases+caughtstealing,
-                        data=team.batting.00to08)
-summary(batting.pca)
-```
-
-兩個成分已扛起約 78% 的變異；四個約 92%。
-
-## loadings {.tight}
-
-`loadings` 顯示各變數對各成分的貢獻：
+`USArrests` 是 1973 年美國各州每十萬居民因傷害、謀殺和強暴被逮捕的人數，以及都市人口比例。各變數的單位不同，所以用 `scale. = TRUE` 先標準化：
 
 ```{r,echo=TRUE}
-loadings(batting.pca)
+pca <- prcomp(USArrests, scale. = TRUE)
+summary(pca)
 ```
 
-## 碎石圖與雙標圖 {.tight}
+前兩個主成分合計保留了約 87% 的總變異。
+
+## 負荷量 {.tight}
+
+**負荷量**（loading；在 `prcomp()` 的輸出中是 `rotation` 矩陣）顯示每個變數對每個主成分的貢獻：
 
 ```{r,echo=TRUE}
-plot(batting.pca)                                      # 「碎石」圖
-biplot(batting.pca, cex=0.5, col=c("gray50", "black")) # 變數＋觀測
+round(pca$rotation, 2)
 ```
 
-雙標圖把變數對成分 1–2 的貢獻*與*觀測畫在同一尺度上：一壘安打與保送主宰前兩個成分。（這份資料在第二十章的線性模型再登場。）
+PC1 對三種犯罪率的權重大致相同，衡量的是整體犯罪程度；PC2 主要由 `UrbanPop` 決定，用來區分都市化與鄉村的州。正負號是任意的，把一個主成分的正負號全部反過來，意義並不會改變。
+
+## 陡坡圖與雙標圖 {.tight}
+
+```{r,echo=TRUE}
+screeplot(pca, type = "lines")               # 各主成分的變異數
+biplot(pca, cex = 0.5, col = c("gray40", "black"))
+```
+
+**陡坡圖**（scree plot）顯示各主成分的變異數下降得多快，有助於決定要保留幾個主成分。**雙標圖**（biplot）在前兩個主成分構成的平面上，同時畫出各州（以州名標示的點）和各變數（箭頭）；沿著犯罪箭頭方向越遠的州，犯罪率越高。
 
 # 因素分析
 
 ## factanal
 
-有些量觀測得到（測驗分數）、有些不行（智力）。**因素分析**從觀測變數推測隱藏因素——`stats` 的 `factanal`：
+有些量無法直接觀察，例如「語文能力」或「顧客滿意度」。**因素分析**（factor analysis）從好幾個觀察得到的變數（例如考試成績或問卷題目）估計這類隱藏的**因素**。R 使用 stats 套件的 `factanal()`：
 
 ```{r,eval=FALSE,echo=TRUE}
 factanal(x, factors, data = NULL, covmat = NULL, n.obs = NA,
@@ -199,54 +190,52 @@ factanal(x, factors, data = NULL, covmat = NULL, n.obs = NA,
          rotation = "varimax", control = NULL, ...)
 ```
 
-| 引數 | 說明 |
+| 引數 | 意義 |
 |---|---|
-| `x`／`data` | 公式或數值矩陣（公式時加資料框） |
-| `factors` | 要配適幾個因素 |
-| `covmat`／`n.obs` | 也可給共變異矩陣（或 `cov.wt` 輸出）＋觀測數 |
-| `subset`／`na.action`／`start` | 老面孔 |
-| `scores` | `"none"`、`"regression"`（Thompson）、`"Bartlett"`（加權最小平方） |
-| `rotation` | 因素旋轉函式，預設 `"varimax"` |
+| `x`、`data` | 公式（搭配 `data`），或觀察變數組成的數值矩陣 |
+| `factors` | 要估計的因素個數 |
+| `covmat`、`n.obs` | 不給原始資料時，改給共變異數矩陣和觀察值個數 |
+| `subset`、`na.action`、`start` | 要使用的列、`NA` 的處理方式、起始值 |
+| `scores` | 為每筆觀察值計算因素分數：`"none"`、`"regression"` 或 `"Bartlett"` |
+| `rotation` | 讓因素更容易解釋的轉軸方法，預設為 `"varimax"` |
+
+例如 `factanal(factors = 2, covmat = ability.cov)` 分析 R 內建資料 `ability.cov` 中的六項能力測驗。
 
 # 拔靴重抽樣
 
-## 想法，以及 boot
+## 概念，以及 boot
 
-你的統計量對少數離群值敏感嗎？它的抽樣範圍多大？**拔靴法（bootstrap）**對*任意*統計量都能回答：反覆**放回**抽樣、重算統計量、觀察其散布——正式地說，是估計一個估計量的**偏誤**。
+一個統計量有多精確？它有偏誤嗎？平均數有公式可算，中位數、比率或截尾平均數卻常常沒有。**拔靴法**（bootstrap）幾乎能為任何統計量回答這些問題：從資料中**抽出放回**地抽取許多新樣本，對每個樣本計算統計量，再看結果如何變動。結果的分散程度估計**標準誤**，結果的平均與原始值的差距則估計**偏誤**。
 
 ```{r,eval=FALSE,echo=TRUE}
 library(boot)
-boot(data, statistic, R, sim="ordinary", stype="i",
-     strata=rep(1,n), L=NULL, m=0, weights=NULL,
-     ran.gen=function(d, p) d, mle=NULL, simple=FALSE, ...)
+boot(data, statistic, R, sim = "ordinary", stype = "i",
+     strata = rep(1, n), L = NULL, m = 0, weights = NULL,
+     ran.gen = function(d, p) d, mle = NULL, simple = FALSE, ...)
 ```
 
-重點引數：`data`；`statistic`——一個*（資料, 選擇）的函式*，第二個引數的意義由 `stype` 決定（`"i"` 索引、`"f"` 次數、`"w"` 權重）；`R`——重抽次數；`sim`——`"ordinary"`、`"parametric"`、`"balanced"`、`"permutation"`、`"antithetic"`；多樣本問題用 `strata`；參數化模擬用 `ran.gen`／`mle`；`simple=TRUE` 以時間換記憶體。
+- `statistic`：函式 `function(data, i)`，從重新抽樣的第 `i` 列計算統計量（`stype = "i"`：索引）；
+- `R`：重新抽樣的次數，例如 1,000 次以上；
+- `sim`：一般的 `"ordinary"` 重新抽樣，或 `"parametric"`、`"balanced"`、`"permutation"`、`"antithetic"`；
+- `strata`：在組內重新抽樣；`ran.gen` 和 `mle` 用於參數型拔靴法。
 
-## 範例：中位數有多偏？ {.tight}
+## 例子：中位數的拔靴法 {.tight}
 
-媒體報導房價*中位數*。對 2008 年 6 月舊金山成交價拔靴：
+臭氧濃度的分配是偏斜的，所以中位數比平均數更適合做摘要。樣本中位數有多精確？
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/sanfrancisco.home.sales.rda",
-              temp, mode = "wb")
-load(temp)
-home.sale.prices.june2008 <- subset(sanfrancisco.home.sales,
-  format(date, "%Y-%m")=="2008-06")$price
+```{r,echo=TRUE}
 library(boot)
-b <- boot(data=home.sale.prices.june2008,
-          statistic=function(d, i) { median(d[i]) },
-          R=1000)
+oz <- na.omit(airquality$Ozone)
+set.seed(2026)
+b <- boot(data = oz, statistic = function(d, i) median(d[i]), R = 1000)
 b
+boot.ci(b, type = "perc")     # 95% 百分位數信賴區間
 ```
 
-結論：在這裡中位數是非常輕微有偏的估計量——而且我們順便拿到了它的標準誤，完全不靠常態假設。
+`original` 是樣本中位數，`bias` 是估計的偏誤，`std. error` 是拔靴標準誤。這個信賴區間不需要假設資料為常態分配。
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 16 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

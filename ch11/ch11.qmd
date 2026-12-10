@@ -57,55 +57,54 @@ Analysis needs data. This chapter covers the whole pipeline:
 
 ## Entering Data Using R Commands
 
-For a handful of observations, the console suffices: build vectors with `c`, then assemble them with `data.frame`. The book's example — 2008's five highest NFL salaries:
+For a few observations, the console is enough. Build one vector per variable with `c()`, then combine the vectors with `data.frame()`. Here is a small shop's product list:
 
 ```{r,echo=TRUE}
-salary <- c(18700000, 14626720, 14137500, 13980000, 12916666)
-position <- c("QB", "QB", "DE", "QB", "QB")
-team <- c("Colts", "Patriots", "Panthers", "Bengals", "Giants")
-name.last <- c("Manning", "Brady", "Pepper", "Palmer", "Manning")
-name.first <- c("Peyton", "Tom", "Julius", "Carson", "Eli")
-top.5.salaries <- data.frame(name.last, name.first, team, position, salary)
-top.5.salaries
+product  <- c("Notebook", "Pen", "Backpack", "Water bottle", "Mug")
+category <- c("Stationery", "Stationery", "Bags", "Kitchen", "Kitchen")
+price    <- c(45, 25, 890, 350, 220)          # NTD
+in_stock <- c(TRUE, TRUE, FALSE, TRUE, TRUE)
+shop <- data.frame(product, category, price, in_stock)
+shop
 ```
 
 ## The Data Editor: edit and fix
 
-Statement-by-statement entry gets awkward beyond a few rows. R's **data editor** edits tabular objects in a GUI:
+Typing many rows as vectors gets tiring. R's **data editor** shows a table in a spreadsheet-like window:
 
 ```{r,eval=FALSE,echo=TRUE}
-top.5.salaries <- edit(top.5.salaries)   # must assign, or edits are lost!
-fix(top.5.salaries)                      # edit + assign back, in one step
+shop <- edit(shop)   # opens the editor; assign the result, or the changes are lost
+fix(shop)            # opens the editor and saves the changes back to shop
 ```
 
-- `edit` opens the editor and *returns* the edited object — forget the assignment and your work vanishes. `fix` calls `edit` and reassigns for you.
-- Designed for data frames and matrices; on vectors, functions, or lists it falls back to a text editor.
-- Platform flavors: **Windows** — click cells to edit, click a column name to rename or retype it, type into empty cells to grow the table (also reachable via *Edit → Data Editor*). **macOS** — toolbar buttons add/delete rows and columns; column types and names are *not* editable. **Linux (X11)** — like Windows, plus Copy/Paste/Quit buttons.
+- `edit()` returns an edited copy and leaves the original untouched. Without the assignment, your edits disappear. `fix()` does the assignment for you.
+- The editor is meant for data frames and matrices. For vectors, lists or functions it opens a text editor instead.
+- The window differs by platform. On Windows you click a cell to type, and click a column heading to rename it or change its type. On macOS, toolbar buttons add and remove rows and columns. RStudio shows data with `View(shop)`, which displays the data but does not edit it.
 
 ## Editor vs. Spreadsheet
 
 ::: {.callout-warning}
-**Fine for inspection, wrong for serious entry.** The book's three reasons: the R data editor has **no Undo/Redo**; it has **no Save button** (you must close, save, reopen — awkward and error-prone); and spreadsheets or desktop databases offer **data-entry forms**, far friendlier for complicated records. Enter big data elsewhere, then import it.
+**Good for a quick look, poor for real data entry.** The data editor cannot undo a change. It keeps no record of what was changed, so a mistyped value is easy to miss and impossible to trace. It also offers no input forms or checks. For more than a few values, enter the data in a spreadsheet (or a form), save it as a file and import that file. For small corrections, write the change as code, for example `shop$price[2] <- 30`, so that it can be seen and repeated.
 :::
 
 # Saving and Loading R Objects
 
 ## save and load
 
-The simplest persistence: `save` writes objects to a file, `load` brings them back —
+`save()` writes R objects to a file, and `load()` reads them back under their original names:
 
 ```{r,echo=TRUE}
-target <- file.path(tempdir(), "top.5.salaries.RData")
-save(top.5.salaries, file = target)
-rm(top.5.salaries)
+target <- file.path(tempdir(), "shop.RData")
+save(shop, file = target)
+rm(shop)
 load(target)
-top.5.salaries[1, ]
+shop[1, ]
 ```
 
-- File paths always use **forward slashes** — even on Windows (`"C:/Documents and Settings/..."`).
-- The `file` argument **must be named** (the book's author forgets nine times out of ten).
-- Saved files are **cross-platform**: written on macOS, they load on Windows and Linux.
-- Save several objects by listing them; save *everything* with `save.image()` — exactly what "Save workspace?" does when you quit R.
+- Write file paths with **forward slashes**, even on Windows: `"C:/Users/mia/shop.RData"`.
+- Always write `file =`. The first argument of `save()` is `...`, so an unnamed file name would be treated as one more object to save.
+- `.RData` files work on every platform. A file saved on a Mac loads on Windows and Linux.
+- `save(a, b, file = ...)` saves several objects. `save.image()` saves the whole workspace, which is what R does when you answer "yes" to "Save workspace image?" on quitting.
 
 ## save: the Full Signature
 
@@ -114,92 +113,92 @@ save(..., list =, file =, ascii =, version =, envir =,
      compress =, eval.promises =, precheck = )
 ```
 
-| Argument | Description | Default |
+| Argument | Meaning | Default |
 |---|---|---|
-| `...` / `list` | objects to save, as symbols / as a character vector | |
-| `file` | filename or connection | |
-| `ascii` | human-readable text instead of binary? | `FALSE` |
-| `version` | file-format version (3 since R 3.6; 2 was the R 1.4–3.5 format) | 3 |
-| `envir` | where to find the objects | calling environment |
-| `compress` | gzip the output? | `TRUE` for binary |
-| `eval.promises` | force promises before saving? | `TRUE` |
-| `precheck` | verify objects exist before writing? | `TRUE` |
+| `...`, `list` | the objects to save, given as names, or as a character vector of names | |
+| `file` | file name or connection to write to | |
+| `ascii` | write readable text instead of binary? | `FALSE` |
+| `version` | file format version (3 since R 3.6.0) | 3 |
+| `envir` | environment in which to look for the objects | the caller's |
+| `compress` | compress the file? | `TRUE` for binary files |
+| `eval.promises` | compute promises before saving? | `TRUE` |
+| `precheck` | check that all objects exist before writing anything? | `TRUE` |
 
-Sensible defaults all around: compressed binary, no accidental overwrites of your objects.
+The defaults suit almost every case: a compressed binary file, written only if every listed object exists.
 
 # Importing Data from External Files
 
 ## Anatomy of a Text Data File
 
-Most data text files share a shape: one line per **observation**, each line holding that observation's **variables** — separated by a **delimiter** character, or distinguished by fixed positions on the line. A delimited example, `top.5.salaries.csv`:
+Most text data files have the same layout. Each line holds one **observation**, and each line lists that observation's **variables**. The variables are separated by a **delimiter** character, or they occupy fixed positions on the line. A delimited example, `shop.csv`:
 
 ```
-name.last,name.first,team,position,salary
-"Manning","Peyton","Colts","QB",18700000
-"Brady","Tom","Patriots","QB",14626720
+product,category,price,in_stock
+"Notebook","Stationery",45,TRUE
+"Pen","Stationery",25,TRUE
 ...
 ```
 
-Reading it off: the first row holds **column names**; text fields wear **quotes**; **commas** separate fields.
+In this file the first line holds the **column names**, text values are in **quotes**, and **commas** separate the fields.
 
 ## read.table
 
-The workhorse importer returns a data frame — one row per observation, one column per variable. For the file above: header present, comma delimiter, double-quote quoting:
+`read.table()` is R's general text-file reader. It returns a data frame with one row per observation and one column per variable. For the file above we say that there is a header line, that the delimiter is a comma and that text is quoted with double quotes:
 
 ```{r,include=FALSE}
-csvfile <- file.path(tempdir(), "top.5.salaries.csv")
-writeLines(c('name.last,name.first,team,position,salary',
- '"Manning","Peyton","Colts","QB",18700000',
- '"Brady","Tom","Patriots","QB",14626720',
- '"Pepper","Julius","Panthers","DE",14137500',
- '"Palmer","Carson","Bengals","QB",13980000',
- '"Manning","Eli","Giants","QB",12916666'), csvfile)
+csvfile <- file.path(tempdir(), "shop.csv")
+writeLines(c('product,category,price,in_stock',
+ '"Notebook","Stationery",45,TRUE',
+ '"Pen","Stationery",25,TRUE',
+ '"Backpack","Bags",890,FALSE',
+ '"Water bottle","Kitchen",350,TRUE',
+ '"Mug","Kitchen",220,TRUE'), csvfile)
 ```
 
 ```{r,echo=TRUE,eval=FALSE}
-top.5.salaries <- read.table("top.5.salaries.csv",
-                             header=TRUE, sep=",", quote="\"")
+shop <- read.table("shop.csv", header = TRUE, sep = ",", quote = "\"")
 ```
 
 ```{r,include=FALSE}
-top.5.salaries <- read.table(csvfile, header=TRUE, sep=",", quote="\"")
+shop <- read.table(csvfile, header = TRUE, sep = ",", quote = "\"")
 ```
 
 ```{r,echo=TRUE}
-top.5.salaries
+shop
+str(shop)       # check that each column has the expected type
 ```
 
 ## read.table Arguments (1)
 
-| Argument | Description | Default |
+| Argument | Meaning | Default |
 |---|---|---|
-| `file` | filename, connection, or **URL** (the one required argument) | |
-| `header` | first row holds variable names? | `FALSE` |
-| `sep` | field separator (`""` = any whitespace) | `""` |
-| `quote` | quote characters for text | `"` and `'` |
-| `dec` | decimal-point character | `.` |
-| `row.names` / `col.names` | names for rows / columns | |
-| `as.is` | per-column: suppress factor conversion | `!stringsAsFactors` |
-| `na.strings` | values to read as `NA` | `"NA"` |
-| `colClasses` | class to assign each column | `NA` |
-| `nrows` | number of rows to read | `-1` |
+| `file` | file name, connection or **URL**. The only required argument | |
+| `header` | does the first line hold the column names? | `FALSE` |
+| `sep` | field delimiter. `""` means any amount of white space | `""` |
+| `quote` | characters used to quote text | `"` and `'` |
+| `dec` | decimal mark | `.` |
+| `row.names`, `col.names` | names for the rows and the columns | |
+| `as.is` | columns to keep as text rather than convert to factors | `!stringsAsFactors` |
+| `na.strings` | values to read as missing (`NA`) | `"NA"` |
+| `colClasses` | the class to use for each column | `NA` (guess) |
+| `nrows` | maximum number of rows to read | `-1` (all) |
 
 ## read.table Arguments (2)
 
-| Argument | Description | Default |
+| Argument | Meaning | Default |
 |---|---|---|
-| `skip` | rows to skip before reading | 0 |
-| `check.names` | verify column names are valid symbols? | `TRUE` |
-| `fill` | pad short rows with blanks? | `!blank.lines.skip` |
-| `strip.white` | trim spaces around character fields? | `FALSE` |
-| `blank.lines.skip` | ignore blank lines? | `TRUE` |
-| `comment.char` | comment-line marker | `"#"` |
-| `allowEscapes` | interpret `\n` etc.? | `FALSE` |
-| `flush` | skip rest of line once fields are read? | `FALSE` |
-| `stringsAsFactors` | convert text to factors? | `FALSE` since R 4.0 |
-| `encoding` | input file encoding | `"unknown"` |
+| `skip` | how many lines at the top of the file to ignore | 0 |
+| `check.names` | turn the column names into valid R names? | `TRUE` |
+| `fill` | complete short rows with empty fields? | `!blank.lines.skip` |
+| `strip.white` | remove spaces around unquoted text? | `FALSE` |
+| `blank.lines.skip` | skip empty lines? | `TRUE` |
+| `comment.char` | text after this character is ignored | `"#"` |
+| `allowEscapes` | read `\n`, `\t` and the like as special characters? | `FALSE` |
+| `flush` | ignore the rest of a line after the last expected field? | `FALSE` |
+| `stringsAsFactors` | convert text columns to factors? | `FALSE` (since R 4.0) |
+| `encoding` | character encoding of the file, e.g. `"UTF-8"` | `"unknown"` |
 
-The two you nearly always need: **`sep`** and **`header`**.
+You will set **`header`** and **`sep`** in almost every call. For files containing Chinese text, `fileEncoding = "UTF-8"` (or `"BIG5"`) is often needed as well.
 
 ## The Convenience Family
 
@@ -217,53 +216,58 @@ In practice `read.csv` and `read.delim` cover most files unmodified (the `2` var
 
 ## Reading from a URL
 
-`file` accepts a URL, so web data loads directly. The book pulled ten years of monthly S&P 500 quotes straight from Yahoo! Finance:
+The `file` argument also accepts a **web address**, so data published online can be read directly:
 
-```{r,eval=FALSE,echo=TRUE}
-sp500 <- read.csv(paste("http://ichart.finance.yahoo.com/table.csv?",
-  "s=%5EGSPC&a=03&b=1&c=1999&d=03&e=1&f=2009&g=m&ignore=.csv", sep=""))
-sp500[1:5, ]
-##         Date   Open   High    Low  Close      Volume Adj.Close
-## 1 2009-04-01 793.59 813.62 783.32 811.08 12068280000    811.08
-## 2 2009-03-02 729.57 832.98 666.79 797.87  7633306300    797.87
-## ...
+```{r,echo=TRUE}
+url <- "https://raw.githubusercontent.com/tidyverse/readr/main/inst/extdata/mtcars.csv"
+cars_web <- read.csv(url)
+dim(cars_web)
+head(cars_web, 3)
 ```
 
-::: {.callout-warning}
-**Dead API.** Yahoo! retired this service years ago — the URL no longer responds. The *technique* (any URL in place of a filename) remains fully valid; for financial data today use the `quantmod` or `tidyquant` packages.
-:::
+Government open-data portals, such as Taiwan's <https://data.gov.tw>, offer thousands of data sets as CSV links that work the same way. Save a copy of the file as well, because online data can change or disappear.
 
 ## Practical Importing Tips
 
-- **Test with a sample first.** A 15-minute load that fails on a wrong separator hurts; add `nrows=20` while experimenting.
-- **From Excel:** export CSV or tab-delimited TXT, preferring Unix line endings (`\n`) over MS-DOS (`\r\n`). CSVs open conveniently in Excel — but commas inside text demand quoting and escaped quotation marks; tabs occur less often in text, so TXT files cause fewer surprises.
-- **From databases:** querying with a GUI tool and exporting beats fragile command-line scripts; the book names Toad for Data Analysts, MySQL Query Browser, and Oracle SQL Developer (today: DBeaver, and each vendor's current tool).
+- **Try a small piece first.** Add `nrows = 20` while you work out the right arguments. A large file that fails after a long wait because of a wrong delimiter wastes time.
+- **Check what you got.** Run `str()` and `summary()` right after importing. Numbers that arrive as text and unexpected `NA` values are the most common problems.
+- **From Excel:** read `.xlsx` files directly with `readxl::read_excel()`, or save the sheet as CSV. If text cells may contain commas, make sure they are quoted, or use a tab-delimited file.
+- **From databases:** for a one-time extract, a query tool that exports to CSV (DBeaver, or the database's own tool) is often simplest. For repeated work, connect from R (end of this chapter).
 
 ## Fixed-Width Files: read.fwf
 
-When position, not a delimiter, defines the variables:
+In some files the **position** on the line, not a delimiter, defines each variable:
 
 ```{r,eval=FALSE,echo=TRUE}
 read.fwf(file, widths, header = , sep = , skip = ,
          row.names, col.names, n = , buffersize = , ...)
 ```
 
-| Argument | Description | Default |
+| Argument | Meaning | Default |
 |---|---|---|
-| `file` | filename or connection (required) | |
-| `widths` | integer vector of field widths — or a *list* of vectors when one record spans several lines (required) | |
-| `header` | first line holds names (delimited by `sep`)? | `FALSE` |
-| `sep` | delimiter of the header names | tab |
-| `skip` / `n` | lines to skip / records to read | 0 / `-1` |
-| `row.names` / `col.names` | row / column names | |
-| `buffersize` | lines read per batch (a performance knob) | 2000 |
+| `file` | file name or connection (required) | |
+| `widths` | the width of each field. A list of vectors when one record spans several lines (required) | |
+| `header` | does the first line hold names (separated by `sep`)? | `FALSE` |
+| `sep` | delimiter used in the header line | tab |
+| `skip`, `n` | lines to skip, and number of records to read | 0, `-1` (all) |
+| `row.names`, `col.names` | names for the rows and the columns | |
+| `buffersize` | lines read at a time, which affects only speed | 2000 |
 
-`read.fwf` also accepts `read.table` arguments such as `as.is`, `na.strings`, `colClasses`, `strip.white`.
+Arguments of `read.table()`, such as `colClasses` or `na.strings`, can be passed on through `...`.
 
-## Big Fixed-Width Files: Preprocess First
+## A Fixed-Width Example, and Very Large Files
+
+Each line below holds a 3-letter city code, a year and a sales figure, at fixed positions:
+
+```{r,echo=TRUE}
+fwf_file <- tempfile()
+writeLines(c("TPE2026 820", "TXG2026 540", "KHH2026 610"), fwf_file)
+read.fwf(fwf_file, widths = c(3, 4, 4),
+         col.names = c("city", "year", "sales"))
+```
 
 ::: {.callout-note}
-**The CDC mortality file, a cautionary tale.** The US CDC publishes every death as fixed-width records — 1.1 GB for 2006. In theory one giant `read.fwf` call (the book lists all 43 widths and names) loads a subset; in practice it crawls: R parses text slowly, and single-character category codes balloon from 1 byte to 4-byte integers in memory. The book's remedy: preprocess with a scripting language — its Perl script `unpack`s each line and emits a slim CSV, then `read.csv` finishes the job. (The author drafts the width/name lists in Excel and generates the code with formulas.) The modern remedy: `readr::read_fwf` or `data.table::fread`, dramatically faster.
+**Very large files.** Government statistics and other official sources often publish huge fixed-width files described by a codebook of field widths. Base R reads such files slowly and needs much memory. Faster readers are `readr::read_fwf()` and `data.table::fread()`. Read only the columns you need, and if the file is very large, extract the needed columns first with a command-line tool, then import the smaller result.
 :::
 
 ## Line-by-Line: readLines
@@ -285,7 +289,7 @@ readLines(con = stdin(), n = -1L, ok = TRUE, warn = TRUE,
 
 ## Structured Low-Level Reading: scan
 
-`scan` reads into a *specified structure* via `what` — a single type, or a list of types yielding a list of columns:
+`scan()` reads values into a structure that you describe with `what`: a single type, or a list of types, which returns a list with one element per field:
 
 ```{r,eval=FALSE,echo=TRUE}
 scan(file = "", what = double(0), nmax = -1, n = -1, sep = "",
@@ -295,216 +299,219 @@ scan(file = "", what = double(0), nmax = -1, n = -1, sep = "",
      allowEscapes = FALSE, encoding = "unknown")
 ```
 
-Highlights: `what` — target type(s) (`logical`, `integer`, `numeric`, `complex`, `character`, `raw`, or a list); `nmax`/`n` — values or records to read; `multi.line` — let records span lines when `what` is a list; `flush` — discard the rest of each line after the last requested field (enables trailing comments); `quiet` — suppress the "Read n items" message. The rest mirror `read.table`.
+The arguments that differ from `read.table()`:
+
+- `what`: the type to read (`numeric()`, `character()`, ...), or a list of types, one per field of a record;
+- `nmax`, `n`: the maximum number of records, or of single values, to read;
+- `multi.line`: when `what` is a list, may one record continue on the next line?
+- `flush`: ignore the rest of each line after the last field read, for example a trailing comment;
+- `quiet`: if `TRUE`, do not print the "Read n items" message.
 
 ## Files from Other Software
 
-The `foreign` package (and friends) reads other systems' native files directly:
+The recommended package `foreign` reads (and partly writes) files of other statistics programs:
 
-| Format | Reading | Writing |
-|---|---|---|
-| ARFF (Weka) | `read.arff` | `write.arff` |
-| DBF | `read.dbf` | `write.dbf` |
-| Stata | `read.dta` | `write.dta` |
-| Epi Info | `read.epiinfo` | |
-| Minitab | `read.mtp` | |
-| Octave | `read.octave` | |
-| S3 binary / `data.dump` | `read.S` | |
-| SPSS | `read.spss` | |
-| SAS permanent dataset | `read.ssd` | |
-| Systat | `read.systat` | |
-| SAS XPORT | `read.xport` | |
+- **Read:** `read.dta()` (Stata, versions up to 12), `read.spss()` (SPSS), `read.xport()` and `read.ssd()` (SAS), `read.systat()`, `read.mtp()` (Minitab), `read.octave()`, `read.epiinfo()`, `read.arff()` (Weka), `read.dbf()` (dBase).
+- **Write:** `write.dta()`, `write.dbf()`, `write.arff()`, and `write.foreign()` for SPSS, Stata and SAS.
 
-(Modern alternative: the `haven` package for SPSS/Stata/SAS, `readxl` for Excel.)
+For current file versions, the **haven** package (`read_sav()`, `read_dta()`, `read_sas()`) and **readxl** (`read_excel()`) are usually the better choice.
 
 # Exporting Data
 
 ## write.table and Friends
 
-Exporting reverses the trip — `write.table`, with `write.csv`/`write.csv2` preset for spreadsheet-friendly CSVs:
+Exporting is the reverse trip. `write.table()` writes a data frame to a text file, and `write.csv()` and `write.csv2()` come with settings for CSV files:
 
 ```{r,eval=FALSE,echo=TRUE}
 write.table(x, file = "", append = FALSE, quote = TRUE, sep = " ",
             eol = "\n", na = "NA", dec = ".", row.names = TRUE,
             col.names = TRUE, qmethod = c("escape", "double"))
-write.csv(top.5.salaries, file = "salaries.csv", row.names = FALSE)
+write.csv(shop, file = "shop_export.csv", row.names = FALSE)
 ```
 
-| Argument | Description | Default |
+| Argument | Meaning | Default |
 |---|---|---|
-| `x` / `file` | object to export / filename or connection | |
-| `append` | append rather than overwrite? | `FALSE` |
-| `quote` | quote character columns (or a numeric column selection)? | `TRUE` |
-| `sep` / `eol` | field separator / line ending | `" "` / `"\n"` |
-| `na` / `dec` | text for `NA` / decimal character | `"NA"` / `"."` |
-| `row.names` / `col.names` | include them (or supply alternatives)? | `TRUE` |
-| `qmethod` | escape embedded quotes with `\` or by doubling | `"escape"` |
+| `x`, `file` | the object to export, and the file name or connection | |
+| `append` | add the new lines to an existing file instead of overwriting it? | `FALSE` |
+| `quote` | put text columns in quotes (or only the columns listed)? | `TRUE` |
+| `sep`, `eol` | field delimiter, and line ending | `" "`, `"\n"` |
+| `na`, `dec` | text written for `NA`, and decimal mark | `"NA"`, `"."` |
+| `row.names`, `col.names` | write the row and column names? | `TRUE` |
+| `qmethod` | how to write a quote inside quoted text: `\"` or `""` | `"escape"` |
+
+`row.names = FALSE` avoids an extra, unnamed first column in the exported file.
 
 # Importing Data from Databases
 
 ## Strategy: Export Then Import — or Connect
 
-Large organizations keep data in relational databases. Two routes into R:
+Companies usually keep their data in relational databases. There are two ways to get it into R:
 
-- **Export to text, then import.** For very large extracts (1 GB+), the book finds text files load *faster* than database connections — the best approach for one-time pulls.
-- **Connect directly.** Better when R produces recurring reports or repeats an analysis: no manual export step each time.
+- **Export to a text file, then import it.** This is simple, and for a single large extract it is often the fastest route.
+- **Connect from R.** This is better when an analysis or report is repeated, because no one has to export files by hand each time.
 
-Two connection frameworks exist:
+R has two families of database interfaces:
 
-- **RODBC** — fetches data over ODBC, the cross-program standard interface;
-- **DBI** — a common database abstraction using native or JDBC drivers, one add-on package per database.
+- **RODBC** talks to any database through **ODBC**, a standard interface supported by most database products.
+- **DBI** defines one set of functions (`dbConnect()`, `dbGetQuery()`, ...) and uses a driver package for each database: `RSQLite`, `RPostgres`, `RMariaDB`, and `odbc` for any ODBC source.
 
-Choosing: ODBC drivers are easy to find on Windows/Linux (historically harder on macOS; JDBC exists everywhere); native drivers can be faster and expose product features; not every package runs on every platform; and DBI is built on S4, encouraging better code.
+DBI is the more common choice in new code. RODBC is still found in older scripts, especially on Windows.
 
 ## The Running Example: SQLite
 
-**SQLite** stores a whole database in one file via a C library — nothing to install or configure, ideal for practice. The book ships the *Baseball Databank* database as `bb.db` inside the `nutshell` package, addressed as:
+**SQLite** keeps a whole database in a single file, or even only in memory, with nothing to install or configure. That makes it ideal for practice. The DBI examples below create a temporary database in memory and copy the `mtcars` data into it:
 
 ```{r,eval=FALSE,echo=TRUE}
-system.file("extdata", "bb.db", package = "nutshell")
+install.packages(c("DBI", "RSQLite"))   # once
+library(DBI)
+con <- dbConnect(RSQLite::SQLite(), ":memory:")   # an empty database in memory
+dbWriteTable(con, "cars", mtcars)                 # copy a data frame into it
 ```
 
 ::: {.callout-note}
-**Course note.** Since `nutshell` left CRAN, grab the same file once from the GitHub mirror and reuse it locally:
-
-```{r,eval=FALSE,echo=TRUE,cache=TRUE}
-download.file(paste0("https://raw.githubusercontent.com/cran/nutshell/",
-                     "master/inst/extdata/bb.db"), "bb.db", mode = "wb")
-```
-
-The database chunks below are shown unevaluated — run them after installing the relevant packages and, for ODBC, configuring a driver.
+The database code in this chapter is shown without running it, because it needs extra packages (and, for ODBC, a configured driver). The outputs shown as comments come from running the same code.
 :::
 
 ## RODBC Setup
 
-Three one-time steps:
+Using RODBC takes three one-time steps:
 
-1. **Install the package:** `install.packages("RODBC")`; verify with `library(RODBC)`.
-2. **Install an ODBC driver** for your database, if not already present. Vendors and third parties (MySQL, Oracle, PostgreSQL, Microsoft, Data Direct, Easysoft, Actual Technologies, OpenLink, Christian Werner's SQLite ODBC...) publish drivers for the major platforms.
-3. **Configure a DSN** (database source name). The book walks through SQLite ODBC on macOS (build with `configure; make; sudo make install`, then register the driver and a DSN named `bbdb` in ODBC Administrator, with keyword `Database` = path to `bb.db`) and on Windows (run the installer, then add a User/System DSN in the ODBC Data Source Administrator, browsing to the file).
+1. **Install the package:** `install.packages("RODBC")`, then check it with `library(RODBC)`.
+2. **Install an ODBC driver** for your database, available from the database vendor (Microsoft SQL Server, MySQL, PostgreSQL, Oracle, SQLite, ...).
+3. **Define a data source name (DSN)**, a named entry that stores the driver and the location of the database. On Windows, use the *ODBC Data Source Administrator*. On macOS and Linux, use the driver manager's tool or configuration file.
 
-Test the result:
+Then test the connection. Suppose the DSN is called `salesdb`:
 
 ```{r,eval=FALSE,echo=TRUE}
-bbdb <- odbcConnect("bbdb")
-odbcGetInfo(bbdb)    # DBMS name/version, driver, paths...
+library(RODBC)
+ch <- odbcConnect("salesdb")
+odbcGetInfo(ch)      # database product, version, driver name ...
 ```
 
 ## RODBC: Opening a Channel and Looking Around
 
-`odbcConnect(dsn, uid="", pwd="", ...)` returns an `RODBC` object — a **channel**. Exploration tools:
+`odbcConnect(dsn, uid = "", pwd = "", ...)` returns a **channel**, the object that all other RODBC functions use. First look at what the database contains:
 
 ```{r,eval=FALSE,echo=TRUE}
-library(RODBC)
-bbdb <- odbcConnect("bbdb")
-sqlTables(bbdb)               # data frame of readable tables: Allstar,
-                              #   Batting, Master, Teams, Salaries, ...
-sqlColumns(bbdb, "Allstar")   # column names, types, sizes, nullability
-# sqlPrimaryKeys(bbdb, ...)   # primary keys of a table
+ch <- odbcConnect("salesdb", uid = "student", pwd = "...")
+sqlTables(ch)              # a data frame listing the tables
+sqlColumns(ch, "orders")   # the columns of one table, with types and sizes
+sqlPrimaryKeys(ch, "orders")
 ```
+
+Never write a real password into a script you share. Keep it in the DSN or in an environment variable.
 
 ## RODBC: Fetching Data
 
-`sqlFetch(channel, sqtable, ..., colnames=, rownames=)` pulls a whole table into a data frame; afterward it's ordinary R:
+`sqlFetch(channel, table)` copies a whole table into a data frame, which you then analyze as usual:
 
 ```{r,eval=FALSE,echo=TRUE}
-teams <- sqlFetch(bbdb, "Teams")
-dim(teams)
-## [1] 2595   48
-subset(teams, subset=(teams$yearID==2008 & teams$lgID=="AL"),
-       select=c("teamID", "W", "L"))
+orders <- sqlFetch(ch, "orders")
+dim(orders)
+subset(orders, region == "North", select = c(order_id, amount))
 ```
 
-Arbitrary SQL — SELECT, but equally INSERT/UPDATE/DELETE and CREATE/DROP/ALTER — goes through `sqlQuery`:
+`sqlQuery()` sends any SQL statement. It is usually better to let the database do the filtering and summarizing:
 
 ```{r,eval=FALSE,echo=TRUE}
-sqlQuery(bbdb,
-  "SELECT teamID, W, L FROM Teams where yearID=2008 and lgID='AL'")
+sqlQuery(ch, "SELECT region, SUM(amount) AS total
+              FROM orders GROUP BY region")
 ```
 
-(Writing back: `sqlSave` saves a data frame as a table, `sqlUpdate` updates one.)
+`sqlSave()` writes a data frame to a new table, and `sqlUpdate()` updates the rows of an existing one.
 
 ## RODBC: Piecewise Results and Cleanup
 
-For huge results, fetch in pieces: call `sqlQuery`/`sqlFetch` with `max=n`, then `sqlGetResults` (or `sqlFetchMore`) for the rest. Key arguments of `sqlQuery`/`sqlGetResults`: `errors` (stop or return −1 on error, default `TRUE`); `max` (0 = no maximum); `rows_at_time` (driver fetch batch — try 1024 with modern drivers); `as.is`, `stringsAsFactors` (factor conversion); `buffsize`, `believeNRows` (performance); `nullstring`, `na.strings`, `dec` (value mapping).
+A very large result can be fetched in pieces. Call `sqlQuery()` with `max = n` to get the first `n` rows, then `sqlGetResults()` for the next batches. Useful arguments of these functions:
 
-- Lower-level cousins exist — `odbcQuery`, `odbcTables`, `odbcColumns`, `odbcPrimaryKeys` return C-style integer status codes, `odbcFetchResults` returns lists, `odbcGetErrMsg` retrieves errors — more control, less convenience.
-- Done? `odbcClose(bbdb)` — or `odbcCloseAll()` — frees resources on both ends.
+- `errors`: if `TRUE` (default), stop with an error message. Otherwise return `-1`;
+- `max`: maximum number of rows (0 means no limit); `rows_at_time`: rows the driver sends per batch;
+- `as.is`, `stringsAsFactors`: control conversion of text columns;
+- `na.strings`, `nullstring`, `dec`: how missing values, empty strings and decimals are read.
+
+Lower-level `odbc*` functions (`odbcQuery()`, `odbcFetchRows()`, `odbcGetErrMsg()`, ...) offer more control. When you are finished, close the channel with `odbcClose(ch)`, or close all channels with `odbcCloseAll()`.
 
 ## DBI: Drivers and Connections
 
-**DBI** is a framework: one core package plus a driver package per database — `RMySQL`, `RSQLite`, `ROracle`, `RPostgreSQL`, `RJDBC` (anything with JDBC). All S4-based. With SQLite:
+**DBI** defines the common functions, and a **driver** package connects them to one kind of database: `RSQLite`, `RPostgres`, `RMariaDB`, `odbc`, `bigrquery` and others. All of them use S4 classes:
 
 ```{r,eval=FALSE,echo=TRUE}
-install.packages("RSQLite")
-library(RSQLite)          # loads DBI too
-drv <- dbDriver("SQLite")
-con <- dbConnect(drv, dbname = "bb.db")
+library(DBI)
+con <- dbConnect(RSQLite::SQLite(), ":memory:")
+# a file-based database:  dbConnect(RSQLite::SQLite(), "shop.sqlite")
+# a server database:      dbConnect(RPostgres::Postgres(), dbname = "sales",
+#                                   host = "db.example.com", user = "student")
 ```
 
-You may skip the explicit driver (`dbConnect("SQLite", ...)`), but keeping it lets you query open connections and later free its resources. Connection arguments (`dbname`, usernames...) vary by database — read that driver's help.
+The arguments after the driver (database name, host, user, password ...) depend on the database. See the driver package's help page.
 
 ## DBI: Inspecting the Connection
 
 ```{r,eval=FALSE,echo=TRUE}
-class(con)                 # "SQLiteConnection" — meaningful S4 classes
-dbListConnections(drv)     # connections belonging to a driver
-dbGetInfo(con)             # host, user, dbname, server version...
-dbListTables(con)          # "Allstar" "Batting" ... "Teams" ...
-dbListFields(con, "Allstar")
-## [1] "playerID" "yearID"   "lgID"
+dbWriteTable(con, "cars", mtcars)
+class(con)
+## [1] "SQLiteConnection"
+dbListTables(con)
+## [1] "cars"
+dbListFields(con, "cars")
+##  [1] "mpg"  "cyl"  "disp" "hp"   "drat" "wt"   "qsec" "vs"   "am"   "gear"
+## [11] "carb"
+dbGetInfo(con)        # database version, file name, and more
 ```
 
 ## DBI: Queries
 
-`dbGetQuery(con, sql)` runs a statement and returns the data frame:
+`dbGetQuery(con, sql)` runs a query and returns the result as a data frame. The database does the counting and averaging:
 
 ```{r,eval=FALSE,echo=TRUE}
-wlrecords.2008 <- dbGetQuery(con,
-  "SELECT teamID, W, L FROM Teams where yearID=2008 and lgID='AL'")
-batting.2008 <- dbGetQuery(con,
-  paste("SELECT m.nameLast, m.nameFirst, m.weight, m.height, ",
-        "m.bats, m.throws, m.debut, m.birthYear, b.* ",
-        "from Master m inner join Batting b ",
-        "on m.playerID=b.playerID where b.yearID=2008"))
-dim(batting.2008)
-## [1] 1384   31
+dbGetQuery(con, "SELECT cyl, COUNT(*) AS n, AVG(mpg) AS avg_mpg
+                 FROM cars GROUP BY cyl")
+##   cyl  n  avg_mpg
+## 1   4 11 26.66364
+## 2   6  7 19.74286
+## 3   8 14 15.10000
 ```
 
-This joined data set returns throughout the book (and ships in `nutshell` as `batting.2008`).
+Values that come from users should be passed as **parameters** rather than pasted into the SQL text. This prevents errors and security problems such as SQL injection:
+
+```{r,eval=FALSE,echo=TRUE}
+dbGetQuery(con, "SELECT mpg, wt FROM cars WHERE cyl = ?", params = list(6))
+```
 
 ## DBI: Send/Fetch, Errors, Whole Tables
 
-Submitting and fetching separately gives finer control:
+For large results, send the query first and fetch the rows in batches:
 
 ```{r,eval=FALSE,echo=TRUE}
-res <- dbSendQuery(con,
-  "SELECT teamID, W, L FROM Teams where yearID=2008 and lgID='AL'")
-wlrecords.2008 <- fetch(res)       # n = max rows; omit or -1 for all
-dbClearResult(res)                 # discard pending results
-dbGetException(con)                # last error number + message
-batters <- dbReadTable(con, "Batting")   # a whole table
-# dbWriteTable / dbExistsTable / dbRemoveTable: write, test, delete
+res <- dbSendQuery(con, "SELECT mpg, wt FROM cars WHERE hp > 200")
+dbFetch(res, n = 3)        # the first 3 rows (n = -1 fetches all)
+##    mpg    wt
+## 1 14.3 3.570
+## 2 10.4 5.250
+## 3 10.4 5.424
+dbHasCompleted(res)        # FALSE: more rows are waiting
+dbClearResult(res)         # release the result
+cars_copy <- dbReadTable(con, "cars")   # a whole table as a data frame
+# dbExistsTable(), dbRemoveTable(): check for or delete a table
 ```
 
-Cleanup mirrors the setup:
+Errors in SQL are signaled as ordinary R errors, so `tryCatch()` (Chapter 8) handles them. Close the connection at the end:
 
 ```{r,eval=FALSE,echo=TRUE}
 dbDisconnect(con)
-dbUnloadDriver(drv)
 ```
 
-## TSDBI and Hadoop
+## Other Database Tools
 
-Two pointers to close the chapter:
+A few more tools that build on the ideas above:
 
-- **TSDBI** — a database interface *specifically for time series*, with per-database packages: `TSMySQL`, `TSSQLite`, `TSFame`, `TSPostgreSQL`, and `TSODBC` for anything with an ODBC driver.
-- **Hadoop** — the book's era's big-data platform; its Chapter 26 covers R packages for HDFS and HBase. (Today's landscape favors Spark via `sparklyr`, or cloud warehouses spoken to through DBI.)
+- **dbplyr** turns dplyr code (`filter()`, `group_by()`, `summarise()`) into SQL that runs inside the database, so large tables never need to be copied into R.
+- **duckdb** is a fast analytical database that runs inside R and reads CSV and Parquet files directly.
+- **TSdbi** is an interface specialized for storing and retrieving time series.
+- **sparklyr** connects R to Spark clusters for very large data. Chapter 26 discusses distributed computing.
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 11 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

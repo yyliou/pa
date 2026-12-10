@@ -68,15 +68,15 @@ Our textbook is *R in a Nutshell* (2nd ed.) [@adler2012r]. This first chapter ha
 
 ## The Release Cycle
 
-- The R Core Team publishes official releases on a regular schedule: historically twice a year (spring and autumn in the book's era); today, one major `x.y.0` release each spring, followed by patch releases (`x.y.1`, `x.y.2`, ...) that fix bugs.
-- Version numbers follow the pattern **major.minor.patch**, e.g., `4.4.2`.
-- A typical release brings bug fixes, performance improvements, and a few new functions. Genuine changes to the *language* are rare and usually touch only obscure corners (the book's example: the type of `NA` in partially initialized arrays changed back in R 2.5).
+- The R Core Team ships one new feature release (`x.y.0`) every spring. Smaller patch releases (`x.y.1`, `x.y.2`, ...) follow during the year and mainly fix bugs.
+- A version number reads **major.minor.patch**. In `4.4.2`, the major version is 4, the minor version is 4, and the patch level is 2.
+- Each feature release adds functions and speed improvements. Changes that break existing code are rare, and every one of them is listed in the release notes (the `NEWS` file on CRAN).
 
 ## Version Stability: Why You Should Not Worry
 
-- The textbook's code was checked against R **2.15.1** (2012). Because the language is so stable, essentially every example still behaves the same way today; where modern R differs, these slides use the modern behavior.
-- The same logic applies to download links: filenames embed the version number (`R-4.4.2-win.exe`), so the exact name you see will always be newer than any screenshot or book. **Just take the latest one.**
-- Code you write against one recent version will almost always run unchanged on another. Results across nearby versions should be virtually identical.
+- Our textbook was written for R 2.15 (2012). The core language has hardly changed since then, so its ideas still apply. Where today's R behaves differently, these slides follow today's R.
+- Installer file names contain the version number (for example `R-4.4.2-win.exe`). The name you see on CRAN will be newer than the one on any slide or screenshot. **Just download the newest one.**
+- Code written for one recent version almost always runs unchanged on another, and the results are the same.
 
 ## Which Version Should You Use?
 
@@ -93,80 +93,78 @@ R.version.string
 
 ## Binaries, and Where to Find Them
 
-A **binary** is a precompiled, ready-to-run build of R — the easiest installation route on every desktop platform. To get one:
+A **binary** is a ready-to-run version of R that has already been compiled for your operating system. Installing a binary is the easiest route on every desktop platform.
 
-1. Visit the official site: <https://cran.r-project.org> and follow the *Download* link.
-2. The download link leads to a list of **mirror sites**, organized by country. CRAN is replicated worldwide; a geographically close mirror is usually also close on the network, hence fast. The modern "0-Cloud" mirror automatically routes you to a good server, so it is a safe default.
-3. Pick the installer matching your operating system and run it.
+1. Go to the official site <https://cran.r-project.org> and click *Download*.
+2. CRAN is copied to many servers around the world, called **mirrors**. Any mirror works. The "0-Cloud" mirror (<https://cloud.r-project.org>) sends you to a nearby server automatically, so it is a safe default.
+3. Download the installer for your operating system and run it.
 
-A few platform-specific notes follow — Windows and macOS users normally download and run installers themselves, while Linux users are better served by a package manager.
+Windows and macOS users run an installer, as shown on the next two slides. Linux users normally let the system's package manager do the work.
 
 ## Windows
 
-- Click *Download R for Windows* → *base* → run the `.exe` installer.
-- Installation works like any other Windows program: easy **if you have the right permissions**, awkward if you do not (common on corporate or lab machines).
-  - Simplest fix: install R as a standard user **into your own file space** (e.g., under your user directory).
-  - Alternatively, install — and later install packages — as an Administrator account.
-- The default location is under `%ProgramFiles%\R` (usually `C:\Program Files\R\`), with a Start-menu entry in the group *R*.
-- Early in the book's era CRAN's Windows installer was 32-bit only (64-bit arrived with R 2.12, 2010); today both the installer and R itself are 64-bit on any modern machine, so no choices need to be made.
+- On CRAN, click *Download R for Windows* → *base*, then download and run the `.exe` installer. The default options are fine.
+- R is installed in `C:\Program Files\R\R-x.y.z` and appears in the Start menu as *R*.
+- Installing into `C:\Program Files` requires administrator rights. On a lab or office computer without those rights, pick a folder you own during setup (for example `C:\Users\<you>\R`). R and the packages you add later will then live in your own folder.
+- Since R 4.2 the Windows version is 64-bit only, so there is no 32-bit/64-bit choice to make.
 
 ## macOS
 
-- Click *Download R for macOS* and choose the build that matches your hardware:
-  - **Apple Silicon** (M-series chips): the `arm64` package.
-  - **Intel** Macs: the `x86_64` package.
-- The `.pkg` installer places an application called **R** in your Applications folder and a command-line `R` on your path: download, double-click, follow the prompts.
-- As with any application, you need adequate permissions on the machine — on your personal laptop that just means remembering your password; on a managed computer you may need the administrator's help.
-- Older hardware or operating systems? CRAN keeps **legacy builds** of earlier R versions that may suit older systems better. (The book's era offered separate universal binaries for OS X 10.4/10.5 — the same idea, two decades earlier.)
-- If you grab the wrong build for your chip, R will refuse to start — when in doubt, check *About This Mac*.
+- Click *Download R for macOS* and choose the installer that matches your processor:
+  - **Apple Silicon** (M1, M2, ... chips): the `arm64` package.
+  - **Intel** processor: the `x86_64` package.
+- Not sure which processor you have? Open the Apple menu → *About This Mac* and look at the *Chip* or *Processor* line.
+- The arm64 build does not run on Intel Macs. The Intel build does run on Apple Silicon (through Apple's Rosetta translation layer), but more slowly. Match the build to your chip.
+- Double-click the downloaded `.pkg` file and follow the prompts. Installing needs your Mac login password. On a computer managed by your school or employer, you may need the administrator.
+- Using an older version of macOS? CRAN's macOS page also links to builds made for older systems.
 
 ## Linux and Unix: Package Managers
 
-On Linux, the cleanest route is the distribution's **package-management system**: it fetches R, resolves every other piece of software R needs, and makes later upgrades a one-line affair. Before you start, make sure you know the root password or have `sudo` privileges; otherwise you will need the system administrator.
+On Linux, install R through the distribution's **package manager**. It downloads R together with every library R depends on, and later updates take one command. You need administrator rights (`sudo`). On a shared server, ask the system administrator.
 
 ```{bash,eval=FALSE,echo=TRUE}
 # Debian / Ubuntu
 sudo apt-get update
 sudo apt-get install r-base r-base-dev
 
-# Fedora / Red Hat (the book's era used: sudo yum install R.x86_64)
+# Fedora / Red Hat
 sudo dnf install R
 ```
 
-- Updating later is equally simple: `sudo apt-get upgrade` or `sudo dnf update R` brings you to the newest packaged version.
-- CRAN maintains its own repositories with newer builds than most distributions ship; instructions for adding them are on the CRAN Linux pages.
-- `r-base-dev` (or the equivalent) is worth installing too — it provides the compilers needed to build contributed packages from source.
+- To update later, run `sudo apt-get upgrade` (Debian/Ubuntu) or `sudo dnf update R` (Fedora).
+- Distributions often ship an older version of R. CRAN runs its own repositories for Ubuntu, Debian and Fedora with the newest release. The CRAN Linux pages explain how to add them.
+- `r-base-dev` adds the compilers that some packages need when they are installed from source code.
 
-## Linux and Unix: Installing from Downloaded Files
+## Linux and Unix: Installing a Downloaded File
 
-If you prefer (or a package manager is unavailable), you can download the files and install manually:
+You can also download an installation file and install it by hand. This is rarely necessary.
 
-- CRAN provides **precompiled packages** for several distributions — Debian, Ubuntu, Fedora/Red Hat, SUSE — plus builds for Solaris.
-- On Red Hat–style systems the tool is RPM. The book's example: having downloaded `R-2.15.1.fc10.i386.rpm` into `~/Downloads`, install it with:
+- Debian and Ubuntu use `.deb` files. Fedora, Red Hat and SUSE use `.rpm` files.
+- Installing a single file does **not** fetch the other libraries R needs. Let the package manager install the file so that it resolves those dependencies for you:
 
 ```{bash,eval=FALSE,echo=TRUE}
-rpm -i ~/Downloads/R-2.15.1.fc10.i386.rpm
-# Debian-style equivalent:
-# sudo dpkg -i r-base-core_*.deb
+# Debian / Ubuntu: install a .deb file you downloaded
+sudo apt install ./r-base-core_*.deb
+# Fedora / Red Hat: install an .rpm file you downloaded
+sudo dnf install ./R-core-*.rpm
 ```
 
-- **Other Unix systems** often have their own channels — for instance, R is available through the FreeBSD Ports collection. Consult your system's documentation for installing third-party software.
+- Other Unix-like systems (for example FreeBSD) distribute R through their own software collections. Check your system's documentation.
 
 # Building R from Source
 
 ## Should You Build Your Own R?
 
-It is standard practice to build R from source on Linux/Unix — but **not** on Windows or macOS, where it is tricky and yields little benefit for ordinary users:
+Compiling R yourself turns the source code into a working program on your own machine. Who does that?
 
-- it will not save **space** — the build pulls in large supporting tools (LaTeX among them);
-- it will not save **time** — unless you already have every tool and a glacial network connection;
-- the one real payoff is squeezing out extra **performance**, which in practice is rarely the bottleneck, even on large data sets.
+- **Linux administrators** sometimes do, for example to link R to a faster linear-algebra (BLAS) library or to test a development version.
+- **Windows and macOS users** have little reason to. The build needs a C and Fortran compiler, many supporting libraries and LaTeX for the manuals. It takes a long time and gives no benefit for this course.
 
-The fact that you *can* build R anywhere is, however, exactly how R reaches unusual platforms — a direct benefit of open source.
+Being able to compile R from source still matters. Because the source code is open, R can be brought to almost any operating system.
 
 ## The Classic Build Sequence
 
-For the curious, building on a Unix-like system follows the time-honored ritual:
+For the curious, building on a Unix-like system follows the usual three steps:
 
 ```{bash,eval=FALSE,echo=TRUE}
 tar -xzf R-4.4.2.tar.gz
@@ -176,8 +174,8 @@ make
 sudo make install
 ```
 
-- `configure` inspects your system and prepares the build; `make` compiles; `make install` copies the result into place.
-- The textbook defers details to its later chapter on R internals; for the definitive treatment see the manual *R Installation and Administration* on CRAN.
+- `configure` checks your system and prepares the build, `make` compiles the code, and `make install` copies the finished program into place.
+- The full instructions are in the manual *R Installation and Administration* on CRAN.
 
 # Wrapping Up
 
@@ -198,8 +196,6 @@ If you see sensible output, your installation works and you are ready for Chapte
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 1 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

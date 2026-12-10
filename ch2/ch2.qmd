@@ -43,80 +43,77 @@ knitr::opts_chunk$set(fig.align = "center")
 
 # **Meeting the Interface**
 
-## Why You Are Here
+## Where You Will Work
 
-You presumably have a problem you hope R will solve. Typical examples:
+People come to R with a concrete task: summarizing a survey, comparing sales across regions, checking whether a marketing campaign made a difference, or drawing a chart for a report. Whatever the task, the work happens in the same few places, and this chapter introduces them:
 
-- checking the statistical significance of experimental results;
-- plotting data to understand it better;
-- analyzing genome data — or sales data, survey data, sensor data...
-
-R is a *software environment* for statistical computing and graphics, made of many components: the language, its interpreter, a graphics system, and the desktop application that bundles them. This chapter tours the parts you physically interact with — the **graphical user interface (GUI)** on each platform, and then the most important part of all: the **R console**.
-
-If you have never used an interactive language before, this chapter teaches the survival skills; if you have, it will still tell you where everything lives.
+- the **R application** (the graphical user interface, GUI) that opens when you start R;
+- the **console**, where you type commands and R answers;
+- **batch mode**, which runs a whole script without anyone sitting at the console;
+- other front ends, above all **RStudio**, which we use in class.
 
 # The R Graphical User Interface
 
 ## Launching R for the First Time
 
-- On **Windows** and **macOS**, opening the R application brings up a command window plus menu bars.
-- On most **Linux** systems, R simply starts on the command line — no window at all.
-- The look differs by platform, but the working parts are the same everywhere: a menu bar, possibly a toolbar with common functions, and — front and center — the R console.
+- On **Windows** and **macOS**, starting R opens a window with menus at the top and the console inside.
+- On **Linux**, typing `R` in a terminal starts R inside that terminal. No separate window opens.
+- The details differ by platform, but the console is the part you will use most everywhere.
 
 ## Windows
 
-- R installs under `%ProgramFiles%\R` (usually `C:\Program Files\R`) with a Start-menu entry in the group *R*.
-- Launching it opens the **R GUI window**, which contains a menu bar, a toolbar, and the R console.
-- The screenshots in the textbook date from Windows XP — kept in the second edition precisely because R itself had changed so little. The layout today remains essentially identical.
+- Start R from the Start menu (*R* → *R x.y.z*). The program window is called **RGui**.
+- RGui contains a menu bar, a row of toolbar buttons and the **R Console** window.
+- The *File* menu opens and saves scripts, and the *Packages* menu installs add-on packages (Chapter 4).
 
 ## macOS
 
-- The installer adds an application named **R** to the Applications folder; run it like any other Mac program.
-- You get the same trio: menu bar, toolbar with common functions, and an R console window.
-- macOS users have a second route: run R **from the terminal** without the GUI. Open Terminal (in *Applications → Utilities*) and type `R` at the prompt.
+- Open **R** from the Applications folder like any other Mac program.
+- The R window shows a toolbar and the **R Console**. The menus sit in the menu bar at the top of the screen, as usual on a Mac.
+- You can also skip the GUI. Open Terminal (*Applications → Utilities*) and type `R` at the prompt to run R inside the terminal.
 
 ## Linux and Unix
 
-Start R from the command line by typing:
+Start R from a terminal by typing:
 
 ```{bash,eval=FALSE,echo=TRUE}
 $ R
 ```
 
-- Capital "R" — Linux filenames are case sensitive. (And the `$` is the Unix prompt; don't type it.)
-- Unlike Windows/macOS, this starts an interactive session *in the terminal itself*.
-- The book's era offered a windowed alternative, `R -g Tk &`, which launched R in its own Tk window (menu bar but no toolbar) running in the background. Modern Linux users wanting a windowed experience generally use RStudio instead.
+- Type an uppercase `R`. Commands on Linux are case sensitive, so `r` will not work. The `$` is the shell's prompt and is not typed.
+- R then runs inside the terminal window.
+- For a windowed environment on Linux, install RStudio (or Positron, introduced on a later slide).
 
-## How Little the Standard GUI Does
+## The Standard GUI Is Minimal
 
 ::: {.callout-note}
-**A surprise for desktop users:** the standard R GUI implements only rudimentary menu functionality — reading help, managing graphics windows, editing some source and data files. There are no menus, buttons, or palettes for loading data, transforming it, plotting it, or building models. Commercial packages like SAS and SPSS ship far richer interfaces.
+**What the menus do, and what they do not.** The menus in the standard R window handle housekeeping: opening scripts, installing packages, viewing help and managing plot windows. Importing data, cleaning it, drawing charts and fitting models are all done by typing commands. Point-and-click statistics programs work the other way around, with most analyses chosen from menus.
 :::
 
-All real work in plain R happens by *typing commands*. That is not a defect — it is a design choice with real benefits, as we will see. But it explains why several projects built friendlier front ends...
+Typing commands takes some practice at first. In return, every step of an analysis is written down and can be repeated, which the next section explains. Several projects also add friendlier front ends on top of R.
 
 ## Additional R GUIs
 
-Several projects layer an easier interface on top of R:
+Other programs put a more convenient interface on top of R:
 
-- **Rcmdr** (R Commander): an R package providing an alternative GUI — buttons for loading data, menu items for many common functions. Install it like any package.
-- **RKWard**: a polished front end with palettes, menu-driven analysis, data-editing tools, and an IDE for R code; historically strongest on Linux.
-- **RStudio**: the open-source IDE that became the de facto standard — more shortly.
-- The book also mentions Revolution Computing's *R Productivity Environment*, a commercial Windows IDE of that era (script editor, object browser, visual debugger).
+- **RStudio**: the development environment we use in this course (see later in this chapter).
+- **Positron**: a newer environment from Posit for R and Python, built on the same open-source editor as VS Code.
+- **R Commander** (package `Rcmdr`): adds menus and dialog boxes for common statistics. Beginners often find it helpful.
+- **RKWard**: a free front end with menus, a data editor and a script editor, popular on Linux.
 
-These slides don't cover the front ends in detail — but everything in this course works in all of them, because they all sit on the same R functions underneath.
+All of them run the same R underneath, so everything in this course works in any of them.
 
 # The R Console
 
 ## The Most Important Tool
 
-The **console** is where you type commands and watch R respond.
+The **console** works like a conversation. You type an expression and press Enter. R evaluates it, prints the result (or an error message) and waits for the next expression.
 
-- What you type are **expressions**; the part of R called the **interpreter** reads each expression and answers with a result or an error message.
-- If you have used a command line (`cmd.exe`, a Unix shell) or an interactive interpreter such as LISP, this will feel familiar. (R and LISP are genuine relatives: both can compute on the language itself, both use similar internal structures for data, and both love parentheses.)
+- The part of R that reads and evaluates your input is the **interpreter**. It runs each command immediately, without a separate compile step.
+- If you have used a terminal before (Command Prompt on Windows, Terminal on macOS), the console will feel familiar.
 
 ::: {.callout-tip}
-**Why command lines win for data analysis.** After finishing a problem you want a record of *every* step — how the data was loaded, whether a random sample was taken and how, which variables were created, which model parameters were used. A typed transcript gives you exactly that, and lets you re-create the analysis later.
+**Why type instead of click?** A typed command can be saved in a script, rerun next week on new data, checked by a classmate or submitted as homework. A series of mouse clicks leaves no such record. Being able to repeat an analysis exactly is called **reproducibility**, and it is the main reason analysts work with code.
 :::
 
 ## The Startup Message
@@ -141,7 +138,7 @@ It tells you: the version you are running, license information, quick reminders 
 
 ## The Prompt and Your First Expression
 
-When R is waiting for input, it shows a greater-than sign at the start of an empty line: the **prompt** `>`. Type `17 + 3` and press Enter:
+When R is ready for input, it shows a greater-than sign, the **prompt** `>`, at the start of an empty line. Type `17 + 3` and press Enter:
 
 ```{r,echo=TRUE}
 17 + 3
@@ -149,37 +146,32 @@ When R is waiting for input, it shows a greater-than sign at the start of an emp
 
 Reading the exchange:
 
-- you entered `17 + 3` at the prompt;
-- R answered `[1] 20` (the meaning of `[1]` is explained in Chapter 3).
+- you typed `17 + 3` after the prompt;
+- R printed the answer `[1] 20` (Chapter 3 explains what `[1]` means).
 
-In the textbook's convention, **boldface** marks what the user typed; everything else is R's output. Your own terminal won't bold your input — but it may color it.
+On these slides, the shaded box shows the code and R's answer appears directly below it. The `>` prompt belongs to the console, not to the code, so never copy it into a script.
 
 ## Continuation: the `+` Prompt
 
-When an expression doesn't fit on one line, R notices it is incomplete and switches the prompt to a plus sign (`+`), inviting you to finish:
+If you press Enter before an expression is complete, for example with a parenthesis still open or a line ending in an operator, R waits for the rest. The prompt changes from `>` to `+`:
 
 ```{r,echo=TRUE}
-1 * 2 * 3 * 4 * 5 *
-  6 * 7 * 8 * 9 * 10
+sum(12, 15, 18,
+    21, 24)
 ```
 
-- In the console the second line appears after a `+` prompt — easy to confuse with addition in long sums or inequalities, so watch for it.
-- To help you tell prompt, input, and output apart, most platforms color them differently:
-
-| Platform | Command prompt | User input | R output |
-|---|---|---|---|
-| macOS | Purple | Blue | Black |
-| Windows | Red | Red | Blue |
-| Linux | Black | Black | Black |
+- In the console, the second line starts with `+`. Here `+` is a prompt, not addition.
+- Stuck at `+` because of a typo, such as a missing closing quote? Press **Esc** (or **Ctrl+C** in a terminal) to cancel the command and get `>` back.
+- RGui, the Mac R window and RStudio show your input and R's output in different colors, which makes the two easy to tell apart.
 
 ## Command-Line Editing
 
-R saves you typing with line-editing tools:
+The console has shortcuts that save typing:
 
-- **Up/down arrows** scroll through previous commands — the single most useful trick. Repeat a command with a small change (different parameter, fixed parenthesis) without retyping it.
-- `history()` lists previously typed commands.
-- The **Tab** key auto-completes function names and filenames, showing a list of possible completions.
-- Under the hood, Linux and macOS use the GNU `readline` library, which supports a large set of editing commands; Windows supports a smaller set.
+- **Up/down arrows** bring back earlier commands. Change one detail, for example a parameter or a missing parenthesis, and press Enter again instead of retyping the whole line.
+- `history()` lists recent commands. RStudio also has a *History* pane.
+- **Tab** completes the names of functions, objects and files. If several names match, R lists them.
+- In an RStudio script, **Ctrl+Enter** (**Cmd+Enter** on a Mac) sends the current line to the console.
 
 ```{r,eval=FALSE,echo=TRUE}
 history()    # show recent commands
@@ -189,88 +181,80 @@ history()    # show recent commands
 
 ## Beyond the Interactive Session
 
-Interactive mode suits ad hoc analysis, but suppose you must repeat the same pipeline — load experiment data, transform it, emit three PDF plots, quit — many times. **Batch mode** runs a whole file of commands in sequence and saves the results.
+The console suits exploration. Some jobs repeat, though. A weekly report, for instance, reads the latest sales file, updates the tables and saves the charts. For such jobs you want R to run a whole script by itself. This is called **batch mode**.
 
-From the *system* command line (not the R console):
-
-```{bash,eval=FALSE,echo=TRUE}
-$ R CMD BATCH generate_graphs.R
-```
-
-- R executes everything in `generate_graphs.R` and writes the output to `generate_graphs.Rout`.
-- You can name the output file yourself — for instance, stamping it with today's date:
+Run it from the operating system's command line (Terminal or Command Prompt), not from the R console:
 
 ```{bash,eval=FALSE,echo=TRUE}
-$ R CMD BATCH generate_graphs.R generate_graphs_`date "+%y%m%d"`.log
+$ R CMD BATCH weekly_report.R
 ```
 
-- Generating graphics in batch mode? Remember to specify the output device and filenames. For all command-line options: `R --help`.
+- R runs every line of `weekly_report.R` and writes the commands and their output to `weekly_report.Rout`.
+- A second file name sets where the output goes, as in `R CMD BATCH weekly_report.R report_log.txt`.
+- Charts made in batch mode do not appear on screen. Save them to files with functions such as `pdf()` or `png()` (Chapter 13).
+- `R --help` lists all command-line options.
 
 ## Rscript and Executable Scripts
 
-`R CMD BATCH` has one notable limitation: the script cannot read the system's standard input. The second batch command, **Rscript**, lifts that restriction:
+**Rscript** is the more common way to run a script from the command line:
 
 ```{bash,eval=FALSE,echo=TRUE}
-$ Rscript generate_graphs.R
+$ Rscript weekly_report.R
 ```
 
-You can even make R scripts directly executable (Linux/macOS). Create `hello_world.R`:
+- The results print directly in the terminal instead of going into an `.Rout` file.
+- Words typed after the script name are passed to the script. Inside the script, `commandArgs(trailingOnly = TRUE)` returns them.
+
+On Linux and macOS, a script can be made executable. Create `today.R`:
 
 ```{bash,eval=FALSE,echo=TRUE}
-#! /usr/bin/env Rscript
-print("Hello world!")
+#!/usr/bin/env Rscript
+cat("Today is", format(Sys.Date()), "\n")
 ```
 
-then mark it executable and run it like any program:
+then mark it as executable and run it like any program:
 
 ```{bash,eval=FALSE,echo=TRUE}
-$ chmod +x hello_world.R
-$ ./hello_world.R
-[1] "Hello world!"
+$ chmod +x today.R
+$ ./today.R
+Today is 2026-09-15
 ```
 
-Finally, batch execution is available *from inside R* too: the `source()` function runs the commands in a file within your current session — see `?source`.
+Inside an R session, `source("weekly_report.R")` runs all the commands in a script file (see `?source`).
 
 # Other Ways to Run R
 
-## R Inside Microsoft Excel
+## R and Microsoft Excel
 
-For heavy Excel users on Windows, the **RExcel** software (from the rcom project) let you run R directly inside Excel. The project is **no longer maintained** and does not work with current Excel/R — shown for historical interest. The book's sequence (its original code omitted the `c()` wrapper — a bug, corrected here):
+- Older add-ins (such as RExcel) once ran R inside Excel on Windows. They are no longer maintained and do not work with current versions of Excel and R.
+- Today the data stays in Excel files, and R reads and writes those files through packages. `readxl` reads `.xlsx` files, and `writexl` or `openxlsx` write them. Chapter 11 covers data import in detail.
 
 ```{r,eval=FALSE,echo=TRUE}
-install.packages(c("RExcelInstaller", "rcom", "rsproxy"))
-library(rcom)
-comRegisterRegistry()       # configure the RCOM server
-library(RExcelInstaller)
-installstatconnDCOM()       # install RDCOM
-installRExcel()             # launch the RExcel installer
+install.packages(c("readxl", "writexl"))
+library(readxl)
+sales <- read_excel("sales.xlsx", sheet = 1)    # read the first sheet
+writexl::write_xlsx(sales, "sales_copy.xlsx")   # write a new Excel file
 ```
-
-The workflow: enter values in a column → *Put R Var → Array* names them as an R object (say `v`) → select a blank cell → *Get R Value → Array* and enter an expression such as `(v - mean(v)) / sd(v)` → the rescaled values land back in Excel. You can also call R from Excel formulas and macros, and plot R graphics inside Excel.
-
-::: {.callout-warning}
-**Dated technology.** RExcel was Windows-only and is no longer actively maintained. The modern route runs the other way: read and write Excel files *from R* with packages like `readxl` and `openxlsx` (Chapter 11).
-:::
 
 ## RStudio
 
-**RStudio** is a free, open-source integrated development environment (IDE) for R — and today the most popular way to run it.
+**RStudio** is a free integrated development environment (IDE) for R, made by the company Posit (formerly called RStudio). We use it throughout this course.
 
-- Unlike the standard GUI, RStudio tiles the screen into panes and tabs: console, source editor, environment/history, and files/plots/help.
-- It can also be installed **on a Linux server**, letting you use R from a web browser.
-- Download: <https://posit.co> (the company formerly named RStudio is now Posit).
+- The RStudio window is divided into four panes: the script editor, the console, the environment and history, and a pane for files, plots and help.
+- *RStudio Server* is installed once on a Linux server, and users then work with R through their web browser.
+- Download RStudio Desktop from <https://posit.co/download/rstudio-desktop>. Install R first, because RStudio needs it.
 
-We will use RStudio throughout this course: it wraps everything from this chapter — console, history, tab completion, script execution — in one coherent window.
+Everything in this chapter, including the console, the history, Tab completion and running scripts, is available inside RStudio.
 
-## R as a Server, on the Web, in Emacs
+## Other Ways to Use R
 
-Open-source projects connect R to other applications:
+- **Shiny** builds interactive web applications in R.
+- **Quarto** and **R Markdown** combine text, code and results in one document. These slides are made with Quarto.
+- **Jupyter notebooks** run R through the IRkernel package.
+- **Rserve** and **plumber** let other programs, such as a Java application or a web service, send computations to R.
+- General-purpose editors such as VS Code and Emacs (with the ESS add-on) can run R as well.
 
-- **As a server — Rserve.** Other programs (e.g., Java) send computations to a running R instance over the network. One beefy Rserve machine, with plenty of CPU and memory, can serve calculations users couldn't run on their own desktops.
-- **As a web application — rApache.** Embeds R analyses in a web server, e.g., to publish sophisticated reports rendered with R graphics. (The modern descendant of this idea is **Shiny**.)
-- **Inside Emacs — ESS** (*Emacs Speaks Statistics*). An add-on that runs R within the Emacs editor, beloved by long-time statisticians.
-
-Whatever the wrapper, it is the same interpreter underneath — which is why one reference book covers them all.
+All of these use the same R interpreter, so the language you learn in this course works in every one of them.
 
 ## Looking Ahead
 
@@ -283,8 +267,6 @@ Whatever the wrapper, it is the same interpreter underneath — which is why one
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 2 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

@@ -45,534 +45,566 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## Sugar over Function Calls
 
-Chapter 5 showed that *every* R expression can be rewritten as a function call. Yet R provides special syntax — **syntactic sugar** — so that assignments, lookups, and arithmetic read naturally. (Without it, R code would look like LISP, all parentheses; no coincidence, since S was inspired by LISP.)
+Chapter 5 showed that every R expression is, underneath, a function call. Writing everything as calls would be hard to read, so R offers convenient notation, called **syntactic sugar**, for assignment, indexing and arithmetic.
 
-This chapter is a readable, not exhaustive, guide to writing valid R expressions:
+This chapter is a practical guide to writing valid R code:
 
-- constants: numbers, characters, symbols;
-- operators and their precedence;
-- assignments, grouping, control structures;
-- the indexing notation for data structures;
-- and a few words on code style.
+- constants: numbers, text and names;
+- operators and the order in which R applies them;
+- assignment, grouping and control structures (`if`, loops);
+- the notation for picking parts out of data structures;
+- a few rules of good code style.
 
 # Constants
 
 ## Numeric Vectors {.tight}
 
-Numbers are interpreted literally — and hexadecimal works with the `0x` prefix:
+Numbers are typed as they are. Scientific notation and hexadecimal (prefix `0x`) also work:
 
 ```{r,echo=TRUE}
-1.1
-2
-2^1023
-0x1
-0xFFFF
+3.75
+42
+1e6       # 1 times 10 to the 6th
+0x10      # hexadecimal 10 = 16
 ```
 
-By default every number — even a plain integer — is stored as a **double-precision floating-point** value. To get a true integer, use sequence notation or `as`:
+R stores numbers as **double-precision floating-point** values (type `double`), even whole numbers. Add the suffix `L` or use `as.integer()` to get a true integer:
 
 ```{r,echo=TRUE}
-typeof(1)
-typeof(1:1)
-typeof(as(1, "integer"))
+typeof(42)
+typeof(42L)
+typeof(as.integer(42))
+typeof(1:3)          # the colon operator also returns integers
 ```
 
 ## Precision and Size Limits
 
-`a:b` yields the integers from `a` to `b`; arbitrary sets combine with `c`:
+A double holds about 15–16 significant digits. Most decimal fractions cannot be stored exactly, so tiny rounding errors appear:
 
 ```{r,echo=TRUE}
-v <- c(173, 12, 1.12312, -93)
+0.1 + 0.2 == 0.3                  # surprising, but expected
+isTRUE(all.equal(0.1 + 0.2, 0.3)) # compare with a small tolerance
 ```
 
-Flexibility has limits — doubles cannot distinguish or represent everything:
+Doubles also have a largest value. Anything beyond it becomes `Inf`:
 
 ```{r,echo=TRUE}
-(2^1023 + 1) == 2^1023   # limits of precision
-2^1024                   # limits of size
+.Machine$double.xmax
+2 * .Machine$double.xmax
 ```
 
-In practice this rarely matters: the databases your data comes from can't represent such numbers either.
+When comparing results of calculations, use `all.equal()` instead of `==`.
 
 ## Complex Numbers
 
-Complex values are written as *real part* `+` *imaginary part* `i`:
+A complex number is written as *real part* `+` *imaginary part* `i`:
 
 ```{r,echo=TRUE,warning=TRUE}
-0+1i ^ 2
-sqrt(-1+0i)
-exp(0+1i * pi)
-sqrt(-1)        # NaN! sqrt returns the same type it was given
+(2+3i) * (1-1i)
+Mod(3+4i)        # modulus (length) of 3+4i
+sqrt(-4+0i)      # complex input, complex answer
+sqrt(-4)         # numeric input: NaN with a warning
 ```
 
-Note the last line: handed the *numeric* `-1`, `sqrt` answers in numerics — and the numeric answer to √−1 is `NaN`, with a warning. Handed a complex number, it answers in complex.
+The last two lines show a general rule. Many functions return the same type they receive. A numeric `-4` has no numeric square root, so the result is `NaN`. Supplied as a complex number, the same value has the square root `2i`.
 
 ## Character Vectors
 
-A character object is the text between a pair of quotes — double or single, your choice, or escaped with backslashes:
+Text goes inside double or single quotes. Inside the text, a quote of the same kind must be **escaped** with a backslash:
 
 ```{r,echo=TRUE}
-"hello"
-'hello'
-identical("\"hello\"", '"hello"')
-identical('\'hello\'', "'hello'")
+"R is fun"
+'R is fun'
+identical("She said \"hi\"", 'She said "hi"')
+cat("She said \"hi\"\n")   # cat() shows the text without escapes
 ```
 
-Single quotes are convenient when the text itself contains double quotes (and vice versa). Longer vectors, as always, come from `c`:
+Single quotes are handy when the text contains double quotes, and the other way round. A character vector with several elements is built with `c()`:
 
 ```{r,echo=TRUE}
-numbers <- c("one", "two", "three", "four", "five")
-numbers
+seasons <- c("spring", "summer", "autumn", "winter")
+seasons
 ```
 
 ## Symbols
 
-A **symbol** is a constant that refers to another object — the name of a variable. `x <- 1` means "map the symbol `x` to the value 1 in the current environment."
+A **symbol** is a name that refers to an object. `price <- 10` binds the symbol `price` to the value 10 in the current environment.
 
-Names that start with a letter and contain letters, digits, periods, and underscores can be typed directly — and **case matters**:
+A name may contain letters, digits, periods and underscores. It must start with a letter (or with a period not followed by a digit). Upper and lower case are **different**:
 
 ```{r,echo=TRUE}
-x1 <- 1
-X1 <- 2
-x1
-X1
-x1.1 <- 1
-x1.1_1 <- 1
+price1 <- 10
+Price1 <- 20
+price1
+Price1
+unit.price <- 5     # periods are allowed
+unit_price <- 5     # so are underscores
 ```
 
 ## Backquotes and Reserved Words
 
-Symbols with special syntax are reached by enclosing them in **backquotes** — that is how you get help on the assignment operator (`` ?`<-` ``), and, if you insist, how you create perverse names:
+A name that breaks the rules, for example one containing a space, can still be used if you wrap it in **backquotes**. Such names often appear when a spreadsheet's column headings contain spaces:
 
 ```{r,echo=TRUE}
-`1+2=3` <- "hello"
-`1+2=3`
+`total sales` <- 1500
+`total sales` * 2
 ```
 
-Some words are **reserved** and cannot be used as symbols: `if`, `else`, `repeat`, `while`, `function`, `for`, `in`, `next`, `break`, `TRUE`, `FALSE`, `NULL`, `Inf`, `NaN`, `NA`, `NA_integer_`, `NA_real_`, `NA_complex_`, `NA_character_`, `...`, and `..1` through `..9`.
+Backquotes also give access to operators by name, as in `` ?`<-` ``.
+
+**Reserved words** cannot be used as names at all: `if`, `else`, `repeat`, `while`, `function`, `for`, `in`, `next`, `break`, `TRUE`, `FALSE`, `NULL`, `Inf`, `NaN`, `NA`, `NA_integer_`, `NA_real_`, `NA_complex_`, `NA_character_`, `...` and `..1`, `..2`, and so on. The full list is in `?Reserved`.
 
 ## Redefining Built-ins
 
-Primitive functions *not* on the reserved list can be redefined — even `c`:
+Names that are not reserved can be reused, even names of built-in objects. A common trap is `T`. `TRUE` is reserved, but `T` is an ordinary variable that happens to hold `TRUE`:
 
 ```{r,echo=TRUE}
-c
-c <- 1
-c
-v <- c(1, 2, 3)   # and yet the combine function still works!
-v
+T
+T <- 0          # allowed, since T is not reserved
+isTRUE(T)
+rm(T)           # delete our T; the built-in one is visible again
+T
 ```
 
-```{r,include=FALSE}
-rm(c)
+Functions are found differently. When a name is used as a function, R skips objects that are not functions:
+
+```{r,echo=TRUE}
+mean <- 3
+mean(c(1, 2, 3))   # still calls the function mean()
+rm(mean)
 ```
 
-R can tell from context that `c(1, 2, 3)` needs a *function* named `c`, and finds the original. Clever — but shadowing built-in names is still a recipe for confusion; avoid it in real code.
+R sorts this out correctly, but people reading the code may not. Write `TRUE` and `FALSE` in full, and avoid names such as `c`, `mean` or `data` for your own objects.
 
 # Operators
 
 ## Binary and Unary Operators
 
-An **operator** is a function of one or two arguments that can be written without parentheses:
+An **operator** is a function written between its arguments (binary) or in front of its single argument (unary):
 
 ```{r,echo=TRUE}
-1 + 19      # addition
-5 * 4       # multiplication
-41 %% 21    # modulus
-20 ^ 1      # exponent
-21 %/% 2    # integer division
+8 + 5      # addition
+8 * 5      # multiplication
+8 / 5      # division
+8 %/% 5    # integer division
+8 %% 5     # remainder (modulus)
+8 ^ 2      # power
 ```
 
-Unary operators take a single operand — negation (`-7`) and help (`?`) are familiar examples.
+Unary operators take one argument, for example negation (`-8`), logical not (`!TRUE`) and help (`?mean`).
 
 ## Defining Your Own Operator
 
-A user-defined binary operator is any function of two variables assigned to a name of the form `%text%`:
+Any function of two arguments stored under a name of the form `%name%` becomes a new binary operator:
 
 ```{r,echo=TRUE}
-`%myop%` <- function(a, b) { 2*a + 2*b }
-1 %myop% 1
-1 %myop% 2
+`%+tax%` <- function(price, rate) price * (1 + rate)
+100 %+tax% 0.05
+250 %+tax% 0.10
 ```
 
-Some core language constructs are themselves binary operators: **assignment** (symbol on the left, value on the right), **indexing** (symbol left, index right), and even **function calls** (function left, arguments right — don't be fooled by the closing bracket or parenthesis):
+Some basic constructs work like binary operators too. **Assignment** has a name on the left and a value on the right. **Indexing** has an object on the left and the index inside the brackets. A **function call** has the function on the left and its arguments inside the parentheses:
 
 ```{r,echo=TRUE}
-x <- c(1, 2, 3, 4, 5)
-x[3]
-max(1, 2)
+x <- c(5, 10, 15)
+x[2]
+max(4, 9)
 ```
 
 ## Order of Operations {.tight}
 
-Just as in school math (`1 + 2 × 5` multiplies first), R resolves ambiguity with fixed **precedence** rules. From highest to lowest, roughly: function calls and grouping; indexing and lookup; arithmetic; comparison; formulas; assignment; help.
+When an expression contains several operators, R applies them in a fixed order of **precedence**, from highest to lowest:
 
-| Operators (by priority) | Description |
+| Level | Operators |
 |---|---|
-| `( {` | Function calls, grouping |
-| `:: :::` | Namespace access |
-| `$ @` | Component / slot extraction |
-| `[ [[` | Indexing |
-| `^` | Exponentiation (right to left) |
-| `- +` | Unary minus, plus |
-| `:` | Sequence |
-| `%any%` | Special operators |
-| `* /` | Multiply, divide |
-| `+ -` | Binary add, subtract |
-| `< > <= >= == !=` | Ordering, comparison |
-| `!` | Negation |
-| `& &&` | And |
-| `| ||` | Or |
-| `~` | Formulas |
-| `-> ->>` | Rightward assignment |
-| `<- <<-` | Assignment (right to left) |
-| `=` | Assignment (right to left) |
-| `?` | Help |
+| Calls, grouping, namespaces | `(` `{` `::` |
+| Extraction and indexing | `$` `@` `[` `[[` |
+| Power (right to left) | `^` |
+| Unary minus and plus | `-x` `+x` |
+| Sequence, then special operators | `:` then `%%` `%/%` `%in%` `%any%` |
+| Arithmetic | `*` `/`, then `+` `-` |
+| Comparison, then logic | `<` `>` `<=` `>=` `==` `!=`, then `!`, `&` `&&`, `|` `||` |
+| Formula, assignment, help | `~`, `->`, `<-`, `=`, `?` |
 
-The authoritative, current list: `help(syntax)`.
+Some results that surprise beginners:
+
+```{r,echo=TRUE}
+-2^2        # power before unary minus: -(2^2)
+2^3^2       # power works right to left: 2^(3^2)
+-1:3        # unary minus before the sequence: (-1):3
+1:3 * 2     # sequence before multiplication
+```
+
+When in doubt, add parentheses. The complete table is in `?Syntax`.
 
 # Assignments
 
 ## Plain and Property Assignments
 
-Most assignments simply bind an object to a symbol:
+Most assignments bind an object to a name:
 
 ```{r,echo=TRUE}
-x <- 1
-y <- list(shoes="loafers", hat="Yankees cap", shirt="white")
-z <- function(a, b, c) { a ^ b / c }
-v <- c(1, 2, 3, 4, 5, 6, 7, 8)
+n <- 6
+outfit <- list(shoes = "sneakers", jacket = "denim")
+area <- function(w, h) w * h
+scores <- c(70, 85, 90, 65, 80, 95)
 ```
 
-But R also allows **a function on the left-hand side** — replacing an object with a modified version of itself:
+R also allows a **function call on the left side** of `<-`. This changes one property of an existing object:
 
 ```{r,echo=TRUE}
-dim(v) <- c(2, 4)        # v is now a 2x4 matrix
-v[2, 2] <- 10
-formals(z) <- alist(a=1, b=2, c=3)
+dim(scores) <- c(2, 3)        # scores becomes a 2 x 3 matrix
+scores[2, 3] <- 100           # change one cell
+prices <- c(30, 45, 25)
+names(prices) <- c("tea", "coffee", "juice")
+prices
 ```
 
 ## Replacement Functions
 
-The magic behind the scenes: a statement of the form `fun(sym) <- val` is syntactic sugar for
+Behind the scenes, `fun(x) <- value` is shorthand for
 
 ```{r,eval=FALSE,echo=TRUE}
-`fun<-`(sym, val)
+x <- `fun<-`(x, value)
 ```
 
-which replaces the object bound to `sym` in the current environment. By convention `fun` names a *property* of the object. Define your own method named `myproperty<-`, and R lets you write `myproperty(x) <- value` — your own left-hand-side function.
+The function `` `names<-` `` returns a modified copy, and R assigns that copy back to `x`. Such functions are called **replacement functions**. Writing your own takes one line of naming. The function must be called `name<-`, and its last argument must be called `value`:
+
+```{r,echo=TRUE}
+`second<-` <- function(x, value) {
+  x[2] <- value
+  x
+}
+v <- c(1, 2, 3)
+second(v) <- 99
+v
+```
 
 # Grouping Expressions
 
 ## Semicolons and Parentheses
 
-Expressions go on separate lines, or on one line separated by semicolons:
+Put each expression on its own line, or separate expressions on one line with semicolons:
 
 ```{r,echo=TRUE}
-x <- 1; y <- 2; z <- 3
+a <- 3; b <- 4
 ```
 
-**Parentheses** return the result of the expression inside — precedence-wise the same as a function call. Indeed, grouping is equivalent to calling an identity function:
+**Parentheses** evaluate the expression inside and return its value, so they change the order of operations. They behave like a call to a function that returns its argument unchanged:
 
 ```{r,echo=TRUE}
-2 * (5 + 1)
-f <- function(x) x
-2 * f(5 + 1)        # the same thing
-2 * 5 + 1           # versus the default order of operations
+(3 + 4) * 2
+same <- function(x) x
+same(3 + 4) * 2     # the same result
+3 + 4 * 2           # the default order: multiplication first
+(total <- a + b)    # assignment inside parentheses also prints the value
 ```
 
 ## Curly Braces
 
-**Curly braces** evaluate a series of expressions (newline- or semicolon-separated) and return only the last:
+**Curly braces** group several expressions. R evaluates them in order and returns the value of the **last** one:
 
 ```{r,echo=TRUE}
-f <- function() { x <- 1; y <- 2; x + y }
-f()
-{ x <- 1; y <- 2; x + y }    # braces work outside functions too
+{ a <- 3; b <- 4; sqrt(a^2 + b^2) }
+hypotenuse <- function() { a <- 3; b <- 4; sqrt(a^2 + b^2) }
+hypotenuse()
 ```
+
+Braces are how you group the lines of a function body, a loop or an `if` branch.
 
 ## Braces Do Not Create Environments
 
-A crucial difference: a **function call** creates a new environment; **braces do not** — their contents evaluate in the current environment:
+A **function call** creates a new, private environment for its variables. **Braces alone do not.** Their contents run in the current environment:
 
 ```{r,error=TRUE,echo=TRUE}
-f <- function() { u <- 1; v <- 2; u + v }
-f()
-u                       # not defined out here!
+box_area <- function() { w <- 4; h <- 5; w * h }
+box_area()
+w                       # error: w existed only inside the function
 ```
 
 ```{r,echo=TRUE}
-{ u <- 1; v <- 2; u + v }
-u                       # defined: braces ran in the current environment
-v
+{ w <- 4; h <- 5; w * h }
+w                       # exists: the braces ran in the global environment
 ```
 
-Internally, brace notation is a call to the `` `{` `` function — though its arguments are not evaluated like a standard function's. (Scope and environments: Chapter 8.)
+Chapter 8 explains environments and the scope of variables.
 
 # Control Structures
 
 ## Conditional Statements
 
-The forms are `if (condition) true_expression else false_expression` and `if (condition) expression`. Because the branches are *not always evaluated*, `if` has type **special**:
+`if` comes in two forms: `if (condition) expr_if_true else expr_if_false` and `if (condition) expr`. Only the branch that is needed gets evaluated, which is why `if` has the type **special**:
 
 ```{r,echo=TRUE}
 typeof(`if`)
-if (FALSE) "this will not be printed"
-if (FALSE) "this will not be printed" else "this will be printed"
-x <- 10
-if (is(x, "numeric")) x/2 else print("x is not numeric")
+if (FALSE) "not shown"            # no else branch: nothing is printed
+if (FALSE) "not shown" else "shown"
+temp <- 31
+if (temp > 30) "hot" else "comfortable"
 ```
 
 ## Conditions Must Be Scalar; ifelse Is the Vector Version
 
-An `if` condition is **not** a vector operation. In the book's era a longer condition used the first element with a warning; **modern R (≥ 4.2) makes it an error**:
+The condition of `if` must be a **single** `TRUE` or `FALSE`. Since R 4.2, a longer condition is an error:
 
 ```{r,error=TRUE,echo=TRUE}
-x <- 10
-y <- c(8, 10, 12, 3, 17)
-if (x < y) x else y
+scores <- c(55, 72, 91, 48)
+if (scores >= 60) "pass" else "fail"
 ```
 
-For an element-wise choice, use `ifelse`:
+To decide element by element, use `ifelse(test, yes, no)`:
 
 ```{r,echo=TRUE}
-a <- c("a", "a", "a", "a", "a")
-b <- c("b", "b", "b", "b", "b")
-ifelse(c(TRUE, FALSE, TRUE, FALSE, TRUE), a, b)
+ifelse(scores >= 60, "pass", "fail")
 ```
+
+To ask one question about a whole vector, reduce it to a single value with `any()` or `all()`, as in `if (any(scores < 60)) "someone failed"`.
 
 ## switch
 
-Returning different values for different inputs via chained `else if`s is verbose:
+Choosing among several values with a chain of `else if` gets long:
 
 ```{r,echo=TRUE}
-switcheroo.if.then <- function(x) {
-  if (x == "a")      "alligator"
-  else if (x == "b") "bear"
-  else if (x == "c") "camel"
-  else               "moose"
+fee_if <- function(method) {
+  if (method == "cash")          0
+  else if (method == "card")     0.02
+  else if (method == "transfer") 0.01
+  else                           NA
 }
 ```
 
-`switch` does the same job tidily — named arguments map inputs to results; the unnamed argument is the default:
+`switch()` does the same job more compactly. Each named argument maps one input to a result, and a final unnamed argument is the default:
 
 ```{r,echo=TRUE}
-switcheroo.switch <- function(x) {
-  switch(x, a="alligator", b="bear", c="camel", "moose")
+fee_switch <- function(method) {
+  switch(method, cash = 0, card = 0.02, transfer = 0.01, NA)
 }
-switcheroo.if.then("a"); switcheroo.switch("a")
-switcheroo.if.then("f"); switcheroo.switch("f")
+fee_if("card"); fee_switch("card")
+fee_if("crypto"); fee_switch("crypto")
 ```
 
 ## Loops: repeat
 
-R has three looping constructs. The simplest, `repeat`, just repeats an expression — forever, unless you `break` (and `next` skips to the next iteration). Multiples of 5 up to 25:
+R has three loops. The simplest, `repeat`, runs its body again and again until a `break` stops it. Here, keep doubling until the value passes 100:
 
 ```{r,echo=TRUE}
-i <- 5
-repeat { if (i > 25) break else { print(i); i <- i + 5 } }
+x <- 1
+repeat {
+  x <- x * 2
+  if (x > 100) break
+}
+x
 ```
 
-Forget the `break` and you have an infinite loop — occasionally useful for interactive applications, otherwise a bug.
+`next` skips the rest of the current round and starts the next one. A `repeat` loop without a reachable `break` never ends. Press Esc to stop it.
 
 ## Loops: while
 
-`while (condition) expression` repeats as long as the condition holds; `break` and `next` work here too:
+`while (condition) body` runs the body as long as the condition is `TRUE`. How many years does it take for 1,000 to grow to 1,500 at 5% interest per year?
 
 ```{r,echo=TRUE}
-i <- 5
-while (i <= 25) { print(i); i <- i + 5 }
+balance <- 1000
+years <- 0
+while (balance < 1500) {
+  balance <- balance * 1.05
+  years <- years + 1
+}
+years
+balance
 ```
+
+`break` and `next` work inside `while` as well.
 
 ## Loops: for
 
-`for (var in list) expression` iterates over the elements of a vector or list:
+`for (var in vector) body` runs the body once for each element, with `var` set to that element:
 
 ```{r,echo=TRUE}
-for (i in seq(from=5, to=25, by=5)) print(i)
+for (city in c("Taipei", "Tokyo", "Seoul")) print(city)
 ```
 
-Two properties to remember:
+Two points to remember:
 
 ```{r,echo=TRUE}
-for (i in seq(from=5, to=25, by=5)) i   # 1. no printing unless you print()
-i                                        # 2. the loop variable leaks into the calling environment
+for (k in 1:3) k * 10   # 1. nothing is printed unless you call print()
+k                       # 2. the loop variable still exists after the loop
 ```
 
-Like conditionals, `repeat`, `while`, and `for` have type **special** — their body is not necessarily evaluated.
+Like `if`, the loops `repeat`, `while` and `for` have the type **special**.
 
 ## Looping Extensions: iterators and foreach {.tight}
 
 ::: {.callout-note}
-Missing Java-style iterators or foreach? CRAN add-on packages supply both — and they make code easier to parallelize.
+Two CRAN packages add other ways of looping. They are optional, but they make it easy to run loops in parallel later (Chapter 26).
 :::
 
-**iterators**: `iter(obj, checkFunc=..., recycle=...)` builds an iterator; `nextElem` fetches values (filtered by `checkFunc`) until it stops with "StopIteration":
+**iterators**: `iter()` creates an iterator, and each call to `nextElem()` returns the next value. When the values run out, it stops with the error `StopIteration`:
 
 ```{r,error=TRUE,echo=TRUE}
 library(iterators)
-onetofive <- iter(1:5)
-nextElem(onetofive); nextElem(onetofive); nextElem(onetofive)
-nextElem(onetofive); nextElem(onetofive)
-nextElem(onetofive)    # exhausted
+it <- iter(c("red", "green", "blue"))
+nextElem(it); nextElem(it); nextElem(it)
+nextElem(it)    # no values left
 ```
 
-**foreach**: builds a loop object, evaluated by the `%do%` (serial) or `%dopar%` (parallel — Chapter 26) operators:
+**foreach**: describes a loop, which the operator `%do%` runs one step at a time (or `%dopar%` in parallel). The results come back as a list unless you choose a way to combine them:
 
 ```{r,echo=TRUE,message=FALSE}
 library(foreach)
-sqrts.1to5 <- foreach(i=1:5) %do% sqrt(i)
-sqrts.1to5[1:3]
+foreach(n = 1:4) %do% n^2                  # a list
+foreach(n = 1:4, .combine = c) %do% n^2    # combined into a vector
 ```
 
 # Accessing Data Structures
 
 ## The Four Access Operators
 
-| Syntax | Objects | Description |
+| Syntax | Works on | Returns |
 |---|---|---|
-| `x[i]` | vectors, lists | Elements described by `i` — an integer, character (names), or logical vector. No partial matching. On a list returns a **list**; on a vector, a vector. |
-| `x[[i]]` | vectors, lists | A **single** element matching `i` (integer or character of length 1). Partial name matching with `exact=FALSE`. |
-| `x$n` | lists | The element named `n`. |
-| `x@n` | S4 objects | The value in slot `n`. |
+| `x[i]` | vectors, lists | The elements chosen by `i` (positions, names or `TRUE`/`FALSE`). On a list, the result is again a **list**. |
+| `x[[i]]` | vectors, lists | Exactly **one** element, chosen by a single position or name. |
+| `x$name` | lists, data frames | The component called `name`. |
+| `x@name` | S4 objects | The value of the slot called `name` (Chapter 10). |
 
-Single vs. double brackets, three differences: `[[` returns exactly one element while `[` may return several; by *name*, `[` matches exactly while `[[` allows partial matches; on lists, `[` returns a list but `[[` returns the element itself.
+The two kinds of brackets differ in three ways:
+
+- `[[` returns exactly one element, while `[` can return several;
+- on a list, `[` returns a smaller list, while `[[` returns the element itself;
+- `[[` can match a name partially (with `exact = FALSE`), while `[` matches names only exactly.
 
 ## Indexing by Integer Vector
 
 ```{r,echo=TRUE}
-v <- 100:119
-v[5]
-v[1:5]
-v[c(1, 6, 11, 16)]
-v[[3]]              # double brackets: single element
+v <- seq(10, 200, by = 10)   # 20 elements
+v[4]
+v[2:4]
+v[c(1, 10, 20)]
+v[[5]]                       # double brackets: exactly one element
 ```
 
-**Negative integers exclude** the named positions:
+**Negative** positions drop elements:
 
 ```{r,echo=TRUE}
-v[-15:-1]           # everything except elements 1..15
+v[-(1:15)]          # all except the first 15
 ```
+
+Write `-(1:15)` with parentheses. Without them, `-1:15` means the sequence from −1 to 15.
 
 ## Integer Indexing of Lists
 
-The same notation applies to lists:
+The same notation works for lists:
 
 ```{r,echo=TRUE}
-l <- list(a=1, b=2, c=3, d=4, e=5, f=6, g=7, h=8, i=9, j=10)
-l[1:3]
-l[-7:-1]
+inventory <- list(apples = 12, pears = 5, plums = 0, kiwis = 30)
+inventory[2:3]
+inventory[-1]
 ```
 
 ## Integer Indexing of Matrices {.tight}
 
-For multidimensional structures, give one index per dimension — or omit one to take everything along it:
+For a matrix, give a row index and a column index. Leave one empty to take the whole row or column:
 
 ```{r,echo=TRUE}
-m <- matrix(data=c(101:112), nrow=3, ncol=4)
+m <- matrix(1:12 * 10, nrow = 3)
 m
-m[3]        # single index: positions in the underlying vector
-m[3, 4]
-m[1:2, 1:2]
-m[1:2, ]
-m[, 3:4]
+m[5]          # one index only: position in the underlying vector
+m[2, 3]
+m[2:3, 1:2]
+m[1, ]
+m[, 4]
 ```
 
 ## Dimension Dropping and drop=FALSE
 
-Subsets are automatically **coerced to the fewest sensible dimensions**: a matrix-shaped subset returns a matrix, a vector-shaped one a vector. Disable with `drop=FALSE`:
+R **drops** dimensions that have length 1. A single row of a matrix comes back as a plain vector. Add `drop = FALSE` to keep the matrix shape:
 
 ```{r,echo=TRUE}
-a <- array(data=c(101:124), dim=c(2, 3, 4))
-class(a[1, 1, ])
-class(a[1, , ])
-class(a[1:2, 1:2, 1:2])
-class(a[1, 1, 1, drop=FALSE])
+m[1, ]                       # a vector
+m[1, , drop = FALSE]         # a 1 x 4 matrix
+cube <- array(1:24, dim = c(2, 3, 4))
+dim(cube[1, , ])             # first dimension dropped: a 3 x 4 matrix
+dim(cube[1, , , drop = FALSE])
 ```
+
+Dropping is convenient at the console. In functions it can cause bugs, because the result is sometimes a matrix and sometimes a vector.
 
 ## Replacing and Extending by Index
 
-The same notation **assigns** — single cells, blocks, even positions beyond the current end (gaps become `NA`):
+The same notation on the left of `<-` **replaces** elements. Assigning beyond the end of a vector extends it, and any gap is filled with `NA`:
 
 ```{r,echo=TRUE}
-m[1] <- 1000
-m[1:2, 1:2] <- matrix(c(1001:1004), nrow=2, ncol=2)
+m[1, 1] <- 0
+m[2:3, 3:4] <- 0
 m
-v <- 1:12
-v[15] <- 15
-v
+w <- 1:5
+w[8] <- 8
+w
 ```
 
-A factor used as an index is interpreted as an integer vector.
+Careful with factors. A factor used as an index acts as its integer codes, not as its labels. Convert it with `as.character()` first if you mean the labels.
 
 ## Indexing by Logical Vector
 
-A logical vector selects the `TRUE` positions — and is **recycled** if shorter than the target:
+A logical index keeps the positions that are `TRUE`. A short logical vector is **recycled**:
 
 ```{r,echo=TRUE}
-v <- 100:119
-v[rep(c(TRUE, FALSE), 10)]
-v[(v == 103)]          # compute the mask from the vector itself
-v[(v %% 3 == 0)]       # multiples of three
-v[c(TRUE, FALSE, FALSE)]   # recycled mask
+v[c(TRUE, FALSE)]        # recycled: every second element
+v[v > 150]               # condition computed from v itself
+v[v %% 30 == 0]          # multiples of 30
 ```
 
-Lists too:
+The same works for lists:
 
 ```{r,echo=TRUE}
-l[(l > 7)]
+inventory[inventory > 10]
 ```
 
 ## Indexing by Name {.tight}
 
-List elements may be named; index them with `$`, or by name vectors in single brackets:
+Named elements can be picked with `$` or with a vector of names in single brackets:
 
 ```{r,echo=TRUE}
-l <- list(a=1, b=2, c=3, d=4, e=5, f=6, g=7, h=8, i=9, j=10)
-l$j
-l[c("a", "b", "c")]
+inventory$kiwis
+inventory[c("apples", "plums")]
 ```
 
-Double brackets take a single name — and uniquely allow **partial matching** with `exact=FALSE`:
+Double brackets take one name. By default the name must match exactly, while `exact = FALSE` allows a partial match. Note that `$` matches partially without warning:
 
 ```{r,echo=TRUE}
-dairy <- list(milk="1 gallon", butter="1 pound", eggs=12)
-dairy$milk
-dairy[["milk"]]
-dairy[["mil"]]                  # no exact match: NULL
-dairy[["mil", exact=FALSE]]     # partial match allowed
+contact <- list(phone = "02-2538-1111", email = "info@example.tw")
+contact[["phone"]]
+contact[["ph"]]                   # no exact match: NULL
+contact[["ph", exact = FALSE]]    # partial match allowed
+contact$em                        # $ also completes the name
 ```
 
 ## Indexing Nested Lists
 
-For lists of lists, `[[` accepts a *vector* and walks down the levels:
+For a list inside a list, `[[` accepts a **vector** that walks down one level per element:
 
 ```{r,echo=TRUE}
-fruit <- list(apples=6, oranges=3, bananas=10)
-shopping.list <- list(dairy=dairy, fruit=fruit)
-shopping.list[[c("dairy", "milk")]]
-shopping.list[[c(1, 2)]]
+purchase <- list(customer = contact, items = inventory)
+purchase[[c("customer", "email")]]
+purchase[[c(2, 4)]]   # 2nd component (items), then its 4th element
 ```
 
 # R Code Style Standards
 
 ## Readable Code Is Maintainable Code {.tight}
 
-Style isn't syntax, but it decides whether others (and future you) can read your code. The book follows Google's R Style Guide; the highlights:
+Style is not syntax, but it decides whether others, and you later on, can read your code. These slides follow the widely used **tidyverse style guide**:
 
-- **Indentation:** two spaces, never tabs; inside parentheses, align to the innermost.
-- **Spacing:** single spaces around binary operators and after commas; none between a function name and its argument list.
-- **Blocks:** opening brace `{` not on its own line; closing brace `}` on its own line; indent inner blocks two spaces.
-- **Semicolons:** omit when optional.
-- **Naming:** objects in lowercase words separated by periods; function names in CapWords and preferably verbs.
-- **Assignment:** use `<-`, not `=`.
+- **Names:** lowercase words joined by underscores (`unit_price`, `add_tax`). Use nouns for objects and verbs for functions.
+- **Spaces:** around `<-`, `=`, `+`, `==` and similar operators, and after commas. No space between a function name and `(`.
+- **Indentation:** two spaces per level. Never use tabs.
+- **Braces:** `{` at the end of a line, `}` on its own line.
+- **Assignment:** `<-` rather than `=`.
+- **Line length:** about 80 characters at most. Break long calls after a comma.
 
-And no — you are not obliged to name your objects `field.goals` or `top.bacon.searching.cities`. It's just convention. (The modern community mostly follows the *tidyverse style guide*, which prefers `snake_case` — pick one style and stay consistent.)
+Older code often uses periods in names (`unit.price`). Any consistent style is acceptable. Mixing styles is what makes code hard to read.
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 6 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

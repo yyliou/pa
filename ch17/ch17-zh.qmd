@@ -43,51 +43,59 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 # **d、p、q、r**
 
-## 為什麼這裡要談分布
+## 為什麼這裡要談機率分配
 
-許多統計檢定的流程是：算出檢定統計量，再與**理論分布**的值比較——第十八章做的正是這件事。R 為每個常見分布提供四種函式：**密度**、**分布函數**（累積機率）、**分位數**、**隨機抽樣**。本章先用常態分布走一遍，再把整個家族列冊。
+統計檢定通常先從資料算出一個**檢定統計量**，再問：在某個**理論分配**下，這個值有多不尋常？第十八章做的正是這件事。對每個常見的分配，R 都提供四個函式：**密度函數**、**累積分配函數**、**分位數函數**和**亂數產生器**。本章詳細介紹常態分配，再列出其他分配家族。
+
+貫穿本章的例子：假設考試成績服從平均數 70、標準差 10 的常態分配。
 
 # 常態分布
 
-## dnorm：密度
+## dnorm：密度函數
 
 $$f(x) = \frac{1}{\sigma\sqrt{2\pi}}\, e^{-\frac{(x-\mu)^2}{2\sigma^2}}$$
 
-`dnorm(x, mean=0, sd=1, log=FALSE)` 在 `x` 處求密度（`log=TRUE` 回傳其對數）。畫出來只要一行：
+`dnorm(x, mean = 0, sd = 1, log = FALSE)` 計算這個密度函數在 `x` 的值（`log = TRUE` 傳回它的對數）。密度是鐘形曲線的高度，本身並不是機率：
 
 ```{r,echo=TRUE}
-plot(dnorm, -3, 3, main = "Normal Distribution")
+dnorm(70, mean = 70, sd = 10)       # 曲線的最高點，位在平均數
+curve(dnorm(x, mean = 70, sd = 10), from = 40, to = 100,
+      xlab = "Exam score", ylab = "Density")
 ```
 
-## pnorm：分布函數
+## pnorm：分配函數
 
-`pnorm(q, mean=0, sd=1, lower.tail=TRUE, log.p=FALSE)` 回傳 $p = \Pr(x \le q)$——隨機值落在 `q` 以下的機率。`lower.tail=FALSE` 翻成 $\Pr(x > q)$；`log.p=TRUE` 回傳 $\log(p)$：
+`pnorm(q, mean = 0, sd = 1, lower.tail = TRUE, log.p = FALSE)` 傳回 $p = \Pr(X \le q)$，也就是值小於或等於 `q` 的機率，即密度曲線下 `q` 左邊的面積。`lower.tail = FALSE` 則改為傳回 $\Pr(X > q)$：
 
 ```{r,echo=TRUE}
-pnorm(0)          # 以 0 為中心對稱，恰好 .5
-pnorm(-1)         # 低於平均一個標準差以下
-pnorm(1.96) - pnorm(-1.96)   # 1.96 個標準差以內：著名的 95%
-plot(pnorm, -3, 3, main = "Cumulative Normal Distribution")
+pnorm(85, mean = 70, sd = 10)                      # 成績在 85 分以下的比例
+pnorm(85, mean = 70, sd = 10, lower.tail = FALSE)  # 成績高於 85 分的比例
+pnorm(1.96) - pnorm(-1.96)    # 標準常態：95% 落在 1.96 個標準差以內
 ```
 
 ## qnorm：分位數函數
 
-`qnorm(p, mean=0, sd=1, lower.tail=TRUE, log.p=FALSE)` 是 `pnorm` 的反函數：回傳使 $p = \Pr(x \le q)$ 成立的 `q`：
+`qnorm(p, mean = 0, sd = 1, lower.tail = TRUE, log.p = FALSE)` 是 `pnorm()` 的反函數，傳回使 $\Pr(X \le q) = p$ 的值 `q`：
 
 ```{r,echo=TRUE}
-qnorm(0.5)                     # 中位數
-qnorm(log(0.5), log.p=TRUE)
-qnorm(pnorm(-1))               # 反函數，當場示範
-c(qnorm(.025), qnorm(.975))    # 95% 信賴區間的兩端
+qnorm(0.5, mean = 70, sd = 10)    # 成績的中位數
+qnorm(0.9, mean = 70, sd = 10)    # 要進入前 10% 需要的分數
+qnorm(pnorm(85, 70, 10), 70, 10)  # qnorm 把 pnorm 的結果還原
+qnorm(c(0.025, 0.975))            # 熟悉的 -1.96 和 1.96
 ```
 
 ## rnorm：隨機抽樣
 
-`rnorm(n, mean=0, sd=1)` 生成 `n` 個隨機值——測試函式、跑模擬、抽樣方法都用得上：
+`rnorm(n, mean = 0, sd = 1)` 抽出 `n` 個隨機值。模擬資料可以用來測試程式碼、在已知正確答案的資料上檢驗方法，以及進行模擬研究：
 
 ```{r,echo=TRUE}
-hist(rnorm(10000), breaks=50)
+set.seed(2026)                      # 讓抽樣結果可以重現
+scores <- rnorm(1000, mean = 70, sd = 10)
+round(c(mean = mean(scores), sd = sd(scores)), 2)
+hist(scores, breaks = 40, main = "1,000 simulated exam scores")
 ```
+
+樣本平均數和標準差接近真正的 70 和 10，但不會完全相同。
 
 # 命名系統
 
@@ -148,8 +156,6 @@ qbirthday(0.5)                  # 同生日機率達 50% 所需的人數
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 17 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

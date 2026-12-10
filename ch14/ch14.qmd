@@ -46,385 +46,370 @@ library(lattice)
 
 ## History and Strengths
 
-In the early 1990s, Richard Becker and William Cleveland at Bell Labs built **Trellis graphics**, grounded in Cleveland's research on how people actually perceive information. The **lattice** package is R's implementation (some function names still say "trellis").
+**Trellis graphics** were developed at Bell Labs in the early 1990s by William Cleveland, Richard Becker and colleagues. The design builds on Cleveland's studies of which charts people read accurately [@cleveland1993visualizing]. The **lattice** package by Deepayan Sarkar implements Trellis graphics in R [@sarkar2008lattice], and some of its function names still contain the word "trellis".
 
-Lattice's real strength: **splitting a chart into panels** (a grid) or **groups** (colors/symbols) using conditioning or grouping variables — plus clean, readable output by default. Familiar charts (scatter, bar, histogram) and new friends (dot plots, strip plots, Q-Q plots) all included.
+Lattice's main strength is **conditioning**. One command splits the data by a variable and draws one **panel** per group, all on common axes, or distinguishes **groups** by color and symbol inside one panel. The defaults are clean and readable. Lattice covers the familiar chart types and adds dot plots, strip plots and Q-Q plots.
 
 ## How Lattice Works
 
-The vocabulary: rectangular drawing areas are **panels**; the data sent to a panel is a **packet**; **panel functions** actually draw packets. The lifecycle:
+Some vocabulary: each rectangular plotting area is a **panel**, the subset of data shown in one panel is a **packet**, and a **panel function** draws one packet. A lattice chart is made in four steps:
 
-1. you call a high-level lattice function;
-2. it assembles and *returns* a lattice object (class `"trellis"` — hence `print.trellis`, `plot.trellis`);
-3. printing the object (automatic at the console) is what draws it;
-4. `plot.trellis` lays out the panel matrix, assigns packets, and calls the **panel function** for each.
+1. a chart function such as `xyplot()` is called;
+2. it builds and **returns** an object of class `"trellis"`, without drawing anything;
+3. **printing** that object draws the chart. At the console, printing happens automatically;
+4. the print method arranges the panels, splits the data into packets and calls the panel function for each one.
 
 ::: {.callout-warning}
-**Inside functions and scripts, lattice plots nothing unless you `print` the object** — the classic lattice gotcha (first met in Chapter 3).
+**Inside a function, a loop or a script run with `source()`, a lattice chart appears only if you `print()` it.** This is the most common lattice surprise (see Chapter 3).
 :::
 
 ## A Simple Example: Formula and Conditioning {.tight}
 
-Lattice arguments are consistent: a **formula** first (positional — its name has changed before!), then `data`. The same toy data, plain and then conditioned:
+Every high-level lattice function takes a **formula** as its first argument and a **data frame** as `data`. A small made-up data set: study hours and exam scores of students in two classes:
 
 ```{r,echo=TRUE}
-d <- data.frame(x=c(0:9), y=c(1:10), z=c(rep(c("a", "b"), times=5)))
-xyplot(y~x, data=d)
-xyplot(y~x|z, data=d)            # conditioning: panels split by z
+d <- data.frame(hours = 1:10,
+                score = c(52, 55, 61, 60, 68, 70, 74, 79, 80, 86),
+                class = rep(c("A", "B"), times = 5))
+xyplot(score ~ hours, data = d)
+xyplot(score ~ hours | class, data = d)   # conditioning: one panel per class
 ```
 
-`y~x|z` reads "y against x, conditioned on z."
+`score ~ hours | class` reads "score against hours, conditioned on class". Pass the formula as the first argument without a name, because the argument's name has changed between lattice versions.
 
 ## A Simple Example: Groups {.tight}
 
-**Grouping** keeps a single panel but distinguishes the groups by color/symbol — the third way to show the same data:
+**Grouping** keeps a single panel and distinguishes the groups by color and symbol. This is a third way to show the same data:
 
 ```{r,echo=TRUE}
-xyplot(y~x, groups=z, data=d)    # grouping: colors/symbols by z
+xyplot(score ~ hours, groups = class, data = d, auto.key = TRUE)
 ```
+
+`auto.key = TRUE` adds a legend (a **key**). Choose panels when the groups would overlap too much, and groups when direct comparison within one panel matters more.
 
 ## Graphics-to-Lattice Dictionary
 
-| graphics function | lattice function | Chart |
+| Base graphics | lattice | Chart |
 |---|---|---|
-| `barplot` | `barchart` | bar/column charts |
-| `dotchart` | `dotplot` | Cleveland dot plots |
-| `hist` | `histogram` | histograms |
-| `density`+`plot` | `densityplot` | kernel density plots |
-| `stripchart` | `stripplot` | strip charts |
-| `qqnorm` (stats) | `qqmath` | theoretical Q-Q plots |
-| `plot` | `xyplot` | scatter plots |
-| `qqplot` (stats) | `qq` | two-sample Q-Q plots |
-| `pairs` | `splom` | scatter plot matrices |
-| `image` | `levelplot` | image plots |
-| `contour` | `contourplot` | contour plots |
-| `persp` | `cloud`, `wireframe` | 3-D perspective |
+| `barplot()` | `barchart()` | bar chart |
+| `dotchart()` | `dotplot()` | Cleveland dot plot |
+| `hist()` | `histogram()` | histogram |
+| `plot(density())` | `densityplot()` | kernel density plot |
+| `stripchart()` | `stripplot()` | strip chart (one-dimensional scatter) |
+| `qqnorm()` | `qqmath()` | Q-Q plot against a theoretical distribution |
+| `qqplot()` | `qq()` | Q-Q plot of two samples |
+| `plot()` | `xyplot()` | scatter plot |
+| `pairs()` | `splom()` | scatter plot matrix |
+| `boxplot()` | `bwplot()` | box plot |
+| `image()` | `levelplot()` | colored grid |
+| `contour()` | `contourplot()` | contour plot |
+| `persp()` | `wireframe()`, `cloud()` | 3-D surface, 3-D point cloud |
 
-Most functions accept a formula + data frame; many also take arrays, matrices, tables, or vectors directly (e.g., `barchart` happily eats a `table`).
+Most functions take a formula and a data frame. Many also accept a table, matrix or vector directly. For example, `barchart()` can draw a `table`.
 
 ## Custom Panel Functions
 
-To superimpose extra elements, replace the **panel function** — typically a wrapper that adds something, then delegates:
+To add elements to every panel, supply your own **panel function**. It usually draws the extra element and then calls the standard panel function to draw the data:
 
 ```{r,echo=TRUE}
-xyplot(y~x|z, data=d,
-  panel=function(...){
-    panel.abline(a=1, b=1)
-    panel.xyplot(...)
+xyplot(score ~ hours | class, data = d,
+  panel = function(x, y, ...) {
+    panel.grid(h = -1, v = -1)          # background grid
+    panel.xyplot(x, y, ...)             # the usual points
+    panel.lmline(x, y, col = "red")     # regression line for this panel
   })
 ```
 
+Each panel receives only its own packet, so each class gets its own fitted line.
+
 # Univariate Trellis Plots
 
-## The Births Data
+## The Titanic Data
 
-Running example: every US birth of 2006 (CDC natality file — 3.1 GB raw; the book preprocessed it with a Perl `unpack` script, recoded factors in R, and sampled 10% into `births2006.smpl`). Variables include `DOB_MM`/`DOB_WK` (month/weekday of birth), `MAGER` (mother's age), `WTGAIN`, `SEX`, `APGAR5`, `DMEDUC`, `UPREVIS`, `ESTGEST`, `DMETH_REC` (delivery method), `DPLURAL` (single/twin/...), `DBWT` (birth weight, grams):
+The first examples use the built-in table `Titanic`: the number of people aboard by class, sex, age group and survival. As a data frame, it has one row per combination plus a count `Freq`:
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/births2006.smpl.rda",
-              temp, mode = "wb")
-load(temp)
-dim(births2006.smpl)
+```{r,echo=TRUE}
+surv <- as.data.frame(Titanic)
+head(surv, 4)
+sum(surv$Freq)          # everyone aboard
 ```
+
+`xtabs()` (Chapter 12) turns the data frame back into tables of counts, which `barchart()` and `dotplot()` can draw directly.
 
 ## barchart {.tight .fit-b}
 
-Births by day of week (1 = Sunday):
+People aboard by class:
 
 ```{r,echo=TRUE}
-births.dow <- table(births2006.smpl$DOB_WK)
-barchart(births.dow)
+by_class <- xtabs(Freq ~ Class, data = surv)
+barchart(by_class)
 ```
 
-Far more babies arrive on weekdays — surprising! Is it the *delivery method*? Tabulate by weekday × method (dropping unknowns):
+The crew was the largest group. How did survival differ by class? Cross-tabulate class and survival and draw again:
 
 ```{r,echo=TRUE}
-births2006.dm <- transform(
-  births2006.smpl[births2006.smpl$DMETH_REC != "Unknown",],
-  DMETH_REC=as.factor(as.character(DMETH_REC)))
-dob.dm.tbl <- table(WK=births2006.dm$DOB_WK, MM=births2006.dm$DMETH_REC)
-barchart(dob.dm.tbl)            # default: stacked groups, no key
+class_surv <- xtabs(Freq ~ Class + Survived, data = surv)
+barchart(class_surv)           # default: stacked bars, no legend
 ```
 
 ## Iterating to the Right Display {.tight .fit-a}
 
-Unstack and add a key; still hard to compare — so drop the color groups and switch to columns in **two panels**:
+Unstack the bars and add a key. Then try two separate panels with vertical bars:
 
 ```{r,echo=TRUE}
-barchart(dob.dm.tbl, stack=FALSE, auto.key=TRUE)
-barchart(dob.dm.tbl, horizontal=FALSE, groups=FALSE)
+barchart(class_surv, stack = FALSE, auto.key = TRUE)
+barchart(class_surv, horizontal = FALSE, groups = FALSE)
 ```
 
-Now it's plain: vaginal births dip ~25–30% on weekends, **C-sections drop 50–60%**. Lattice's quick iteration — stack/unstack, group/panel, flip — is exactly how you zero in on the story.
+The second chart shows the story clearly. Most of the deaths were among the crew and third-class passengers, while first class had more survivors than deaths. Trying different versions quickly (stacked or side by side, groups or panels, horizontal or vertical) is how you find the clearest chart.
 
 ## dotplot
 
-Cleveland **dot plots** show one point per category — calmer than bars for bigger tables. Is the weekday pattern seasonal? Count by week × month × method and plot:
+A **dot plot** shows one point per category. It is calmer than bars when there are many categories. The lattice data set `barley` gives the barley yield of each of 10 varieties at each of 6 Minnesota farms, for 1931 and 1932:
+
+```{r,echo=TRUE,fig.height=5.5}
+dotplot(variety ~ yield | site, data = barley, groups = year,
+        auto.key = list(columns = 2), layout = c(2, 3))
+```
+
+At almost every site, yields were higher in 1931 than in 1932. Morris is the exception, with the years reversed. Cleveland used this chart to argue that the Morris years may have been recorded the wrong way round [@cleveland1993visualizing].
+
+## dotplot: a Table of Rates
+
+`dotplot()` also draws a matrix directly. The built-in `VADeaths` gives death rates per 1,000 people in Virginia in 1940, by age group (rows) and population group (columns):
 
 ```{r,echo=TRUE}
-dob.dm.tbl.alt <- table(WEEK=births2006.dm$DOB_WK,
-                        MONTH=births2006.dm$DOB_MM,
-                        METHOD=births2006.dm$DMETH_REC)
-dotplot(dob.dm.tbl.alt, stack=FALSE, auto.key=TRUE, groups=TRUE)
+VADeaths
+dotplot(VADeaths, auto.key = list(columns = 2), xlab = "Deaths per 1,000")
 ```
 
-Slight seasonal wiggles; the weekly pattern persists year-round.
-
-## dotplot: the Tire Failure Data
-
-NHTSA's 2003 "Stepped-Up Speed to Failure" tests (post-Firestone recall, run in hot Phoenix): tires run at increasing speeds until failure. Six tire types (B–L, various sizes/brands). Variables: `Time_To_Failure`, `Speed_At_Failure_km_h` (a stepped value — treat as a factor!), `Tire_Type`:
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/tires.sus.rda",
-              temp, mode = "wb")
-load(temp)
-dotplot(as.factor(Speed_At_Failure_km_h)~Time_To_Failure|Tire_Type,
-        data=tires.sus)
-```
-
-All type D tires died fast at 180 km/h; some type H tires endured. (Revisited in Chapter 18.)
+Death rates rise steeply with age in every group, and urban men have the highest rates in the oldest groups.
 
 ## histogram {.tight .fit-b}
 
-Birth weight by plurality — note alphabetical panel order (hence the numbered level names) and the space-filling square panels:
+The lattice data set `singer` holds the heights (in inches) of 235 members of a New York choir, by voice part. One panel per voice part:
 
 ```{r,echo=TRUE}
-histogram(~DBWT|DPLURAL, data=births2006.smpl)
+histogram(~ height | voice.part, data = singer)
 ```
 
-Stack the panels with `layout` for comparability:
+The panels are arranged to fill the page. Placing them in a fixed grid with `layout` makes them easier to compare:
 
 ```{r,echo=TRUE,fig.height=5}
-histogram(~DBWT|DPLURAL, data=births2006.smpl, layout=c(1, 5))
+histogram(~ height | voice.part, data = singer, layout = c(2, 4))
 ```
 
-Roughly normal within groups; mean weight falls as plurality rises. (Other arguments: `type` = `"percent"`/`"count"`/`"density"`, `nint`/`breaks`/`endpoints`/`equal.widths` for binning.)
+Lower voices (basses, tenors) are taller on average than higher voices (altos, sopranos). Other arguments: `type` (`"percent"`, `"count"` or `"density"`) and `nint` or `breaks` for the bins.
 
 ## densityplot {.tight .fit-a}
 
-One smooth line instead of bins — and stackable. With 427k observations we suppress the per-point strip (`plot.points=FALSE`):
+A density plot draws a smooth curve instead of bins. By default it also marks each observation along the bottom, which `plot.points = FALSE` turns off:
 
 ```{r,echo=TRUE,fig.height=5}
-densityplot(~DBWT|DPLURAL, data=births2006.smpl,
-            layout=c(1,5), plot.points=FALSE)
+densityplot(~ height | voice.part, data = singer, layout = c(2, 4),
+            plot.points = FALSE)
 ```
 
-Density plots *superimpose* gracefully — turn the conditioning variable into a grouping one:
+Density curves can also be drawn on top of each other. Use the variable for **grouping** instead of conditioning:
 
 ```{r,echo=TRUE}
-densityplot(~DBWT, groups=DPLURAL, data=births2006.smpl,
-            plot.points=FALSE, auto.key=TRUE)
+densityplot(~ Sepal.Length, groups = Species, data = iris,
+            plot.points = FALSE, auto.key = TRUE)
 ```
 
 ## stripplot
 
-**Strip plots** are one-dimensional scatter plots — many values per category (vs. dot plots' one), ideal for *small* data. Weights of quadruplets-and-up (44 observations), jittered:
+A **strip plot** is a one-dimensional scatter plot, with every value shown and many values per category. It suits small data sets. Jittering moves overlapping points slightly apart:
 
 ```{r,echo=TRUE}
-stripplot(~DBWT, data=births2006.smpl,
-          subset=(DPLURAL=="5 Quintuplet or higher" |
-                  DPLURAL=="4 Quadruplet"),
-          jitter.data=TRUE)
+stripplot(voice.part ~ height, data = singer, jitter.data = TRUE)
 ```
+
+Heights are whole inches, so without jittering many points would lie exactly on top of each other.
 
 ## qqmath {.tight .fit-b}
 
-`qqmath` compares sample quantiles to a theoretical distribution (default: normal via `qnorm`; also `f.value`, `distribution`, `qtype`). Sanity check with actual normals, then the births:
+`qqmath()` compares the quantiles of the data with those of a theoretical distribution (by default the normal, through `distribution = qnorm`). First a check with simulated normal data, then the singers:
 
 ```{r,echo=TRUE}
-qqmath(rnorm(100000))
-qqmath(~DBWT|DPLURAL,
-       data=births2006.smpl[sample(1:nrow(births2006.smpl), 50000), ],
-       pch=19, cex=0.25,
-       subset=(DPLURAL != "5 Quintuplet or higher"))
+qqmath(rnorm(1000))
+qqmath(~ height | voice.part, data = singer, layout = c(4, 2))
 ```
 
-Birth weights: not quite normal.
+The simulated points form a straight line. The heights do too, roughly, apart from steps caused by rounding to whole inches.
 
-## The San Francisco Home Sales Data
+## The Diamonds Data
 
-Second running example: 3,281 San Francisco home sales, 2008-02-13 to 2009-07-14, compiled by the author from newspaper listings, geocoded, and joined to Zillow neighborhood shapefiles (with `sp`/`maptools` and `point.in.polygon`). Variables (as packaged — the book's text names a few differently): `line`, `county`, `street`, `city`, `zip`, `date` (sale date), `price`, `bedrooms`, `squarefeet`, `lotsize`, `year` (built), `latitude`/`longitude`, `month`, `neighborhood`. Real data — imperfect, partially missing:
+The next examples use `diamonds` from the ggplot2 package: prices and characteristics of about 54,000 diamonds. The variables include `price` (US dollars), `carat` (weight), `cut` (quality of the cut, from Fair to Ideal), `color` and `clarity`:
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/sanfrancisco.home.sales.rda",
-              temp, mode = "wb")
-load(temp)
+```{r,echo=TRUE}
+data(diamonds, package = "ggplot2")
+dim(diamonds)
+summary(diamonds$price)
 ```
+
+Prices range from a few hundred to almost 19,000 dollars, and most diamonds are at the cheap end.
 
 ## qqmath on Prices: Finding the Log-Normal {.tight}
 
-Prices range $100,000–$9,500,000 — intuitively not normal:
+A variable with a long right tail cannot be normal. What about its logarithm?
 
 ```{r,echo=TRUE}
-qqmath(~price, data=sanfrancisco.home.sales)
-qqmath(~log(price), data=sanfrancisco.home.sales)
+qqmath(~ price, data = diamonds, pch = ".")
+qqmath(~ log(price), data = diamonds, pch = ".")
 ```
 
-The log transform straightens the line nicely.
+The log transform pulls in the long tail, and the points move much closer to a straight line, though not perfectly onto it. Prices, incomes and company sizes often look like this. Analysis on the log scale is then usually easier.
 
-## qqmath on Prices: Split by Bedrooms {.tight}
+## qqmath on Prices: Split by Size {.tight}
 
-Now split by bedrooms — groups, smooth lines instead of points (`type="smooth"`, an argument that flows to the panel function), explicit subset to keep the key clean:
+Grouping by weight class draws one quantile curve per group. `type = "l"` connects the points into lines:
 
 ```{r,echo=TRUE}
-qqmath(~log(price), groups=bedrooms,
-       data=subset(sanfrancisco.home.sales,
-                   !is.na(bedrooms) & bedrooms > 0 & bedrooms < 7),
-       auto.key=TRUE, drop.unused.levels=TRUE, type="smooth")
+diamonds$size <- cut(diamonds$carat, breaks = c(0, 0.5, 1, 1.5, 5),
+                     labels = c("< 0.5 ct", "0.5-1 ct", "1-1.5 ct", "> 1.5 ct"))
+qqmath(~ log(price), groups = size, data = diamonds,
+       auto.key = list(columns = 2), type = "l")
 ```
 
-Separated lines, higher for more bedrooms — the same trick works for square-footage sextiles (`Hmisc::cut2(squarefeet, g=6)` as `groups`) and neighborhoods.
+The curves are clearly separated. Larger diamonds are more expensive across the whole distribution, not just on average.
 
 # Bivariate Trellis Plots
 
 ## xyplot {.tight .fit-c}
 
-Price vs. size — first naively, then trimmed (price < $4M, < 6,000 sq ft) and conditioned by zip code with custom strips:
+Price against weight. With 54,000 points, use a tiny symbol (`pch = "."`). Log scales on both axes make the relationship nearly linear, and conditioning on `cut` shows whether it differs by cut quality:
 
 ```{r,echo=TRUE}
-xyplot(price~squarefeet, data=sanfrancisco.home.sales)
-trellis.par.set(fontsize=list(text=7))
-xyplot(price~squarefeet|zip, data=sanfrancisco.home.sales,
-       subset=(zip!=94100 & zip!=94104 & zip!=94108 &
-               zip!=94111 & zip!=94133 & zip!=94158 &
-               price < 4000000 &
-               ifelse(is.na(squarefeet), FALSE, squarefeet < 6000)),
-       strip=strip.custom(strip.levels=TRUE))
-trellis.par.set(fontsize=list(text=12))
+xyplot(log(price) ~ log(carat), data = diamonds, pch = ".")
+xyplot(log(price) ~ log(carat) | cut, data = diamonds, pch = ".",
+       layout = c(5, 1), strip = strip.custom(strip.names = TRUE),
+       scales = list(cex = 0.6))
 ```
 
-The linear relationship sharpens within each zip — neighborhood conditioning (`price~squarefeet|neighborhood`, with `pch=19, cex=.2`) tells the same story with better labels.
+The same straight-line pattern appears in every panel. Weight drives price far more than cut does.
 
 ## bwplot: Box Plots by Month
 
-Distribution of prices over time — round dates to months with `cut`. The raw attempt drowns in outliers; log-transform and rotate the labels:
+`bwplot()` draws box plots, one per group. Daily ozone levels in New York by month (`airquality`):
 
 ```{r,echo=TRUE}
-bwplot(log(price)~cut(date, "month"),
-       data=sanfrancisco.home.sales,
-       scales=list(x=list(rot=90)))
+bwplot(Ozone ~ factor(Month, labels = month.abb[5:9]), data = airquality,
+       ylab = "Ozone (ppb)")
 ```
 
-Medians wandered; the interquartile range moved less; the high end visibly thinned — yet the basic shape stayed stable month to month. (Volume note: the data starts mid-February and ends mid-July — don't over-read those months.)
+Ozone is highest in July and August, the hottest months. The variation is also largest then. Long upper whiskers and outlying points show a few days with very high ozone.
 
 ## splom and qq
 
-- **`splom(x, data, ...)`** — scatter plot matrices (lattice's `pairs`); panels drawn by `panel.splom`, the matrix orchestrated by `superpanel=panel.pairs`, axis detail via `pscales`, names via `varnames`.
-- **`qq(x, data, ...)`** — *two-sample* quantile-quantile plots, comparing two observed distributions (formula syntax `factor ~ value`).
+- **`splom(x, data, ...)`** draws a scatter plot matrix, lattice's version of `pairs()`. `panel.splom` draws each small panel, `pscales` controls the axis labels and `varnames` the variable names. Try `splom(~ iris[1:4], groups = Species, data = iris)`.
+- **`qq(x, data, ...)`** draws a quantile-quantile plot of **two samples**, comparing two observed distributions. The formula has the form `group ~ value`, and `group` must have exactly two levels. For example, `qq(supp ~ len, data = ToothGrowth)` compares tooth growth under the two vitamin C supplements.
 
 # Trivariate Plots
 
 ## levelplot {.tight .fit-b}
 
-Flat grids colored by a third value (drawn by `panel.levelplot`; key arguments `at`, `cuts=15`, `region`, `colorkey`, `col.regions`, `contour`). Coordinates are too precise to plot raw — bin first with `cut` + `table`:
+`levelplot()` colors a grid by a third value (main arguments: `at` or `cuts`, `col.regions`, `colorkey`, `contour`). A matrix works directly, here the volcano elevations from Chapter 13:
 
 ```{r,echo=TRUE}
-attach(sanfrancisco.home.sales)
-levelplot(table(cut(longitude, breaks=40), cut(latitude, breaks=40)),
-          scales=list(y=list(cex=.5), x=list(rot=90, cex=.5)))
+levelplot(volcano, col.regions = terrain.colors(100), aspect = "iso")
 ```
 
-Mean *price* by area? Swap `table` for `tapply`:
+A summary table works too. Mean diamond price by cut and color, computed with `tapply()`:
 
 ```{r,echo=TRUE}
-levelplot(tapply(price,
-                 INDEX=list(cut(longitude, breaks=40),
-                            cut(latitude, breaks=40)),
-                 FUN=mean),
-          scales=list(draw=FALSE))
+levelplot(tapply(diamonds$price, list(diamonds$cut, diamonds$color), mean),
+          xlab = "Cut", ylab = "Color", scales = list(x = list(rot = 45)))
 ```
 
 ## levelplot with Conditioning; contourplot
 
-A third factor makes panels — sales location by (capped) bedroom count:
+With a formula, `levelplot(z ~ x * y | g)` draws one colored grid per level of `g`, just like other lattice charts.
+
+**`contourplot()`** draws contour lines instead of (or on top of) colored regions. Main arguments: `cuts` (number of levels), `labels`, `region` (fill the regions with color?) and `contour`:
 
 ```{r,echo=TRUE}
-bedrooms.capped <- ifelse(bedrooms < 5, bedrooms, 5)
-levelplot(table(cut(longitude, breaks=25),
-                cut(latitude, breaks=25),
-                bedrooms.capped),
-          scales=list(draw=FALSE))
-detach(sanfrancisco.home.sales)
+contourplot(volcano, cuts = 10, region = TRUE,
+            col.regions = terrain.colors(100), aspect = "iso")
 ```
-
-**`contourplot`** is the topographic-map sibling (`cuts=7`, `labels`, `contour=TRUE`, `region=FALSE`).
 
 ## cloud and wireframe
 
-- **`cloud`** — 3-D point clouds (projections of 3-D points onto 2-D); arguments include `aspect=c(1,1)`, `panel.aspect`, drawing handled by `panel.cloud` → `panel.3dscatter`.
-- **`wireframe`** — 3-D surfaces, lattice's `persp` (`panel.3dwire` underneath).
-- Other lattice plots worth knowing: **`rfs`** (residual and fit spread plots for a model, optionally with `distribution=qnorm`) and **`parallel`** (parallel-coordinate plots).
+- **`cloud()`** draws a 3-D point cloud. Here are the iris flowers in three measurements, colored by species:
+
+```{r,echo=TRUE,fig.height=4}
+cloud(Sepal.Length ~ Petal.Length * Petal.Width, data = iris,
+      groups = Species, auto.key = list(columns = 3))
+```
+
+- **`wireframe()`** draws a 3-D surface, lattice's version of `persp()`. Try `wireframe(volcano, shade = TRUE, aspect = c(61/87, 0.4))`.
+- Two more: **`parallel()`** draws parallel-coordinate plots, and **`rfs()`** shows the spread of fitted values and residuals of a model.
 
 # Customizing Lattice Graphics
 
 ## Common Arguments to Lattice Functions
 
-Shared by the high-level functions:
+Arguments shared by the high-level functions:
 
-| Argument | Description |
+| Argument | Meaning |
 |---|---|
-| `x` (formula), `data` | what to plot, where the variables live |
-| `allow.multiple`, `outer` | handling of `y1+y2~x` formulas: superpose or separate panels |
-| `groups` / `subset` / `subscripts` | grouping variable; row filter; expose indices to panels |
-| `panel` | the panel function — *the* customization hook |
-| `aspect` | panel aspect ratio (`"fill"`, `"xy"` banking to 45°, numeric) |
-| `auto.key` | quick legend (logical or list) |
-| `prepanel` | function determining per-panel space/limits |
-| `strip` | strip-drawing function (e.g., `strip.custom`); `strip.left` for left strips |
-| `xlab`, `ylab`, `main`, `sub`, `xlim`, `ylim` | annotation and limits |
-| `scales` | axis control (next slide) |
-| `layout`, `between`, `skip` | panel arrangement, spacing |
-| `drop.unused.levels`, `default.scales`, `lattice.options` | the long tail (passed via `trellis.skeleton`) |
+| `x` (the formula), `data` | what to plot, and where to find the variables |
+| `groups`, `subset` | a grouping variable, and a condition selecting rows |
+| `panel` | the panel function, the main hook for customizing |
+| `layout`, `between`, `skip` | arrangement of panels (columns, rows), gaps between them, empty positions |
+| `aspect` | panel shape: `"fill"`, `"iso"`, `"xy"` (based on the slopes in the data) or a number |
+| `auto.key` | add a simple legend (`TRUE` or a list of options) |
+| `strip`, `strip.left` | how the labels above (or beside) each panel are drawn, e.g. `strip.custom()` |
+| `xlab`, `ylab`, `main`, `sub`, `xlim`, `ylim` | titles and axis ranges |
+| `scales` | axis settings (next slide) |
+| `prepanel` | a function that works out each panel's axis ranges |
+| `allow.multiple`, `outer` | for formulas like `y1 + y2 ~ x`: overlay the series, or use separate panels |
+| `subscripts`, `drop.unused.levels` | give panel functions the row numbers, and drop empty factor levels |
 
 ## Controlling Axes: scales
 
-`scales` is a list (optionally with `x` and `y` sublists):
+`scales` is a list. Settings at the top level apply to both axes, and sublists `x = list(...)` and `y = list(...)` apply to one axis:
 
-- `relation` — `"same"` (shared limits), `"free"` (per-panel), `"sliced"` (equal-length slices);
-- `draw`, `alternating`, `tick.number`, `at`, `labels`, `cex`, `rot`, `font`, `col`, `log`, `abbreviate`...
+- `relation`: `"same"` (all panels share one range), `"free"` (each panel gets its own range) or `"sliced"` (equal-length ranges);
+- `draw`, `alternating`, `tick.number`, `at`, `labels`, `cex`, `rot`, `log`, `abbreviate` and others.
 
-Seen in action earlier: `scales=list(x=list(rot=90))` for rotated month labels, `scales=list(draw=FALSE)` to silence map axes.
+Earlier examples used `scales = list(x = list(rot = 45))` to turn axis labels and `scales = list(cex = 0.6)` to shrink them.
 
 ## Parameters: trellis.par.get / set
 
-Lattice ignores `par`; its own settings live in a deep parameter list:
+Lattice does not use `par()`. Its settings live in a separate, nested list:
 
 ```{r,echo=TRUE}
 trellis.par.get("axis.text")
 ```
 
 ```{r,eval=FALSE,echo=TRUE}
-trellis.par.set(list(axis.text = list(cex = 0.5)))
-show.settings()                    # visual overview of current settings
-names(trellis.par.get())           # 30+ groups, ~380 parameters
+trellis.par.set(axis.text = list(cex = 0.5))   # change one setting
+show.settings()                                # picture of the current settings
+names(trellis.par.get())                       # all setting groups
 ```
 
-Groups include `superpose.symbol`/`superpose.line` (groups), `plot.polygon` (bars/histograms), `box.rectangle`/`box.umbrella` (bwplot), `plot.line`/`plot.symbol` (xyplot et al.), `reference.line`, `regions`+`shade.colors` (levelplot/wireframe), `strip.background`/`strip.shingle`, `fontsize`, `par.main.text` and friends.
+Useful groups: `superpose.symbol` and `superpose.line` (colors of groups), `plot.symbol` and `plot.line` (single series), `plot.polygon` (bars and histograms), `box.rectangle` and `box.umbrella` (box plots), `regions` (levelplot colors), `strip.background`, `fontsize`, `par.main.text`.
 
 ## plot.trellis, strip.default, simpleKey {.wrap .tight}
 
-- **`plot.trellis`** — arguments controlling drawing: `position`/`split`/`more` (plot several trellis objects on one page), `panel.height`/`panel.width`, `packet.panel` (which packet lands in which panel; default `packet.panel.default`), `panel.error`.
-- **`strip.default(which.given, which.panel, var.name, factor.levels, shingle.intervals, strip.names, strip.levels, style, bg, fg, par.strip.text)`** — how strips display conditioning levels; customize via `strip.custom`.
-- **`simpleKey(text, points=TRUE, rectangles=FALSE, lines=FALSE, col, cex, ...)`** — builds the legend that `auto.key` requests.
+- **`print()`/`plot()` of a trellis object** accept `position`, `split` and `more` to place several lattice charts on one page, plus `panel.width` and `panel.height`. `packet.panel` decides which packet goes into which panel.
+- **`strip.default()`** draws the strip above each panel. `strip.custom()` changes its arguments: `strip.names` and `strip.levels` (show the variable name and/or level), `style`, `bg`, `fg` and `par.strip.text`.
+- **`simpleKey(text, points = TRUE, rectangles = FALSE, lines = FALSE, col, cex, ...)`** builds the legend that `auto.key` asks for. Pass options to it with `auto.key = list(...)`, as with `columns = 2` above.
 
 ## Low-Level and Panel Functions
 
-Grid-based primitives mirror base graphics: `llines`/`panel.lines`, `lpoints`/`panel.points`, `ltext`/`panel.text`, `lsegments`/`panel.segments`, `lpolygon`/`panel.polygon`, `larrows`/`panel.arrows`, `lrect`/`panel.rect`, plus `panel.axis` and `panel.superpose`.
+Lattice has low-level drawing functions that match those of base graphics: `panel.points()`, `panel.lines()`, `panel.text()`, `panel.segments()`, `panel.arrows()`, `panel.rect()`, `panel.polygon()` (also called `lpoints()`, `llines()`, `ltext()`, ...), plus `panel.axis()`.
 
-Ready-made panel helpers to compose into custom panels:
+Ready-made helpers to combine inside your own panel functions:
 
-- `panel.abline`, `panel.curve`, `panel.rug`, `panel.grid`, `panel.fill`;
-- `panel.mathdensity` (overlay a theoretical density), `panel.average`;
-- `panel.loess` (smoother), `panel.lmline` (regression line);
-- and each high-level function's `panel.*` (e.g., `panel.xyplot`, `panel.barchart`, `panel.histogram`) for delegation — the pattern from our first custom panel.
+- `panel.abline()`, `panel.grid()`, `panel.rug()`, `panel.curve()`, `panel.fill()`;
+- `panel.lmline()` (regression line) and `panel.loess()` (smooth curve);
+- `panel.mathdensity()` (a theoretical density curve) and `panel.average()`;
+- each chart's standard panel function (`panel.xyplot()`, `panel.barchart()`, `panel.histogram()`, ...), which your function can call to draw the data, as in the custom panel example earlier.
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 14 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

@@ -45,319 +45,299 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## 什麼是套件？
 
-**套件（package）**是一組打包在一起、彼此相關的函式、說明檔與資料檔——R 分享功能的基本單位。
+**套件**（package）是把一組 R 函式、說明文件，以及（通常還有）範例資料打包在一起發布的單位。R 就是靠套件持續擴充的：幾乎每一種新方法都是以套件的形式送到使用者手上。
 
-- 其他語言的粗略對應：Perl 的 module、C/C++ 的 library、Java 的 class。（C 程式設計師注意：在 R 裡，「library」指的是*套件存放的地方*，不是套件本身。）
-- 套件內容通常主題一致：`stats` 套件收錄統計分析函式。
-- 生態系大得驚人：繪圖套件、統計檢定、最新的機器學習——還有各行業的專用工具：微陣列資料分析、信用風險建模、社會科學……
-- 有些套件隨 R 附贈；數以千計的套件放在公開儲存庫；你也能自己做。本章三者都談。
+- R 本身附帶一些套件，例如 `stats` 收錄統計函式，`graphics` 收錄基本繪圖函式。
+- 網路上還有數以千計的套件，從資料匯入、繪圖，到財務、行銷分析和基因體學都有。
+- 你也可以自己寫套件，用來整理和分享程式碼。
+- 初學者容易混淆的一個詞：R 的 **library** 指的是存放已安裝套件的*資料夾*，而不是套件本身。
 
-## 函式庫，以及套件為何要載入
+## Library，以及為什麼套件要先載入
 
-使用任何套件之前有兩個步驟：
+使用套件有兩個步驟：
 
-1. 先**安裝**到本機的**函式庫（library）**（預設一個系統層級函式庫，可自行增加）；
-2. 再**載入**到目前的工作階段。
+1. **安裝**一次：把套件複製到電腦上的 library 資料夾；
+2. 每次開新的 R 工作階段都要用 `library()` **載入**。
 
-為什麼堅持手動載入、不乾脆全部載入？
+R 不會自動載入所有已安裝的套件，原因有二：
 
-- **說明系統的速度：** 每多載入一個套件，說明搜尋就更慢（書的作者寫書時載了數十個套件，親身領教）。
-- **名稱衝突：** 兩個套件可能定義同名物件——你以為呼叫的是這個 `fit`，實際跑的是那個，產生詭異難解的結果。只載入需要的套件，把風險降到最低。
+- **速度與記憶體。**一般的安裝會有好幾百個套件，全部載入會讓 R 啟動很慢。
+- **名稱衝突。**兩個套件可能用同一個名稱命名不同的函式。兩者都載入時，後載入的會遮蔽（**mask**）先載入的，R 也會印出訊息告訴你。只載入需要的套件，就能減少這類意外。
 
 # 列出套件
 
 ## 哪些已載入、哪些可用
 
-三個快速檢查指令：
+三個快速檢查的方法：
 
 ```{r,echo=TRUE}
-getOption("defaultPackages")   # 啟動時載入的（不含永遠載入的 base）
-(.packages())                  # 目前已載入的（注意外層括號）
+getOption("defaultPackages")   # 啟動時附加的套件（不含 base）
+(.packages())                  # 目前已附加的套件
 ```
 
 ```{r,eval=FALSE,echo=TRUE}
-(.packages(all.available=TRUE))  # 函式庫中安裝的全部套件
-library()                        # 同樣的資訊，以視窗顯示
+(.packages(all.available = TRUE))  # library 裡所有已安裝的套件
+library()                          # 同一份清單，顯示在另一個視窗
 ```
 
-- 預設清單裡看不到 `base`，因為它實作語言的核心功能，*永遠*處於載入狀態。
+- 第一份清單沒有 `base`，因為它包含語言的核心，永遠都會附加。
+- `(.packages())` 外層的括號是為了讓結果印出來。
 
 ## 內附套件（一）：基礎建設
 
-R 出廠就附帶一批精選套件。第一類實作語言與環境本身：
+每一份 R 都包含**基本套件**（base packages），標 ✓ 的會在 R 啟動時附加：
 
-| 套件 | 預設載入 | 用途 |
+| 套件 | 啟動時附加 | 提供的功能 |
 |---|---|---|
-| `base` | ✓ | 語言核心：算術、輸入輸出、程式設計支援 |
-| `utils` | ✓ | 工具集：套件管理、檔案讀寫、編輯 |
-| `methods` | ✓ | 正式（S4）類別與方法 |
-| `stats` | ✓ | 統計檢定、機率分布、建模工具 |
-| `graphics` | ✓ | 基礎繪圖函式 |
-| `grDevices` | ✓ | 基礎與 grid 繪圖的裝置支援 |
-| `datasets` | ✓ | 著名的範例資料集 |
-| `grid` |  | 建構精緻圖形的底層引擎 |
-| `compiler` |  | R 的位元組碼編譯器 |
-| `parallel` |  | 平行運算與平行亂數生成 |
-| `tools` |  | 套件開發工具 |
-| `tcltk` |  | Tcl/Tk 介面，跨平台 UI 工具 |
-| `codetools` |  | 程式碼分析工具 |
+| `base` | ✓ | 語言核心：算術、輸入輸出、流程控制 |
+| `utils` | ✓ | 日常工具，包括安裝套件和 `head()` |
+| `methods` | ✓ | 正式（S4）類別與方法（第十章） |
+| `stats` | ✓ | 統計檢定、機率分配、模型 |
+| `graphics` | ✓ | 基本繪圖（第十三章） |
+| `grDevices` | ✓ | PDF、PNG 等輸出裝置與色彩工具 |
+| `datasets` | ✓ | `mtcars`、`airquality` 等範例資料集 |
+| `grid` |  | lattice 和 ggplot2 底層使用的繪圖系統 |
+| `compiler` |  | 讓 R 函式執行更快的位元組碼編譯器 |
+| `parallel` |  | 在多個 CPU 核心上平行運算 |
+| `tools` |  | 給套件開發者的工具 |
+| `tcltk` |  | 建立簡單視窗和對話框的介面 |
 
-## 內附套件（二）：統計與建模
+基本套件另外還有 `splines` 和 `stats4`。
 
-第二類提供廣泛使用的統計方法——很多分析根本不必再裝別的：
+## 內附套件（二）：統計與建模 {.tight}
 
-| 套件 | 用途 |
+R 也會安裝一組常用方法的**推薦套件**（recommended packages）。它們已經安裝好，但使用前要先用 `library()` 載入：
+
+| 套件 | 典型用途 |
 |---|---|
-| `MASS` | Venables 與 Ripley 著《Modern Applied Statistics with S》的函式與資料——統計工具寶庫 |
-| `cluster` | 集群分析演算法 |
-| `class` | 分類：最近鄰、自組織映射、學習向量量化 |
-| `nnet` | 前饋神經網路、多項對數線性模型 |
-| `rpart` | 遞迴分割與迴歸樹 |
-| `survival` | 存活分析 |
-| `nlme` | 線性與非線性混合效果模型 |
-| `mgcv` | 廣義可加（混合）模型 |
-| `splines` | 迴歸樣條 |
+| `MASS` | Venables 與 Ripley 所著《Modern Applied Statistics with S》的函式與資料 |
+| `lattice` | 多面板（Trellis）圖形（第十四章） |
+| `Matrix` | 大型矩陣與稀疏矩陣 |
+| `nlme`、`mgcv` | 混合效果模型、廣義可加模型 |
+| `survival` | 存活（事件發生時間）分析 |
+| `rpart` | 分類樹與迴歸樹 |
+| `nnet` | 簡單的神經網路、多項 logit 模型 |
+| `class`、`cluster` | 最近鄰分類、集群分析 |
 | `boot` | 拔靴法重抽樣 |
-| `KernSmooth` | 核平滑 |
-| `spatial` | 克利金法、點型態分析 |
-| `foreign` | 讀取 Stata、SAS、SPSS 檔案 |
-| `lattice` | Trellis 圖形——比預設更漂亮 |
-| `stats4` | 以 S4 類別／方法呈現的統計函式 |
+| `KernSmooth`、`spatial` | 核平滑、空間統計 |
+| `foreign` | 讀取 Stata、SPSS、SAS 等軟體的檔案 |
 
 # 載入套件
 
 ## `library()` 指令
 
-呼叫未載入套件的函式，R 會拒絕：
+`MASS` 隨 R 安裝，但沒有附加。套件還沒載入就呼叫它的函式，會失敗：
 
 ```{r,error=TRUE,echo=TRUE}
-fit <- rpart(Kyphosis ~ Age + Number + Start, data = kyphosis)
+fractions(0.75)
 ```
 
-先載入套件，一切順利：
+載入套件之後，同一個呼叫就能執行：
 
 ```{r,echo=TRUE}
-library(rpart)
+library(MASS)
+fractions(0.75)
 ```
 
-- 還有個近親指令 `require()`，引數略有不同（套件缺少時回傳 `FALSE` 而非報錯）——詳見說明檔。
-- GUI 也提供選單式載入——但**腳本裡務必照樣寫上 `library()`**，否則換台機器執行就會失敗。
+- `require()` 也能載入套件。套件不存在時，它會傳回 `FALSE` 並給出警告，而不是以錯誤中止。
+- 選單也能載入套件，但**一定要把 `library()` 這一行寫進程式檔**，否則換一台電腦或開新的工作階段時，程式就會出錯。
 
-## 各平台的 GUI 載入方式
+## 各平台用 GUI 載入套件
 
-- **Windows／Linux GUI：** 在 *Packages* 選單選 *Load package*，視窗會列出可載入的套件。
-- **macOS：** 更講究——在 *Packages & Data* 選單選 *Package Manager*。套件管理員顯示哪些已載入、點一下即可載入，還能瀏覽各套件的說明檔。
-- RStudio 使用者：*Packages* 窗格用勾選框做同一件事——而且會把 `library()` 指令寫到主控台，方便你複製進腳本。
+- **Windows（RGui）：** *Packages* → *Load package...*，再從清單中挑選套件。
+- **macOS（R.app）：** *Packages & Data* → *Package Manager*。視窗會顯示哪些套件已載入，勾選方框就能載入。
+- **RStudio：** *Packages* 窗格列出已安裝的套件。勾選方框會載入套件，並在主控台印出對應的 `library()` 指令，方便複製到程式檔。
 
 # 探索套件儲存庫
 
-## CRAN、Bioconductor、R-Forge
+## CRAN、Bioconductor、GitHub
 
-線上有數以千計的套件；兩大來源：
+套件發布在**套件庫**（repository）裡：
 
-- **CRAN**（Comprehensive R Archive Network）——由 R 基金會主持，全球鏡像（挑近的鏡像站：你快、伺服器也輕鬆）。書中統計 2009 年 2 月有 1,698 個套件；如今已超過兩萬。懂 Perl 的話：CRAN 就是 R 的 CPAN。
-- **Bioconductor**——分析基因體資料的開源專案，工具以 R 打造、以 R 套件形式從自家管道發布（多數*不在* CRAN 上）。
-- **R-Forge**——進行中專案的協作開發站；可能挖到寶，但請細讀免責聲明——許多專案尚未完工。
+- **CRAN**（Comprehensive R Archive Network，R 綜合典藏網）由 R 專案維運，收錄超過 20,000 個套件，每個套件都要先通過自動檢查才會被接受。`install.packages()` 預設就是從 CRAN 安裝。
+- **Bioconductor**：另一個獨立的套件庫，專門收錄基因體學等生物資料分析的套件（第二十五章）。
+- **GitHub** 等網站：開發者在這裡發布尚未（或還沒）上 CRAN 的套件與新版本。
 
-R 能從任意儲存庫安裝，但實務上幾乎所有專案都發布在 CRAN（甚至有書用 CRAN 散布範例程式與資料）。現代的例外：放在 **GitHub** 上的開發版——稍後介紹。
+做課堂作業時，除非有明確理由，否則請從 CRAN 安裝。CRAN 上的版本經過檢查，也最穩定。
 
 ## 在網路上找套件
 
-R 自己的 GUI 擅長安裝、不擅長*搜尋*。開瀏覽器吧：
+R 的安裝視窗適合安裝，卻不太適合搜尋。找套件請改用瀏覽器：
 
-| 儲存庫 | 網址 |
+| 資源 | 網址 |
 |---|---|
-| CRAN | <https://cran.r-project.org/web/packages/>（權威清單；請改用本地鏡像） |
+| CRAN 套件清單 | <https://cran.r-project.org/web/packages/> |
+| CRAN Task Views（依領域分類，例如 Finance、Econometrics） | <https://cran.r-project.org/web/views/> |
+| R-universe（同時搜尋 CRAN、Bioconductor 和 GitHub） | <https://r-universe.dev> |
 | Bioconductor | <https://www.bioconductor.org/packages/release/BiocViews.html> |
-| R-Forge | <https://r-forge.r-project.org/> |
 
-搜尋引擎也行：書中的訣竅是搜 **「R package」＋應用名稱**。書中實例：搜 *"R package multivariate additive regression splines"* 找到含 `mars` 函式的 `mda` 套件——雖然作者後來發現 `earth` 套件做這個演算法更好。（今天還有 <https://r-universe.dev> 與 CRAN Task Views，找套件容易多了。）
+也可以用搜尋引擎：搜尋 **"R package"** 加上你需要的方法，例如 *"R package conjoint analysis"*。接著比較找到的套件：最近有更新、文件完整、使用者多，都是好的跡象。
 
 # 安裝套件
 
-## Windows 與 Linux GUI
+## Windows 與 Linux 的 GUI
 
-透過 Windows GUI 安裝：
+用 Windows 選單安裝：
 
-1. *（可選）* 預設從「CRAN」與「CRAN (extra)」類別抓取；想加別的，在 *Packages* 選單選 *Select repositories*（可複選）。
-2. 在 *Packages* 選單選 *Install package(s)*。
-3. 本次工作階段第一次安裝？R 會請你挑**鏡像站**——選地理位置近的。
-4. 點選想裝的套件、按 OK；R 下載並安裝。
+1. 選 *Packages* → *Install package(s)...*。
+2. 在一個工作階段裡第一次安裝時，R 會要你選擇 **CRAN 鏡像站**，選「0-Cloud」或任何鄰近的鏡像站。
+3. 在清單中選取套件，按 OK。R 會下載並安裝它，連同它需要的其他套件一起安裝。
+4. *（選用）* *Packages* → *Select repositories...* 可以加入其他套件庫，例如 Bioconductor。
 
-權限問題與第一章如出一轍：管理員帳號暢行無阻；一般帳號可能得把 R 裝在自己的目錄，或以管理員身分執行 R 才能加裝套件。
+安裝套件需要 library 資料夾的寫入權限。如果沒有系統管理員權限，R 會詢問是否在你的使用者資料夾建立個人 library，請選擇同意。
 
-## macOS GUI
+## macOS 的 GUI
 
-macOS 的安裝介面資訊較多，但也較令人困惑：
+在 Mac 上，安裝程式是一個獨立的視窗：
 
-1. 在 *Packages & Data* 選單選 *Package Installer*。
-2. *（可選）* 視窗左上角的選單選擇套件類別——初始為「CRAN (binaries)」。
-3. 按 **Get List** 顯示可安裝的套件。
-4. 搜尋框可過濾清單——但要*先*按過 Get List 才有結果。
-5. 勾選想裝的套件，按 **Install Selected**。
+1. 選 *Packages & Data* → *Package Installer*。
+2. 確認上方的套件庫選單是 CRAN (binaries)。
+3. 按 **Get List** 載入套件清單。搜尋框要在這一步之後才能使用。
+4. 選取一個或多個套件，按 **Install Selected**。
 
-書中兩個提醒：R 預設**安裝到系統層級**供所有使用者共用（權限不足就改選其他位置）；而且這個介面**不會**自動安裝相依套件——載入時缺少相依套件會報錯。
+如果某個套件需要的其他套件沒有安裝，載入時就會出錯。從主控台用 `install.packages()` 安裝（下一頁）會自動抓取這些相依套件。
 
 ## 從 R 主控台安裝
 
-主控台路線到處通用——也是該寫進腳本的那一種。書中範例：一次安裝 `tree` 與 `maptree`：
+主控台的方法在每個平台都能用，也是程式檔裡該用的方法。一次可以安裝好幾個套件：
 
 ```{r,eval=FALSE,echo=TRUE}
-install.packages(c("tree", "maptree"))
+install.packages(c("ggplot2", "readxl"))
 ```
 
-R 會逐一回報下載進度，並把套件裝進預設函式庫（位置存於 `.Library`）。想移除，要同時指名套件*與*安裝時的函式庫：
+R 會下載每個套件和它們需要的套件，安裝到 `.libPaths()` 列出的第一個 library。要移除套件：
 
 ```{r,eval=FALSE,echo=TRUE}
-remove.packages(c("tree", "maptree"), .Library)
+remove.packages("readxl")
 ```
 
 ::: {.callout-note}
-現代的 `install.packages()` 會**自動解析並安裝相依套件**——這是書出版之後悄悄變好的地方之一。
+套件只要**安裝一次**，但**每個工作階段**都要用 `library()` 載入。繳交的程式檔裡不要留著 `install.packages()`，否則每次執行都會重新安裝一次。
 :::
 
-## 套件管理詞彙表
+## 套件管理的指令一覽
 
-主控台指令全家福：
+每一項套件管理工作，在主控台都有對應的函式：
 
-| 指令 | 說明 |
-|---|---|
-| `installed.packages` | 已安裝套件的資訊矩陣 |
-| `available.packages` | 儲存庫中所有可安裝的套件 |
-| `old.packages` | 已安裝且有新版可用的套件 |
-| `new.packages` | 儲存庫有、本機尚未安裝的套件 |
-| `download.packages` | 把套件下載到本機目錄 |
-| `install.packages` | 從儲存庫安裝套件 |
-| `remove.packages` | 移除已安裝的套件 |
-| `update.packages` | 把已安裝套件更新到最新版 |
-| `setRepositories` | 設定套件儲存庫清單 |
+- **我有哪些？** `installed.packages()` 描述已安裝的套件；`old.packages()` 列出有新版可更新的套件。
+- **我能裝哪些？** `available.packages()` 列出套件庫裡的套件；`new.packages()` 列出還沒安裝的套件。
+- **安裝、更新、移除：** `install.packages()`、`update.packages()`、`remove.packages()`。
+- **只下載：** `download.packages()` 只儲存套件檔、不安裝。
+- **選擇來源：** `setRepositories()` 設定 R 要搜尋哪些套件庫。
 
-學期開始時跑一次 `update.packages()`，工具箱常保最新。
+學期初執行一次 `update.packages()`，就能讓套件保持最新。
 
 ## 從系統命令列安裝
 
-自己下載了套件檔？不必開 R shell，用 `R CMD INSTALL` 直接裝。書中以 `aplpack`（"Another PLotting PACKage"）為例：
+已經下載好的套件檔（例如 `.tar.gz` 原始碼檔），可以不打開 R 直接安裝：在終端機或命令提示字元執行 `R CMD INSTALL`：
 
 ```{bash,eval=FALSE,echo=TRUE}
-$ R CMD INSTALL aplpack_1.1.1.tgz
+$ R CMD INSTALL mytools_1.0.tar.gz
 ```
 
-成功會回報：
+R 會印出安裝進度，成功時最後會顯示 `DONE (mytools)`。從原始碼安裝可能需要編譯器：Windows 要裝 Rtools，macOS 要裝 Xcode 命令列工具。
 
-```
-* Installing to library '/Library/Frameworks/R.framework/Resources/library'
-* Installing *binary* package 'aplpack' ...
-* DONE (aplpack)
-```
+## 從其他套件庫安裝：GitHub
 
-## 從其他儲存庫安裝：devtools
-
-不是所有東西都在 CRAN。**devtools** 套件能從 git 儲存庫與其他網址安裝——書中的例子是 Hadley Wickham 放在 GitHub 上的 ggplot2 開發版：
+只放在 GitHub 上的套件，或 CRAN 套件的開發版本，可以用 `remotes` 套件安裝，套件庫寫成 `"擁有者/套件庫名稱"`：
 
 ```{r,eval=FALSE,echo=TRUE}
-# 第一次需要：
-install.packages("devtools")
-
-library(devtools)
-install_github("tidyverse/ggplot2")   # 現代寫法：owner/repo
+install.packages("remotes")              # 只有第一次需要
+remotes::install_github("tidyverse/readxl")
 ```
 
-（書中寫的是 `install_github("ggplot2")`；這個函式現在要求 `owner/repo` 格式。更輕量的 `remotes` 套件如今提供同樣的 `install_github()`。）
+- `pkg::fun()` 會呼叫套件 `pkg` 裡的 `fun()`，而不必附加整個套件。
+- `devtools::install_github()` 的功能相同；較新的 `pak` 套件（`pak::pak("tidyverse/readxl")`）速度更快。
+- 開發版本可能有錯誤，做作業時請優先使用 CRAN 版本。
 
 # 自製套件
 
-## 為什麼自己做套件？
+## 為什麼要自己做套件？
 
-想**和別人分享程式或資料**，或單純想把自己的工作打包成可重用、有文件的形式，做套件就對了。書的作者身體力行：書中資料集就包成 `nutshell` 套件，正是用以下方法做的。
+套件是分享 R 程式碼和資料的標準方式，也很適合整理自己的工作：函式、說明文件、資料和測試放在一起，一個指令就能安裝。
 
-簡易路線有三站：建立目錄骨架、編輯詮釋資料、建置與檢查。
+例如，這份講義一直使用的 `mtcars`、`airquality` 等資料集，就是放在 `datasets` 套件裡發布的；公司或課程也能用同樣的方式分享自己的資料和輔助函式。接下來幾頁介紹最精簡的流程：建立骨架、填寫說明檔，再建置並檢查套件。
 
 ## 建立套件目錄：`package.skeleton`
 
-`package.skeleton` 鋪好必要的目錄結構，還能把一批 R 物件複製進去：
+`package.skeleton()` 會建立新套件的資料夾結構，並把指定的 R 物件複製進去：
 
 ```{r,eval=FALSE,echo=TRUE}
 package.skeleton(name = "anRpackage", list, environment = .GlobalEnv,
                  path = ".", force = FALSE, code_files = character())
 ```
 
-| 引數 | 說明 | 預設值 |
+| 引數 | 意義 | 預設值 |
 |---|---|---|
-| `name` | 新套件的名稱 | `"anRpackage"`（書中吐槽：可能是全 R 最沒用的預設值） |
-| `list` | 要納入的 R 物件名稱 | |
-| `environment` | 評估 `list` 的環境 | `.GlobalEnv` |
-| `path` | 檔案系統路徑 | `"."` |
-| `force` | 目錄已存在時是否覆寫 | `FALSE` |
-| `code_files` | 含 R 程式碼的檔案路徑 | `character()` |
+| `name` | 新套件的名稱（一定要改） | `"anRpackage"` |
+| `list` | 要放進套件的 R 物件名稱 | |
+| `environment` | 到哪裡尋找這些物件 | `.GlobalEnv` |
+| `path` | 在哪個資料夾建立套件 | `"."`（工作目錄） |
+| `force` | 是否覆寫已存在的資料夾？ | `FALSE` |
+| `code_files` | 改為複製這些 R 程式檔，而不是物件 | `character()` |
 
 ## 骨架裡有什麼
 
-書中作者自己的呼叫：
+假設你寫了 `add_tax()`（第三章），想把它做成套件：
 
 ```{r,eval=FALSE,echo=TRUE}
-package.skeleton(name = "nutshell", path = "~/Documents/book/current/")
+add_tax <- function(price, rate = 0.05) price * (1 + rate)
+package.skeleton(name = "mytools", list = "add_tax", path = "~/Rpackages")
 ```
 
-R 回報建立了目錄、DESCRIPTION 檔、Read-and-delete-me、儲存的函式與資料、說明檔。關鍵目錄：
+R 會建立 `~/Rpackages/mytools` 資料夾，裡面有：
 
-- **`man/`**——說明檔；
-- **`R/`**——R 原始碼；
-- **`data/`**——資料檔，三種格式皆可：R 資料檔（`save()` 的輸出，副檔名 `.rda`／`.Rdata`）、逗號分隔的 `.csv`、或含 R 程式碼的 `.R` 檔；
-- **`DESCRIPTION`**——套件的詮釋資料，位於根目錄。
+- **`DESCRIPTION`**：套件的名稱、版本、作者和授權（下一頁）；
+- **`R/`**：R 程式碼，這裡是 `add_tax.R`；
+- **`man/`**：說明檔（`.Rd`），每個物件一份，等你填寫；
+- **`data/`**：資料集（如果有放進來的話），可以是用 `save()` 存的 `.rda` 檔、`.csv` 檔，或會產生資料的 `.R` 程式檔；
+- 一個 `Read-and-delete-me` 檔，說明接下來的步驟。
 
 ## DESCRIPTION 檔
 
-自動產生的範本——每一行都等你改：
+產生出來的檔案裡都是待替換的預留文字：
 
 ```
-Package: nutshell
+Package: mytools
 Type: Package
 Title: What the package does (short line)
 Version: 1.0
-Date: 2012-03-13
+Date: 2026-09-15
 Author: Who wrote it
-Maintainer: Whom to complain to <yourfault@somewhere.net>
+Maintainer: Who to complain to <yourfault@somewhere.net>
 Description: More about what it does (maybe more than one line)
 License: What license is it under?
 ```
 
-實用的可選欄位：
+常見的其他欄位：
 
-- **`LazyData`**——設為 `yes` 時，資料集以輕量的 *promise* 形式載入而非佔用記憶體（未設定則需先呼叫 `data()`）；照常取用，（幾乎）不佔空間。
-- **`LazyLoad`**——針對 R 程式碼的歷史欄位；R 2.14 起被忽略（程式碼一律懶載入）。
-- **`Depends`**——對 R 或其他套件的需求，例如 `Depends: R(>= 2.8), nnet`。
+- **`Depends`**／**`Imports`**：你的套件需要的 R 版本和其他套件，例如 `Depends: R (>= 4.1)`、`Imports: stats`。`Depends` 還會替使用者附加這些套件，`Imports` 則只讓你的程式碼能使用它們。
+- **`LazyData: true`**：套件一附加，資料集就能直接使用，不必先呼叫 `data()`；資料要等實際用到時才會讀進記憶體。
 
-## 替套件寫文件
+## 替套件寫說明文件
 
-R 用 `prompt` 家族自動產生說明檔樣板：
+每個對外提供的物件都需要 `man/` 裡的說明檔。`prompt` 系列函式會先替你寫好範本，再由你補完：
 
-- `prompt`——一般物件的文件；
-- `promptData`——資料檔的文件；
-- `promptMethods`——泛型函式各方法的文件；
-- `promptClass`——類別的文件。
+- `prompt()`：函式或其他物件；
+- `promptData()`：資料集；
+- `promptClass()`、`promptMethods()`：S4 類別與方法（第十章）。
 
-每個都會在 `man/` 寫出待補完的 `.Rd` 骨架，細節見各自的說明頁。（現代開發者多半改用 `roxygen2` 套件，從程式碼內的註解直接生成 `.Rd`。）
+現在多數開發者會把說明寫成每個函式上方的特殊註解，再讓 **roxygen2** 套件自動產生 `.Rd` 檔。**usethis** 和 **devtools** 套件則能自動完成其餘的設定步驟。
 
 ## 建置與檢查
 
-材料備齊後，在系統命令列（不是 R shell）收尾。先驗證套件符合規範、能正確建置：
+最後在系統命令列（不是 R 主控台）完成：先把套件**建置**（build）成一個檔案，再**檢查**（check）這個檔案：
 
 ```{bash,eval=FALSE,echo=TRUE}
-$ R CMD check nutshell
+$ R CMD build mytools                 # 產生 mytools_1.0.tar.gz
+$ R CMD check mytools_1.0.tar.gz      # 執行標準的品質檢查
 ```
 
-再建置：
-
-```{bash,eval=FALSE,echo=TRUE}
-$ R CMD build nutshell
-```
-
-兩者都接受 `--help` 查選項。認真寫套件的權威參考是 CRAN 手冊《Writing R Extensions》：<https://cran.r-project.org/doc/manuals/R-exts.pdf>。
+- `R CMD check` 會執行範例、檢查說明文件，並以 ERROR、WARNING 或 NOTE 回報問題。CRAN 只接受通過檢查的套件。
+- 兩個指令都可以用 `--help` 列出選項。官方指南是手冊 *Writing R Extensions*：<https://cran.r-project.org/doc/manuals/r-release/R-exts.html>。
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 4 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

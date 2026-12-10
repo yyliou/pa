@@ -45,7 +45,9 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 ## Why Distributions Matter Here
 
-Many statistical tests compute a test statistic, then compare it to a value from a **theoretical distribution** — exactly what Chapter 18 will do. R supplies, for every common distribution, functions to calculate **densities**, **distribution functions** (cumulative probabilities), **quantiles**, and **random draws**. This chapter walks through the normal distribution in detail, then catalogs the whole family.
+A statistical test usually computes a **test statistic** from the data and then asks how unusual that value would be under a **theoretical distribution**. Chapter 18 does exactly this. For every common distribution, R provides four functions: the **density**, the **cumulative distribution function**, the **quantile function** and a **random number generator**. This chapter works through the normal distribution in detail and then lists the other families.
+
+As a running example, suppose exam scores follow a normal distribution with mean 70 and standard deviation 10.
 
 # The Normal Distribution
 
@@ -53,41 +55,47 @@ Many statistical tests compute a test statistic, then compare it to a value from
 
 $$f(x) = \frac{1}{\sigma\sqrt{2\pi}}\, e^{-\frac{(x-\mu)^2}{2\sigma^2}}$$
 
-`dnorm(x, mean=0, sd=1, log=FALSE)` evaluates the density at `x` (`log=TRUE` returns its logarithm). Plotting it is one line:
+`dnorm(x, mean = 0, sd = 1, log = FALSE)` evaluates this density at `x` (`log = TRUE` returns its logarithm). The density gives the height of the bell curve. It is not itself a probability:
 
 ```{r,echo=TRUE}
-plot(dnorm, -3, 3, main = "Normal Distribution")
+dnorm(70, mean = 70, sd = 10)       # highest point of the curve, at the mean
+curve(dnorm(x, mean = 70, sd = 10), from = 40, to = 100,
+      xlab = "Exam score", ylab = "Density")
 ```
 
 ## pnorm: the Distribution Function
 
-`pnorm(q, mean=0, sd=1, lower.tail=TRUE, log.p=FALSE)` returns $p = \Pr(x \le q)$ — the probability that a random value falls at or below `q`. `lower.tail=FALSE` flips to $\Pr(x > q)$; `log.p=TRUE` returns $\log(p)$:
+`pnorm(q, mean = 0, sd = 1, lower.tail = TRUE, log.p = FALSE)` returns $p = \Pr(X \le q)$, the probability of a value at or below `q`. That is the area under the density curve to the left of `q`. `lower.tail = FALSE` gives $\Pr(X > q)$ instead:
 
 ```{r,echo=TRUE}
-pnorm(0)          # symmetric around 0, so exactly .5
-pnorm(-1)         # below one sd under the mean
-pnorm(1.96) - pnorm(-1.96)   # within 1.96 sd: the famous 95%
-plot(pnorm, -3, 3, main = "Cumulative Normal Distribution")
+pnorm(85, mean = 70, sd = 10)                      # share scoring 85 or less
+pnorm(85, mean = 70, sd = 10, lower.tail = FALSE)  # share scoring above 85
+pnorm(1.96) - pnorm(-1.96)    # standard normal: 95% lie within 1.96 sd
 ```
 
 ## qnorm: the Quantile Function
 
-`qnorm(p, mean=0, sd=1, lower.tail=TRUE, log.p=FALSE)` is `pnorm`'s inverse: it returns the `q` for which $p = \Pr(x \le q)$:
+`qnorm(p, mean = 0, sd = 1, lower.tail = TRUE, log.p = FALSE)` is the inverse of `pnorm()`. It returns the value `q` with $\Pr(X \le q) = p$:
 
 ```{r,echo=TRUE}
-qnorm(0.5)                     # the median
-qnorm(log(0.5), log.p=TRUE)
-qnorm(pnorm(-1))               # inverse, demonstrated
-c(qnorm(.025), qnorm(.975))    # both ends of a 95% confidence interval
+qnorm(0.5, mean = 70, sd = 10)    # the median score
+qnorm(0.9, mean = 70, sd = 10)    # score needed to be in the top 10%
+qnorm(pnorm(85, 70, 10), 70, 10)  # qnorm undoes pnorm
+qnorm(c(0.025, 0.975))            # the familiar -1.96 and 1.96
 ```
 
 ## rnorm: Random Draws
 
-`rnorm(n, mean=0, sd=1)` generates `n` random values — for testing functions, simulations, sampling methods:
+`rnorm(n, mean = 0, sd = 1)` draws `n` random values. Simulated data are useful for testing code, for checking a method on data whose true answer is known, and for simulation studies:
 
 ```{r,echo=TRUE}
-hist(rnorm(10000), breaks=50)
+set.seed(2026)                      # makes the draws repeatable
+scores <- rnorm(1000, mean = 70, sd = 10)
+round(c(mean = mean(scores), sd = sd(scores)), 2)
+hist(scores, breaks = 40, main = "1,000 simulated exam scores")
 ```
+
+The sample mean and standard deviation are close to the true values 70 and 10, but not identical.
 
 # The Naming System
 
@@ -148,8 +156,6 @@ qbirthday(0.5)                  # people needed for a 50% shared birthday
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 17 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

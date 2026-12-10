@@ -45,93 +45,100 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 ## Why Time Series Are Different
 
-Time series carry **long-term trends** and **periodic patterns** that ordinary summary statistics miss. Analyzing them needs tools that respect *order* and *lag*. We revisit the turkey-price series from Chapter 7:
+In a **time series** the order of the observations carries information. This month's value is related to last month's, and many series repeat a seasonal pattern. Methods that treat observations as independent miss this, so time-series methods work with **lags**: the value $k$ periods earlier.
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/turkey.price.ts.rda",
-              temp, mode = "wb")
-load(temp)
+Example: `nottem`, the built-in series of monthly average air temperatures (°F) at Nottingham Castle, England, 1920–1939. It has no trend but a strong annual cycle. `AirPassengers` from Chapter 7 adds an upward trend, and we return to it on the ARIMA slide.
+
+```{r,echo=TRUE,fig.height=3}
+plot(nottem, ylab = "Temperature (deg F)")
 ```
 
 # Autocorrelation
 
 ## acf and pacf
 
-The **autocorrelation function** measures how correlated a series is with its own past, by lag — the signature of seasonality and cycles:
+The **autocorrelation function (ACF)** gives the correlation between a series and itself $k$ periods earlier, for each lag $k$. Seasonal cycles show up as regular waves:
 
 ```{r,eval=FALSE,echo=TRUE}
 acf(x, lag.max = NULL, type = c("correlation", "covariance", "partial"),
-    plot = TRUE, na.action, demean = TRUE, ...)
-pacf(x, lag.max, plot, na.action, ...)   # alias: type = "partial"
+    plot = TRUE, na.action = na.fail, demean = TRUE, ...)
+pacf(x, lag.max, plot, na.action, ...)   # same as type = "partial"
 ```
 
-```{r,echo=TRUE,fig.height=3.6}
-acf(turkey.price.ts, plot=FALSE)
+```{r,echo=TRUE,fig.height=3}
+acf(nottem, lag.max = 36)    # lags are in years: 0.5 = 6 months
 ```
 
-- `acf` plots by default; `plot=FALSE` returns the numbers.
-- **`pacf`** (partial autocorrelation) — correlation at a lag *after removing* the influence of shorter lags; it helps identify the order of an AR model.
-
-The turkey series shows strong positive autocorrelation at 12-month lags, negative at 6 — clear annual seasonality.
+- Temperatures 6 months apart have a correlation of −0.88, and temperatures 12 months apart +0.88. This is the annual cycle.
+- The **partial** autocorrelation (`pacf()`) is the correlation at lag $k$ after removing the effect of the shorter lags. It helps choose the order of an AR model.
+- `plot = FALSE` returns the numbers instead of a plot.
 
 # Time Series Models
 
 ## Autoregressive Models: ar
 
-Time-series models predict future values from past ones. The **autoregressive (AR)** model regresses each value on its predecessors — `ar` even picks the order automatically by AIC:
+An **autoregressive (AR) model** of order $p$ predicts each value from the $p$ values before it: $x_t-\mu=a_1(x_{t-1}-\mu)+\cdots+a_p(x_{t-p}-\mu)+\varepsilon_t$. `ar()` estimates the coefficients and, by default, chooses $p$ by AIC:
 
 ```{r,eval=FALSE,echo=TRUE}
-ar(x, aic = TRUE, order.max = NULL, method = c("yule-walker","burg",
-   "ols","mle","yw"), ...)
+ar(x, aic = TRUE, order.max = NULL,
+   method = c("yule-walker", "burg", "ols", "mle", "yw"), ...)
 ```
 
 ```{r,echo=TRUE}
-turkey.price.ts.ar <- ar(turkey.price.ts)
-turkey.price.ts.ar$order      # order chosen by AIC
+temp_ar <- ar(nottem)
+temp_ar$order          # chosen by AIC
+round(temp_ar$ar, 2)   # the AR coefficients
 ```
 
-- `aic=TRUE` selects the order; `order.max` caps it; `method` chooses the estimation algorithm.
-- The fitted object reports the chosen order and the AR coefficients.
+AIC chooses 13 lags, a little more than one year of months, which lets the model reproduce the annual cycle. `order.max` sets the largest order to try, and `method` the estimation method (Yule–Walker by default).
 
 ## Forecasting with predict
 
-`predict` on an `ar` object projects future values, with standard errors:
+`predict()` on a fitted `ar` model gives forecasts (`pred`) and their standard errors (`se`):
 
 ```{r,echo=TRUE}
-turkey.forecast <- predict(turkey.price.ts.ar, n.ahead=12)
-turkey.forecast$pred
+temp_forecast <- predict(temp_ar, n.ahead = 12)
+round(temp_forecast$pred, 1)   # forecasts for 1940
 ```
 
-```{r,echo=TRUE,fig.height=3.4}
-ts.plot(turkey.price.ts, turkey.forecast$pred, col=c("black","blue"), lty=c(1,2))
+```{r,echo=TRUE,fig.height=3}
+ts.plot(window(nottem, start = 1935), temp_forecast$pred,
+        temp_forecast$pred + 2 * temp_forecast$se,
+        temp_forecast$pred - 2 * temp_forecast$se,
+        col = c("black", "blue", "grey", "grey"), lty = c(1, 1, 2, 2))
 ```
+
+The forecast (blue) repeats the seasonal pattern. The dashed band (±2 standard errors) widens as the forecast reaches further ahead.
 
 ## ARIMA and Beyond {.tight}
 
-For richer dynamics, **`arima`** fits autoregressive integrated moving-average models — the order `(p, d, q)` capturing AR terms, differencing, and MA terms; seasonal terms extend it to **SARIMA**:
+Many series have a trend, like the monthly airline passenger counts in `AirPassengers`. An **ARIMA(p, d, q)** model handles this by **differencing** the series $d$ times (working with changes from one period to the next) and then fitting $p$ autoregressive and $q$ moving-average terms. Seasonal terms extend it to **SARIMA** [@shumway2011time]. The classic "airline model" of Box and Jenkins, fitted to log passenger counts:
 
 ```{r,echo=TRUE}
-turkey.arima <- arima(turkey.price.ts, order=c(1,0,0),
-                      seasonal=list(order=c(1,0,0), period=12))
-turkey.arima
-predict(turkey.arima, n.ahead=6)$pred
+air_fit <- arima(log(AirPassengers), order = c(0, 1, 1),
+                 seasonal = list(order = c(0, 1, 1), period = 12))
+air_fit
+round(exp(predict(air_fit, n.ahead = 6)$pred))   # back to passenger counts
 ```
 
-Supporting tools: `diff` (differencing to remove trend), `Box.test` (testing residual autocorrelation), `HoltWinters` (exponential smoothing), `StructTS` (structural models), and `decompose`/`stl` (splitting a series into trend, seasonal, and remainder).
+Related tools: `diff()` (differencing), `Box.test()` (are the residuals still autocorrelated?), `HoltWinters()` (exponential smoothing), `StructTS()` (structural models), and `decompose()` or `stl()` (split a series into trend, seasonal and remainder parts).
 
 ::: {.callout-tip}
-**The Box-Jenkins rhythm.** Plot the series; check `acf`/`pacf`; difference until stationary; fit an `arima`; check that the *residuals* look like white noise (`acf`, `Box.test`); then forecast. The modern `forecast` and `fable` packages automate much of this (`auto.arima`).
+**A standard workflow (Box–Jenkins).** Plot the series. Difference it until the trend is gone. Use `acf()` and `pacf()` to choose the orders, then fit `arima()`. Check that the residuals look like white noise (`acf()`, `Box.test()`) before you forecast. The `forecast` and `fable` packages automate much of this, for example with `auto.arima()`.
 :::
 
-## Additional Topics
+## Where to Go Next
 
-The book closes by pointing onward: time series feed into broader analyses — regression with lagged predictors, volatility models (GARCH, package `tseries`), and multivariate series (VAR). The `ts` class (Chapter 7) is the common substrate; specialized classes like `zoo` and `xts` handle irregular spacing and richer date indexing.
+Time-series methods connect to several other topics:
+
+- regression with lagged predictors, where past values of one series help predict another;
+- volatility models such as GARCH for financial returns (packages `tseries` and `rugarch`);
+- vector autoregressions (VAR, package `vars`) for several series that affect each other.
+
+The `ts` class from Chapter 7 assumes equally spaced observations. The `zoo` and `xts` packages handle irregular dates and daily or intraday data.
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 23 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

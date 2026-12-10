@@ -55,151 +55,150 @@ knitr::opts_chunk$set(fig.align = "center")
 
 # 在 R 內輸入資料
 
-## 用 R 指令輸入
+## 用 R 指令輸入資料
 
-觀測值不多時，主控台就夠用：`c` 建向量、`data.frame` 組裝。書中範例——2008 年 NFL 五大高薪：
+只有幾筆觀察值時，用主控台就夠了：每個變數用 `c()` 建立一個向量，再用 `data.frame()` 把這些向量組合起來。下面是一家小店的商品清單：
 
 ```{r,echo=TRUE}
-salary <- c(18700000, 14626720, 14137500, 13980000, 12916666)
-position <- c("QB", "QB", "DE", "QB", "QB")
-team <- c("Colts", "Patriots", "Panthers", "Bengals", "Giants")
-name.last <- c("Manning", "Brady", "Pepper", "Palmer", "Manning")
-name.first <- c("Peyton", "Tom", "Julius", "Carson", "Eli")
-top.5.salaries <- data.frame(name.last, name.first, team, position, salary)
-top.5.salaries
+product  <- c("Notebook", "Pen", "Backpack", "Water bottle", "Mug")
+category <- c("Stationery", "Stationery", "Bags", "Kitchen", "Kitchen")
+price    <- c(45, 25, 890, 350, 220)          # 新台幣
+in_stock <- c(TRUE, TRUE, FALSE, TRUE, TRUE)
+shop <- data.frame(product, category, price, in_stock)
+shop
 ```
 
 ## 資料編輯器：edit 與 fix
 
-一句一句輸入，超過幾列就嫌煩。R 的**資料編輯器**提供 GUI 來編輯表格物件：
+要輸入很多列時，用向量一筆筆打很累。R 的**資料編輯器**會在類似試算表的視窗中顯示表格：
 
 ```{r,eval=FALSE,echo=TRUE}
-top.5.salaries <- edit(top.5.salaries)   # 必須指派，否則編輯全失！
-fix(top.5.salaries)                      # edit ＋ 指派回去，一步完成
+shop <- edit(shop)   # 打開編輯器；一定要指派結果，否則修改會不見
+fix(shop)            # 打開編輯器，並把修改存回 shop
 ```
 
-- `edit` 開啟編輯器並*回傳*編輯後的物件——忘了指派，心血就蒸發。`fix` 替你呼叫 `edit` 並指派回原符號。
-- 為資料框與矩陣設計；用在向量、函式、串列上會退回文字編輯器。
-- 各平台風味：**Windows**——點儲存格編輯、點欄名改名或改型別、在空格輸入即可擴增表格（也可從 *Edit → Data Editor* 進入）。**macOS**——工具列按鈕增刪列與欄；欄的型別與名稱*不能*改。**Linux（X11）**——類似 Windows，另有 Copy／Paste／Quit 按鈕。
+- `edit()` 傳回編輯後的副本，原本的物件不會變；沒有指派，你的修改就會消失。`fix()` 會替你完成指派。
+- 編輯器是為資料框和矩陣設計的；用在向量、串列或函式上時，會改開文字編輯器。
+- 各平台的視窗不同：在 Windows 上點一格就能輸入，點欄位標題可以改名或改型別；在 macOS 上，用工具列按鈕新增或刪除列與欄。RStudio 用 `View(shop)` 顯示資料，但只能看、不能編輯。
 
-## 編輯器 vs. 試算表
+## 編輯器與試算表
 
 ::: {.callout-warning}
-**檢視可以，正式輸入免談。** 書中的三個理由：R 資料編輯器**沒有復原／重做**；**沒有儲存按鈕**（得關閉、存檔、重開——彆扭又容易出錯）；而試算表或桌面資料庫有**輸入表單**，輸入複雜紀錄友善得多。大量資料請在別處輸入，再匯進 R。
+**適合快速看一眼，不適合正式輸入資料。** 資料編輯器不能復原修改，也不會記錄改了什麼，打錯的值很容易被忽略，事後也無從追查；它也沒有輸入表單或檢查機制。資料超過幾筆時，請在試算表（或表單）中輸入、存成檔案，再匯入 R。小幅修正則寫成程式碼，例如 `shop$price[2] <- 30`，這樣修改過程看得見，也能重做。
 :::
 
 # 儲存與載入 R 物件
 
 ## save 與 load
 
-最簡單的持久化：`save` 把物件寫進檔案，`load` 取回——
+`save()` 把 R 物件寫進檔案，`load()` 再以原來的名稱把它們讀回來：
 
 ```{r,echo=TRUE}
-target <- file.path(tempdir(), "top.5.salaries.RData")
-save(top.5.salaries, file = target)
-rm(top.5.salaries)
+target <- file.path(tempdir(), "shop.RData")
+save(shop, file = target)
+rm(shop)
 load(target)
-top.5.salaries[1, ]
+shop[1, ]
 ```
 
-- 檔案路徑一律用**正斜線**——連 Windows 也是（`"C:/Documents and Settings/..."`）。
-- `file` 引數**必須具名**（書的作者十次有九次忘記）。
-- 存出的檔案**跨平台通用**：macOS 寫的，Windows、Linux 都能載入。
-- 想存多個物件就並列列出；想存*全部*用 `save.image()`——退出 R 時的「要儲存工作空間嗎？」做的正是這件事。
+- 檔案路徑請用**正斜線**，在 Windows 上也一樣：`"C:/Users/mia/shop.RData"`。
+- 一定要寫 `file =`。`save()` 的第一個引數是 `...`，沒有寫名稱的檔名會被當成另一個要存的物件。
+- `.RData` 檔在各平台通用：在 Mac 上存的檔案，在 Windows 和 Linux 上都能載入。
+- `save(a, b, file = ...)` 可以存好幾個物件；`save.image()` 存下整個工作空間，結束 R 時對「Save workspace image?」回答 yes，做的就是這件事。
 
-## save 完整簽名
+## save：完整的引數
 
 ```{r,eval=FALSE,echo=TRUE}
 save(..., list =, file =, ascii =, version =, envir =,
      compress =, eval.promises =, precheck = )
 ```
 
-| 引數 | 說明 | 預設值 |
+| 引數 | 意義 | 預設值 |
 |---|---|---|
-| `...`／`list` | 要存的物件：以符號列出／以字元向量指定 | |
-| `file` | 檔名或連線 | |
-| `ascii` | 存成可讀文字而非二進位？ | `FALSE` |
-| `version` | 檔案格式版本（R 3.6 起為 3；2 為 R 1.4–3.5 的格式） | 3 |
-| `envir` | 去哪個環境找物件 | 呼叫端環境 |
-| `compress` | gzip 壓縮？ | 二進位時 `TRUE` |
-| `eval.promises` | 存檔前強制求值 promise？ | `TRUE` |
-| `precheck` | 寫入前確認物件存在？ | `TRUE` |
+| `...`、`list` | 要存的物件，以名稱提供，或以名稱組成的字元向量提供 | |
+| `file` | 要寫入的檔名或連線 | |
+| `ascii` | 寫成可閱讀的文字，而不是二進位檔？ | `FALSE` |
+| `version` | 檔案格式版本（R 3.6.0 起為 3） | 3 |
+| `envir` | 到哪個環境尋找這些物件 | 呼叫者的環境 |
+| `compress` | 是否壓縮檔案？ | 二進位檔為 `TRUE` |
+| `eval.promises` | 存檔前先計算 promise？ | `TRUE` |
+| `precheck` | 寫檔前先確認所有物件都存在？ | `TRUE` |
 
-預設值處處合理：壓縮的二進位格式，不會誤毀你的物件。
+這些預設值幾乎適用所有情況：寫出壓縮的二進位檔，而且只有在列出的物件都存在時才會寫入。
 
 # 匯入外部檔案
 
-## 文字資料檔的解剖
+## 文字資料檔的結構
 
-多數資料文字檔長相類似：一行一筆**觀測**，每行放該筆觀測的各**變數**——以**分隔字元（delimiter）**隔開，或靠行內的固定位置區分。分隔檔範例 `top.5.salaries.csv`：
+大部分的文字資料檔都有相同的格式：每一行是一筆**觀察值**，每一行列出這筆觀察值的各個**變數**。變數之間用**分隔字元**隔開，或是放在每行固定的位置上。下面是一個用分隔字元的例子 `shop.csv`：
 
 ```
-name.last,name.first,team,position,salary
-"Manning","Peyton","Colts","QB",18700000
-"Brady","Tom","Patriots","QB",14626720
+product,category,price,in_stock
+"Notebook","Stationery",45,TRUE
+"Pen","Stationery",25,TRUE
 ...
 ```
 
-讀出三個特徵：第一列是**欄名**；文字欄位包著**引號**；欄位之間以**逗號**分隔。
+這個檔案的第一行是**欄位名稱**，文字值放在**引號**裡，欄位之間用**逗號**分隔。
 
 ## read.table
 
-主力匯入函式，回傳資料框——一列一觀測、一欄一變數。針對上面的檔案：有標題列、逗號分隔、雙引號包字串：
+`read.table()` 是 R 通用的文字檔讀取函式，它傳回一個資料框，每一列是一筆觀察值、每一欄是一個變數。讀取上面的檔案時，要告訴它有標題行、分隔字元是逗號、文字用雙引號括起來：
 
 ```{r,include=FALSE}
-csvfile <- file.path(tempdir(), "top.5.salaries.csv")
-writeLines(c('name.last,name.first,team,position,salary',
- '"Manning","Peyton","Colts","QB",18700000',
- '"Brady","Tom","Patriots","QB",14626720',
- '"Pepper","Julius","Panthers","DE",14137500',
- '"Palmer","Carson","Bengals","QB",13980000',
- '"Manning","Eli","Giants","QB",12916666'), csvfile)
+csvfile <- file.path(tempdir(), "shop.csv")
+writeLines(c('product,category,price,in_stock',
+ '"Notebook","Stationery",45,TRUE',
+ '"Pen","Stationery",25,TRUE',
+ '"Backpack","Bags",890,FALSE',
+ '"Water bottle","Kitchen",350,TRUE',
+ '"Mug","Kitchen",220,TRUE'), csvfile)
 ```
 
 ```{r,echo=TRUE,eval=FALSE}
-top.5.salaries <- read.table("top.5.salaries.csv",
-                             header=TRUE, sep=",", quote="\"")
+shop <- read.table("shop.csv", header = TRUE, sep = ",", quote = "\"")
 ```
 
 ```{r,include=FALSE}
-top.5.salaries <- read.table(csvfile, header=TRUE, sep=",", quote="\"")
+shop <- read.table(csvfile, header = TRUE, sep = ",", quote = "\"")
 ```
 
 ```{r,echo=TRUE}
-top.5.salaries
+shop
+str(shop)       # 確認每一欄的型別是否符合預期
 ```
 
-## read.table 引數（一）
+## read.table 的引數（一）
 
-| 引數 | 說明 | 預設值 |
+| 引數 | 意義 | 預設值 |
 |---|---|---|
-| `file` | 檔名、連線或 **URL**（唯一必填） | |
-| `header` | 第一列是變數名？ | `FALSE` |
-| `sep` | 欄位分隔字元（`""` ＝任何空白） | `""` |
-| `quote` | 文字的引號字元 | `"` 與 `'` |
-| `dec` | 小數點字元 | `.` |
-| `row.names`／`col.names` | 列名／欄名 | |
-| `as.is` | 逐欄指定：不要轉因子 | `!stringsAsFactors` |
-| `na.strings` | 視為 `NA` 的字串 | `"NA"` |
-| `colClasses` | 各欄指定的類別 | `NA` |
-| `nrows` | 讀入的列數 | `-1` |
+| `file` | 檔名、連線或**網址**；唯一必要的引數 | |
+| `header` | 第一行是不是欄位名稱？ | `FALSE` |
+| `sep` | 欄位分隔字元；`""` 表示任意數量的空白 | `""` |
+| `quote` | 用來括住文字的字元 | `"` 和 `'` |
+| `dec` | 小數點符號 | `.` |
+| `row.names`、`col.names` | 列名與欄名 | |
+| `as.is` | 哪些欄位保留為文字、不轉成因子 | `!stringsAsFactors` |
+| `na.strings` | 要讀成缺漏值（`NA`）的值 | `"NA"` |
+| `colClasses` | 每一欄要使用的類別 | `NA`（自動判斷） |
+| `nrows` | 最多讀幾列 | `-1`（全部） |
 
-## read.table 引數（二）
+## read.table 的引數（二）
 
-| 引數 | 說明 | 預設值 |
+| 引數 | 意義 | 預設值 |
 |---|---|---|
-| `skip` | 開讀前跳過的列數 | 0 |
-| `check.names` | 檢查欄名是合法符號？ | `TRUE` |
-| `fill` | 短列補空欄？ | `!blank.lines.skip` |
-| `strip.white` | 修掉字元欄前後空白？ | `FALSE` |
-| `blank.lines.skip` | 忽略空白列？ | `TRUE` |
-| `comment.char` | 註解列起始字元 | `"#"` |
-| `allowEscapes` | 解讀 `\n` 等跳脫？ | `FALSE` |
-| `flush` | 欄位讀齊後跳過該行其餘？ | `FALSE` |
-| `stringsAsFactors` | 文字轉因子？ | R 4.0 起 `FALSE` |
-| `encoding` | 來源檔編碼 | `"unknown"` |
+| `skip` | 檔案開頭要跳過幾行 | 0 |
+| `check.names` | 把欄位名稱轉成合法的 R 名稱？ | `TRUE` |
+| `fill` | 欄位不足的列是否補上空欄位？ | `!blank.lines.skip` |
+| `strip.white` | 去掉未加引號文字前後的空白？ | `FALSE` |
+| `blank.lines.skip` | 跳過空白行？ | `TRUE` |
+| `comment.char` | 這個字元之後的文字會被忽略 | `"#"` |
+| `allowEscapes` | 把 `\n`、`\t` 等讀成特殊字元？ | `FALSE` |
+| `flush` | 讀完預期的最後一個欄位後，忽略該行剩下的部分？ | `FALSE` |
+| `stringsAsFactors` | 把文字欄位轉成因子？ | `FALSE`（R 4.0 起） |
+| `encoding` | 檔案的字元編碼，例如 `"UTF-8"` | `"unknown"` |
 
-幾乎每次都要面對的兩個：**`sep`** 與 **`header`**。
+幾乎每次都要設定的是 **`header`** 和 **`sep`**。讀取含有中文的檔案時，通常還需要 `fileEncoding = "UTF-8"`（或 `"BIG5"`）。
 
 ## 便利家族
 
@@ -215,55 +214,60 @@ top.5.salaries
 
 實務上 `read.csv` 與 `read.delim` 不加選項就能應付多數檔案（`2` 系列服務歐洲的逗號小數慣例）。
 
-## 從 URL 讀取
+## 從網址讀取
 
-`file` 接受 URL，網路資料直接載入。書中從 Yahoo! Finance 一口氣抓了十年的 S&P 500 月線：
+`file` 引數也接受**網址**，所以可以直接讀取網路上公開的資料：
 
-```{r,eval=FALSE,echo=TRUE}
-sp500 <- read.csv(paste("http://ichart.finance.yahoo.com/table.csv?",
-  "s=%5EGSPC&a=03&b=1&c=1999&d=03&e=1&f=2009&g=m&ignore=.csv", sep=""))
-sp500[1:5, ]
-##         Date   Open   High    Low  Close      Volume Adj.Close
-## 1 2009-04-01 793.59 813.62 783.32 811.08 12068280000    811.08
-## 2 2009-03-02 729.57 832.98 666.79 797.87  7633306300    797.87
-## ...
+```{r,echo=TRUE}
+url <- "https://raw.githubusercontent.com/tidyverse/readr/main/inst/extdata/mtcars.csv"
+cars_web <- read.csv(url)
+dim(cars_web)
+head(cars_web, 3)
 ```
 
-::: {.callout-warning}
-**API 已死。** Yahoo! 多年前就關閉了這個服務——此網址已無回應。但*技巧*（任何接受檔名之處都可放 URL）完全有效；今日的金融資料請改用 `quantmod` 或 `tidyquant` 套件。
-:::
+政府開放資料平台，例如台灣的 <https://data.gov.tw>，提供數千個 CSV 連結的資料集，用法完全相同。記得也存一份檔案在自己的電腦上，因為網路上的資料可能會改變或消失。
 
-## 匯入實務訣竅
+## 匯入資料的實用技巧
 
-- **先用小樣本測試。** 載入 15 分鐘才發現分隔符指定錯，很傷；實驗階段加上 `nrows=20`。
-- **從 Excel 來：** 匯出 CSV 或 tab 分隔的 TXT，行尾盡量用 Unix 式（`\n`）而非 MS-DOS 式（`\r\n`）。CSV 在 Windows 點兩下就開進 Excel，很方便——但文字含逗號就必須加引號、引號內的引號還得跳脫；tab 在文字中較罕見，TXT 檔較少出意外。
-- **從資料庫來：** 用 GUI 工具查詢再匯出，勝過脆弱的命令列腳本；書中點名 Toad for Data Analysts、MySQL Query Browser、Oracle SQL Developer（今日：DBeaver 與各家現行工具）。
+- **先試一小部分。** 摸索正確的引數時，加上 `nrows = 20`。大檔案等了很久，才因為分隔字元設錯而失敗，非常浪費時間。
+- **檢查讀進來的結果。** 匯入後立刻執行 `str()` 和 `summary()`。數字被讀成文字、出現意料之外的 `NA`，是最常見的問題。
+- **從 Excel：** 用 `readxl::read_excel()` 直接讀取 `.xlsx` 檔，或把工作表存成 CSV。如果文字格裡可能有逗號，請確認它們有加引號，或改用 Tab 分隔的檔案。
+- **從資料庫：** 一次性的資料擷取，用能匯出 CSV 的查詢工具（DBeaver，或資料庫本身的工具）通常最簡單；需要反覆進行的工作，就從 R 直接連線（本章最後介紹）。
 
-## 定寬檔案：read.fwf
+## 固定寬度檔：read.fwf
 
-當變數由位置而非分隔符決定時：
+有些檔案是靠每一行上的**位置**，而不是分隔字元，來區分各個變數：
 
 ```{r,eval=FALSE,echo=TRUE}
 read.fwf(file, widths, header = , sep = , skip = ,
          row.names, col.names, n = , buffersize = , ...)
 ```
 
-| 引數 | 說明 | 預設值 |
+| 引數 | 意義 | 預設值 |
 |---|---|---|
-| `file` | 檔名或連線（必填） | |
-| `widths` | 各欄寬度的整數向量——一筆紀錄跨多行時改用向量的*串列*（必填） | |
-| `header` | 第一行是欄名（以 `sep` 分隔）？ | `FALSE` |
-| `sep` | 標題列欄名的分隔字元 | tab |
-| `skip`／`n` | 跳過的行數／讀入的紀錄數 | 0／`-1` |
-| `row.names`／`col.names` | 列名／欄名 | |
-| `buffersize` | 每批讀入的行數（效能旋鈕） | 2000 |
+| `file` | 檔名或連線（必要） | |
+| `widths` | 每個欄位的寬度；一筆紀錄跨好幾行時，用向量組成的串列（必要） | |
+| `header` | 第一行是否為名稱（以 `sep` 分隔）？ | `FALSE` |
+| `sep` | 標題行使用的分隔字元 | Tab |
+| `skip`、`n` | 要跳過的行數，以及要讀的紀錄數 | 0、`-1`（全部） |
+| `row.names`、`col.names` | 列名與欄名 | |
+| `buffersize` | 每次讀取的行數，只影響速度 | 2000 |
 
-`read.fwf` 也接受 `read.table` 的引數，如 `as.is`、`na.strings`、`colClasses`、`strip.white`。
+`read.table()` 的引數，例如 `colClasses` 或 `na.strings`，可以透過 `...` 傳入。
 
-## 大型定寬檔：先預處理
+## 固定寬度檔的例子，以及超大型檔案
+
+下面每一行在固定位置上依序是三個字母的城市代碼、年份和銷售額：
+
+```{r,echo=TRUE}
+fwf_file <- tempfile()
+writeLines(c("TPE2026 820", "TXG2026 540", "KHH2026 610"), fwf_file)
+read.fwf(fwf_file, widths = c(3, 4, 4),
+         col.names = c("city", "year", "sales"))
+```
 
 ::: {.callout-note}
-**CDC 死亡檔案的警世故事。** 美國 CDC 以定寬格式公布每一筆死亡紀錄——2006 年的檔案 1.1 GB。理論上一個巨大的 `read.fwf` 呼叫（書中列出全部 43 個寬度與欄名）就能載入子集；實際上慢得要命：R 解析文字不快，而單字元的類別代碼在記憶體中從 1 位元組膨脹成 4 位元組整數。書中的對策：用腳本語言預處理——它的 Perl 腳本逐行 `unpack`、輸出精簡的 CSV，再用 `read.csv` 收尾。（作者習慣在 Excel 裡擬好寬度／欄名清單，用公式生成程式碼。）現代對策：`readr::read_fwf` 或 `data.table::fread`，快上一大截。
+**超大型檔案。** 政府統計等官方來源常發布非常大的固定寬度檔，並附上一份說明各欄位寬度的編碼簿。Base R 讀取這類檔案很慢，也很耗記憶體。比較快的讀取函式有 `readr::read_fwf()` 和 `data.table::fread()`。只讀取需要的欄位；如果檔案非常大，可以先用命令列工具擷取需要的欄位，再匯入較小的結果。
 :::
 
 ## 逐行讀取：readLines
@@ -283,9 +287,9 @@ readLines(con = stdin(), n = -1L, ok = TRUE, warn = TRUE,
 | `warn` | 檔尾缺換行時警告？ | `TRUE` |
 | `encoding` | 輸入編碼 | `"unknown"` |
 
-## 低階結構化讀取：scan
+## 結構化的低階讀取：scan
 
-`scan` 透過 `what` 把內容讀進*指定的結構*——單一型別，或型別串列（得到欄位串列）：
+`scan()` 依照你用 `what` 描述的結構讀取值：可以是單一型別，也可以是型別組成的串列，後者會傳回一個串列，每個欄位一個元素：
 
 ```{r,eval=FALSE,echo=TRUE}
 scan(file = "", what = double(0), nmax = -1, n = -1, sep = "",
@@ -295,216 +299,219 @@ scan(file = "", what = double(0), nmax = -1, n = -1, sep = "",
      allowEscapes = FALSE, encoding = "unknown")
 ```
 
-重點：`what`——目標型別（`logical`、`integer`、`numeric`、`complex`、`character`、`raw`，或串列）；`nmax`／`n`——讀幾個值或幾筆紀錄；`multi.line`——`what` 是串列時允許紀錄跨行；`flush`——讀完該行所需欄位後丟棄其餘（可在行尾寫註解）；`quiet`——關掉「Read n items」訊息。其餘與 `read.table` 對應。
+和 `read.table()` 不同的引數：
+
+- `what`：要讀取的型別（`numeric()`、`character()`……），或型別組成的串列，一筆紀錄的每個欄位各一個；
+- `nmax`、`n`：最多讀取幾筆紀錄，或幾個單一值；
+- `multi.line`：`what` 是串列時，一筆紀錄可以延續到下一行嗎？
+- `flush`：讀完最後一個欄位後，忽略該行剩下的部分，例如行尾的註解；
+- `quiet`：設為 `TRUE` 時，不印出「Read n items」訊息。
 
 ## 其他軟體的檔案
 
-`foreign` 套件（與同伴）直接讀取其他系統的原生檔：
+推薦套件 `foreign` 可以讀取（部分也能寫出）其他統計軟體的檔案：
 
-| 格式 | 讀取 | 寫出 |
-|---|---|---|
-| ARFF（Weka） | `read.arff` | `write.arff` |
-| DBF | `read.dbf` | `write.dbf` |
-| Stata | `read.dta` | `write.dta` |
-| Epi Info | `read.epiinfo` | |
-| Minitab | `read.mtp` | |
-| Octave | `read.octave` | |
-| S3 二進位／`data.dump` | `read.S` | |
-| SPSS | `read.spss` | |
-| SAS 永久資料集 | `read.ssd` | |
-| Systat | `read.systat` | |
-| SAS XPORT | `read.xport` | |
+- **讀取：** `read.dta()`（Stata 12 版以前）、`read.spss()`（SPSS）、`read.xport()` 與 `read.ssd()`（SAS）、`read.systat()`、`read.mtp()`（Minitab）、`read.octave()`、`read.epiinfo()`、`read.arff()`（Weka）、`read.dbf()`（dBase）。
+- **寫出：** `write.dta()`、`write.dbf()`、`write.arff()`，以及給 SPSS、Stata、SAS 用的 `write.foreign()`。
 
-（現代替代：SPSS／Stata／SAS 用 `haven`，Excel 用 `readxl`。）
+對於目前版本的檔案，**haven** 套件（`read_sav()`、`read_dta()`、`read_sas()`）和 **readxl**（`read_excel()`）通常是更好的選擇。
 
 # 匯出資料
 
-## write.table 與親戚
+## write.table 與相關函式
 
-匯出是反向旅程——`write.table`，以及為試算表預設好的 `write.csv`／`write.csv2`：
+匯出是反方向的流程。`write.table()` 把資料框寫成文字檔，`write.csv()` 和 `write.csv2()` 則預先設定好 CSV 檔的格式：
 
 ```{r,eval=FALSE,echo=TRUE}
 write.table(x, file = "", append = FALSE, quote = TRUE, sep = " ",
             eol = "\n", na = "NA", dec = ".", row.names = TRUE,
             col.names = TRUE, qmethod = c("escape", "double"))
-write.csv(top.5.salaries, file = "salaries.csv", row.names = FALSE)
+write.csv(shop, file = "shop_export.csv", row.names = FALSE)
 ```
 
-| 引數 | 說明 | 預設值 |
+| 引數 | 意義 | 預設值 |
 |---|---|---|
-| `x`／`file` | 要匯出的物件／檔名或連線 | |
-| `append` | 附加而非覆寫？ | `FALSE` |
-| `quote` | 字元欄加引號（或以數值向量指定哪些欄）？ | `TRUE` |
-| `sep`／`eol` | 欄位分隔／行尾字元 | `" "`／`"\n"` |
-| `na`／`dec` | `NA` 的寫法／小數字元 | `"NA"`／`"."` |
-| `row.names`／`col.names` | 是否輸出（或另行指定）？ | `TRUE` |
-| `qmethod` | 內嵌引號用 `\` 跳脫或加倍 | `"escape"` |
+| `x`、`file` | 要匯出的物件，以及檔名或連線 | |
+| `append` | 接在既有檔案後面，而不是取代它？ | `FALSE` |
+| `quote` | 文字欄位是否加引號（或只對列出的欄位加）？ | `TRUE` |
+| `sep`、`eol` | 欄位分隔字元，以及換行字元 | `" "`、`"\n"` |
+| `na`、`dec` | `NA` 寫成什麼文字，以及小數點符號 | `"NA"`、`"."` |
+| `row.names`、`col.names` | 是否寫出列名和欄名？ | `TRUE` |
+| `qmethod` | 加引號的文字裡出現引號時的寫法：`\"` 或 `""` | `"escape"` |
+
+`row.names = FALSE` 可以避免匯出的檔案多出一個沒有名稱的第一欄。
 
 # 從資料庫匯入
 
 ## 策略：先匯出再匯入，或直接連線
 
-大型組織把資料放在關聯式資料庫。進 R 有兩條路：
+企業通常把資料存放在關聯式資料庫裡。把資料帶進 R 有兩種方式：
 
-- **匯出成文字、再匯入。** 對很大的擷取（1 GB 以上），書中經驗是文字檔載入*比*資料庫連線快——一次性撈取的最佳解。
-- **直接連線。** 當 R 要產出例行報表或重複分析時更好：免去每次手動匯出。
+- **先匯出成文字檔，再匯入。** 做法簡單；只需要擷取一次大量資料時，通常也是最快的方法。
+- **從 R 直接連線。** 分析或報表需要反覆進行時比較好，因為不必每次都有人手動匯出檔案。
 
-兩套連線框架：
+R 有兩類資料庫介面：
 
-- **RODBC**——透過 ODBC（跨程式的標準介面）取數；
-- **DBI**——統一的資料庫抽象層，使用原生或 JDBC 驅動，每種資料庫一個附加套件。
+- **RODBC** 透過 **ODBC** 與任何資料庫溝通；ODBC 是大部分資料庫產品都支援的標準介面。
+- **DBI** 定義一套共通的函式（`dbConnect()`、`dbGetQuery()`……），再為每種資料庫搭配一個驅動程式套件：`RSQLite`、`RPostgres`、`RMariaDB`，以及可連接任何 ODBC 來源的 `odbc`。
 
-怎麼選：Windows／Linux 上 ODBC 驅動好找（macOS 歷來較難；JDBC 各平台都有）；原生驅動可能更快、更能發揮產品特性；不是每個套件都支援每個平台；DBI 以 S4 打造，有助寫出更好的程式。
+新的程式碼大多使用 DBI；RODBC 仍常見於較舊的程式，特別是在 Windows 上。
 
-## 貫穿範例：SQLite
+## 貫穿本節的例子：SQLite
 
-**SQLite** 用一個 C 函式庫把整個資料庫裝進單一檔案——零安裝、零設定，最適合練習。書中把 *Baseball Databank* 資料庫做成 `nutshell` 套件裡的 `bb.db`，取用方式：
+**SQLite** 把整個資料庫存在單一檔案裡，甚至只放在記憶體中，什麼都不用安裝或設定，非常適合練習。下面的 DBI 範例會在記憶體中建立一個暫時的資料庫，並把 `mtcars` 資料複製進去：
 
 ```{r,eval=FALSE,echo=TRUE}
-system.file("extdata", "bb.db", package = "nutshell")
+install.packages(c("DBI", "RSQLite"))   # 只需一次
+library(DBI)
+con <- dbConnect(RSQLite::SQLite(), ":memory:")   # 記憶體中的空資料庫
+dbWriteTable(con, "cars", mtcars)                 # 把資料框複製進去
 ```
 
 ::: {.callout-note}
-**課程備註。** `nutshell` 已下架 CRAN，請從 GitHub 鏡像抓同一個檔案、存在本機重複使用：
-
-```{r,eval=FALSE,echo=TRUE,cache=TRUE}
-download.file(paste0("https://raw.githubusercontent.com/cran/nutshell/",
-                     "master/inst/extdata/bb.db"), "bb.db", mode = "wb")
-```
-
-以下資料庫程式碼皆以未執行形式呈現——安裝相關套件（ODBC 還需設定驅動）後即可自行執行。
+本章的資料庫程式碼只列出、不執行，因為需要額外的套件（ODBC 還需要設定驅動程式）。以註解呈現的輸出，是實際執行相同程式碼的結果。
 :::
 
-## RODBC 安裝設定
+## RODBC 的設定
 
-三個一次性步驟：
+使用 RODBC 需要三個一次性的步驟：
 
-1. **裝套件：** `install.packages("RODBC")`；以 `library(RODBC)` 確認。
-2. **裝 ODBC 驅動**（若尚未安裝）。各家廠商與第三方（MySQL、Oracle、PostgreSQL、Microsoft、Data Direct、Easysoft、Actual Technologies、OpenLink、Christian Werner 的 SQLite ODBC……）為主要平台提供驅動。
-3. **設定 DSN**（database source name）。書中示範 SQLite ODBC：macOS 上自行編譯（`configure; make; sudo make install`），再到 ODBC Administrator 註冊驅動並建立名為 `bbdb` 的 DSN（關鍵字 `Database` ＝ `bb.db` 的路徑）；Windows 上跑安裝程式，再到 ODBC 資料來源管理員新增 User／System DSN、瀏覽選取檔案。
+1. **安裝套件：** `install.packages("RODBC")`，再用 `library(RODBC)` 確認。
+2. **安裝 ODBC 驅動程式**：向資料庫廠商取得（Microsoft SQL Server、MySQL、PostgreSQL、Oracle、SQLite……）。
+3. **定義資料來源名稱（DSN）**：一個記錄驅動程式和資料庫位置的具名設定。Windows 上使用「ODBC 資料來源管理員」；macOS 和 Linux 上使用驅動程式管理員的工具或設定檔。
 
-測試成果：
-
-```{r,eval=FALSE,echo=TRUE}
-bbdb <- odbcConnect("bbdb")
-odbcGetInfo(bbdb)    # DBMS 名稱／版本、驅動、路徑……
-```
-
-## RODBC：開啟通道、四處看看
-
-`odbcConnect(dsn, uid="", pwd="", ...)` 回傳 `RODBC` 物件——稱為**通道（channel）**。探索工具：
+接著測試連線。假設 DSN 名為 `salesdb`：
 
 ```{r,eval=FALSE,echo=TRUE}
 library(RODBC)
-bbdb <- odbcConnect("bbdb")
-sqlTables(bbdb)               # 可讀資料表的資料框：Allstar、
-                              #   Batting、Master、Teams、Salaries……
-sqlColumns(bbdb, "Allstar")   # 欄名、型別、大小、可否為空
-# sqlPrimaryKeys(bbdb, ...)   # 資料表的主鍵
+ch <- odbcConnect("salesdb")
+odbcGetInfo(ch)      # 資料庫產品、版本、驅動程式名稱……
 ```
 
-## RODBC：取資料
+## RODBC：開啟通道並查看內容
 
-`sqlFetch(channel, sqtable, ..., colnames=, rownames=)` 把整張表拉成資料框；之後就是普通的 R：
+`odbcConnect(dsn, uid = "", pwd = "", ...)` 傳回一個**通道**（channel），其他 RODBC 函式都要用到它。先看看資料庫裡有什麼：
 
 ```{r,eval=FALSE,echo=TRUE}
-teams <- sqlFetch(bbdb, "Teams")
-dim(teams)
-## [1] 2595   48
-subset(teams, subset=(teams$yearID==2008 & teams$lgID=="AL"),
-       select=c("teamID", "W", "L"))
+ch <- odbcConnect("salesdb", uid = "student", pwd = "...")
+sqlTables(ch)              # 列出各資料表的資料框
+sqlColumns(ch, "orders")   # 某個資料表的欄位，以及型別和大小
+sqlPrimaryKeys(ch, "orders")
 ```
 
-任意 SQL——SELECT 之外，INSERT／UPDATE／DELETE 與 CREATE／DROP／ALTER 也行——走 `sqlQuery`：
+不要把真正的密碼寫在會分享出去的程式檔裡，請把它存在 DSN 或環境變數中。
+
+## RODBC：取得資料
+
+`sqlFetch(channel, table)` 把整個資料表複製成資料框，之後就照平常的方式分析：
 
 ```{r,eval=FALSE,echo=TRUE}
-sqlQuery(bbdb,
-  "SELECT teamID, W, L FROM Teams where yearID=2008 and lgID='AL'")
+orders <- sqlFetch(ch, "orders")
+dim(orders)
+subset(orders, region == "North", select = c(order_id, amount))
 ```
 
-（寫回去：`sqlSave` 把資料框存成表、`sqlUpdate` 更新表。）
-
-## RODBC：分批結果與收尾
-
-結果太大就分批取：呼叫 `sqlQuery`／`sqlFetch` 時設 `max=n`，餘下用 `sqlGetResults`（或 `sqlFetchMore`）。`sqlQuery`／`sqlGetResults` 的重點引數：`errors`（出錯時停止或回 −1，預設 `TRUE`）；`max`（0＝不設上限）；`rows_at_time`（驅動每次抓取的批量——現代驅動可試 1024）；`as.is`、`stringsAsFactors`（因子轉換）；`buffsize`、`believeNRows`（效能）；`nullstring`、`na.strings`、`dec`（值的對應）。
-
-- 還有一組低階表親——`odbcQuery`、`odbcTables`、`odbcColumns`、`odbcPrimaryKeys` 回傳 C 風格的整數狀態碼，`odbcFetchResults` 回傳串列，`odbcGetErrMsg` 取錯誤訊息——控制更細、便利更少。
-- 用完了？`odbcClose(bbdb)`——或 `odbcCloseAll()`——同時釋放本地與資料庫端的資源。
-
-## DBI：驅動與連線
-
-**DBI** 是框架：核心套件加上每種資料庫一個驅動套件——`RMySQL`、`RSQLite`、`ROracle`、`RPostgreSQL`、`RJDBC`（任何有 JDBC 的）。全部以 S4 打造。以 SQLite 為例：
+`sqlQuery()` 可以送出任何 SQL 敘述。通常讓資料庫負責篩選和彙總比較好：
 
 ```{r,eval=FALSE,echo=TRUE}
-install.packages("RSQLite")
-library(RSQLite)          # 連 DBI 一起載入
-drv <- dbDriver("SQLite")
-con <- dbConnect(drv, dbname = "bb.db")
+sqlQuery(ch, "SELECT region, SUM(amount) AS total
+              FROM orders GROUP BY region")
 ```
 
-可以跳過明確的驅動物件（`dbConnect("SQLite", ...)`），但留著它可以查詢開啟中的連線、日後釋放資源。連線引數（`dbname`、帳號……）依資料庫而異——請讀該驅動的說明。
+`sqlSave()` 把資料框寫成新的資料表，`sqlUpdate()` 則更新既有資料表中的列。
 
-## DBI：檢視連線
+## RODBC：分批取得結果與收尾
+
+非常大的結果可以分批取得：用 `max = n` 呼叫 `sqlQuery()` 取得前 `n` 列，再用 `sqlGetResults()` 取得後續各批。這些函式常用的引數：
+
+- `errors`：設為 `TRUE`（預設）時，以錯誤訊息停止；否則傳回 `-1`；
+- `max`：最多幾列（0 表示不限）；`rows_at_time`：驅動程式每批送出幾列；
+- `as.is`、`stringsAsFactors`：控制文字欄位的轉換；
+- `na.strings`、`nullstring`、`dec`：缺漏值、空字串和小數如何讀取。
+
+較低階的 `odbc*` 函式（`odbcQuery()`、`odbcFetchRows()`、`odbcGetErrMsg()`……）提供更多控制。用完後，用 `odbcClose(ch)` 關閉通道，或用 `odbcCloseAll()` 關閉所有通道。
+
+## DBI：驅動程式與連線
+
+**DBI** 定義共通的函式，**驅動程式**套件則讓這些函式連接到某一種資料庫：`RSQLite`、`RPostgres`、`RMariaDB`、`odbc`、`bigrquery` 等，全都使用 S4 類別：
 
 ```{r,eval=FALSE,echo=TRUE}
-class(con)                 # "SQLiteConnection"——有意義的 S4 類別
-dbListConnections(drv)     # 隸屬某驅動的連線
-dbGetInfo(con)             # 主機、使用者、dbname、伺服器版本……
-dbListTables(con)          # "Allstar" "Batting" ... "Teams" ...
-dbListFields(con, "Allstar")
-## [1] "playerID" "yearID"   "lgID"
+library(DBI)
+con <- dbConnect(RSQLite::SQLite(), ":memory:")
+# 以檔案儲存的資料庫：dbConnect(RSQLite::SQLite(), "shop.sqlite")
+# 伺服器上的資料庫：  dbConnect(RPostgres::Postgres(), dbname = "sales",
+#                               host = "db.example.com", user = "student")
+```
+
+驅動程式之後的引數（資料庫名稱、主機、使用者、密碼……）依資料庫而不同，請看驅動程式套件的說明頁。
+
+## DBI：查看連線
+
+```{r,eval=FALSE,echo=TRUE}
+dbWriteTable(con, "cars", mtcars)
+class(con)
+## [1] "SQLiteConnection"
+dbListTables(con)
+## [1] "cars"
+dbListFields(con, "cars")
+##  [1] "mpg"  "cyl"  "disp" "hp"   "drat" "wt"   "qsec" "vs"   "am"   "gear"
+## [11] "carb"
+dbGetInfo(con)        # 資料庫版本、檔名等資訊
 ```
 
 ## DBI：查詢
 
-`dbGetQuery(con, sql)` 執行敘述、回傳資料框：
+`dbGetQuery(con, sql)` 執行查詢，並以資料框傳回結果。計數和平均都由資料庫完成：
 
 ```{r,eval=FALSE,echo=TRUE}
-wlrecords.2008 <- dbGetQuery(con,
-  "SELECT teamID, W, L FROM Teams where yearID=2008 and lgID='AL'")
-batting.2008 <- dbGetQuery(con,
-  paste("SELECT m.nameLast, m.nameFirst, m.weight, m.height, ",
-        "m.bats, m.throws, m.debut, m.birthYear, b.* ",
-        "from Master m inner join Batting b ",
-        "on m.playerID=b.playerID where b.yearID=2008"))
-dim(batting.2008)
-## [1] 1384   31
+dbGetQuery(con, "SELECT cyl, COUNT(*) AS n, AVG(mpg) AS avg_mpg
+                 FROM cars GROUP BY cyl")
+##   cyl  n  avg_mpg
+## 1   4 11 26.66364
+## 2   6  7 19.74286
+## 3   8 14 15.10000
 ```
 
-這份連結後的資料集全書反覆登場（也以 `batting.2008` 之名收錄在 `nutshell` 裡）。
-
-## DBI：送查詢／取結果、錯誤、整張表
-
-分開送出與取回，控制更細：
+來自使用者的值應該以**參數**傳入，而不是直接貼進 SQL 文字裡。這樣可以避免錯誤，以及 SQL 注入（SQL injection）之類的安全問題：
 
 ```{r,eval=FALSE,echo=TRUE}
-res <- dbSendQuery(con,
-  "SELECT teamID, W, L FROM Teams where yearID=2008 and lgID='AL'")
-wlrecords.2008 <- fetch(res)       # n ＝最多取幾列；省略或 -1 ＝全部
-dbClearResult(res)                 # 丟棄未取完的結果
-dbGetException(con)                # 最近的錯誤代碼＋訊息
-batters <- dbReadTable(con, "Batting")   # 一整張表
-# dbWriteTable／dbExistsTable／dbRemoveTable：寫入、檢查、刪除
+dbGetQuery(con, "SELECT mpg, wt FROM cars WHERE cyl = ?", params = list(6))
 ```
 
-收尾與開場對稱：
+## DBI：分開送出與取回、錯誤處理、整個資料表
+
+結果很大時，先送出查詢，再分批取回資料列：
+
+```{r,eval=FALSE,echo=TRUE}
+res <- dbSendQuery(con, "SELECT mpg, wt FROM cars WHERE hp > 200")
+dbFetch(res, n = 3)        # 前 3 列（n = -1 取回全部）
+##    mpg    wt
+## 1 14.3 3.570
+## 2 10.4 5.250
+## 3 10.4 5.424
+dbHasCompleted(res)        # FALSE：還有資料列在等著
+dbClearResult(res)         # 釋放查詢結果
+cars_copy <- dbReadTable(con, "cars")   # 以資料框取得整個資料表
+# dbExistsTable()、dbRemoveTable()：檢查或刪除資料表
+```
+
+SQL 的錯誤會以一般的 R 錯誤發出，所以可以用 `tryCatch()`（第八章）處理。最後關閉連線：
 
 ```{r,eval=FALSE,echo=TRUE}
 dbDisconnect(con)
-dbUnloadDriver(drv)
 ```
 
-## TSDBI 與 Hadoop
+## 其他資料庫工具
 
-收尾的兩個指引：
+幾個建立在上述概念上的工具：
 
-- **TSDBI**——*專為時間序列*設計的資料庫介面，按資料庫分套件：`TSMySQL`、`TSSQLite`、`TSFame`、`TSPostgreSQL`，以及任何 ODBC 資料庫適用的 `TSODBC`。
-- **Hadoop**——書中年代的大數據平台；其第二十六章介紹操作 HDFS 與 HBase 的 R 套件。（今日的版圖偏向以 `sparklyr` 連 Spark，或透過 DBI 對話的雲端資料倉儲。）
+- **dbplyr**：把 dplyr 程式碼（`filter()`、`group_by()`、`summarise()`）轉成在資料庫內執行的 SQL，大型資料表不必複製到 R 裡。
+- **duckdb**：在 R 裡執行的高速分析型資料庫，可以直接讀取 CSV 和 Parquet 檔。
+- **TSdbi**：專門用來儲存和取出時間序列的介面。
+- **sparklyr**：把 R 連接到 Spark 叢集，處理非常大量的資料。第二十六章會討論分散式運算。
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 11 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

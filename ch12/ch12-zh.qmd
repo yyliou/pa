@@ -43,257 +43,233 @@ knitr::opts_chunk$set(fig.align = "center")
 
 # **八成時間花在哪裡**
 
-## 資料分析的不光彩祕密
+## 資料分析不為人知的一面
 
-書的作者原是生化系學生，受不了沒完沒了的實驗室準備工作而投奔計算機科學——結果踏進資料探勘這行，發現**專案約 80% 的力氣花在尋找、清理與整備資料**，真正的分析不到 5%（剩下的時間在寫報告）。
+分析人員常說，一個專案大部分的時間都花在**尋找、清理和準備資料**上，真正用於分析的只占一小部分。資料很少一到手就是分析需要的樣子：檔案要合併、欄位要重新編碼、要建立類別，還要找出並修正錯誤。
 
-「資料是電腦產的，所以很完美，對吧？」實際上，資料幾乎從不以適合分析的形式儲存，連格式正確的資料也藏著驚喜。本章是工具箱：合併、轉換、分箱、取子集、摘要、重塑、清理、排序。
+本章就是處理這些工作的工具箱：合併資料集、轉換變數、分組、取子集、分組彙總、重塑形狀、清理與排序。
 
 # 合併資料集
 
-## paste：黏接文字
+## paste：串接文字
 
-`paste` 逐元素串接字元向量（其他型別先轉型）：
-
-```{r,echo=TRUE}
-x <- c("a", "b", "c", "d", "e")
-y <- c("A", "B", "C", "D", "E")
-paste(x, y)
-paste(x, y, sep="-")
-paste(x, y, sep="-", collapse="#")   # collapse：壓成「一個」值
-```
-
-## cbind：橫向加欄
-
-`cbind` 水平合併物件。從第十一章的 NFL 薪資表出發：
+`paste()` 逐一元素地把字元向量接起來，其他型別會先轉成文字：
 
 ```{r,echo=TRUE}
-top.5.salaries <- data.frame(
-  name.last = c("Manning", "Brady", "Pepper", "Palmer", "Manning"),
-  name.first = c("Peyton", "Tom", "Julius", "Carson", "Eli"),
-  team = c("Colts", "Patriots", "Panthers", "Bengals", "Giants"),
-  position = c("QB", "QB", "DE", "QB", "QB"),
-  salary = c(18700000, 14626720, 14137500, 13980000, 12916666))
-more.cols <- data.frame(year = rep(2008, 5), rank = 1:5)
-cbind(top.5.salaries, more.cols)
+first <- c("Mia", "Ben", "Cai")
+last  <- c("Lin", "Wu", "Chen")
+paste(first, last)                    # 分隔符號：一個空格
+paste(last, first, sep = ", ")
+paste(first, collapse = " & ")        # collapse：全部接成「一個」字串
+paste0("ID", 1:3)                     # paste0()：沒有分隔符號
 ```
 
-## rbind：縱向加列
+## cbind：增加欄位
 
-`rbind` 垂直合併——接上第六到第八名的薪資：
+`cbind()` 把物件左右並排組合起來，兩部分的列數必須相同：
 
 ```{r,echo=TRUE}
-next.three <- data.frame(
-  name.last = c("Favre", "Bailey", "Harrison"),
-  name.first = c("Brett", "Champ", "Marvin"),
-  team = c("Packers", "Broncos", "Colts"),
-  position = c("QB", "CB", "WR"),
-  salary = c(12800000, 12690050, 12000000))
-rbind(top.5.salaries, next.three)
+sales <- data.frame(region = c("North", "Central", "South"),
+                    q1 = c(120, 95, 143),
+                    q2 = c(130, 101, 150))
+extra <- data.frame(q3 = c(128, 99, 160),
+                    manager = c("Lin", "Wu", "Chen"))
+cbind(sales, extra)
 ```
 
-## 延伸範例：抓股價並黏起來
+## rbind：增加列
 
-書中把道瓊 30 檔成分股的報價合成一個資料框。`get.quotes` 用 `paste` 組出 Yahoo! Finance 的 CSV 網址（格式是作者試誤摸出來的）、用 `read.csv` 抓檔、再 `cbind` 上股票代碼欄：
+`rbind()` 把物件上下疊起來。資料框的欄位名稱必須一致：
 
-```{r,eval=FALSE,echo=TRUE}
-get.quotes <- function(ticker, from=(Sys.Date()-365), to=(Sys.Date()),
-                       interval="d") {
-  base <- "http://ichart.finance.yahoo.com/table.csv?"
-  symbol <- paste("s=", ticker, sep="")
-  from.month <- paste("&a=",                      # 月份從 00 編到 11！
-    formatC(as.integer(format(from,"%m"))-1, width=2, flag="0"), sep="")
-  from.day  <- paste("&b=", format(from,"%d"), sep="")
-  from.year <- paste("&c=", format(from,"%Y"), sep="")
-  to.month  <- paste("&d=",
-    formatC(as.integer(format(to,"%m"))-1, width=2, flag="0"), sep="")
-  to.day    <- paste("&e=", format(to,"%d"), sep="")
-  to.year   <- paste("&f=", format(to,"%Y"), sep="")
-  inter     <- paste("&g=", interval, sep="")
-  url <- paste(base, symbol, from.month, from.day, from.year,
-               to.month, to.day, to.year, inter, "&ignore=.csv", sep="")
-  tmp <- read.csv(url)
-  cbind(symbol=ticker, tmp)
+```{r,echo=TRUE}
+east <- data.frame(region = "East", q1 = 88, q2 = 92)
+rbind(sales, east)
+```
+
+## 延伸範例：讀取好幾個檔案
+
+資料常常是一個月一個檔案。為了示範，我們先建立三個小的月份檔案；實務上這些檔案早就存在了：
+
+```{r,echo=TRUE}
+months <- c("2026-01", "2026-02", "2026-03")
+files <- file.path(tempdir(), paste0("sales_", months, ".csv"))
+for (i in seq_along(files)) {
+  write.csv(data.frame(region = c("North", "South"),
+                       amount = c(100, 80) + 10 * i),
+            files[i], row.names = FALSE)
 }
+basename(files)
 ```
 
-## ……再把各檔股票綁在一起
+`paste0()` 由各個部分組出檔名；下載資料時，也是用同樣的方法組出網址。
 
-`get.multiple.quotes` 走訪代碼清單，一路 `rbind`：
+## ……再把它們接起來
 
-```{r,eval=FALSE,echo=TRUE}
-get.multiple.quotes <- function(tkrs, from=(Sys.Date()-365),
-                                to=(Sys.Date()), interval="d") {
-  tmp <- NULL
-  for (tkr in tkrs) {
-    if (is.null(tmp)) tmp <- get.quotes(tkr, from, to, interval)
-    else tmp <- rbind(tmp, get.quotes(tkr, from, to, interval))
-  }
-  tmp
+讀取每個檔案，加上一欄註明資料列的來源，再把各部分疊起來：
+
+```{r,echo=TRUE}
+read_month <- function(path) {
+  d <- read.csv(path)
+  cbind(file = basename(path), d)
 }
-dow.tickers <- c("MMM","AA","AXP","T","BAC","BA","CAT","CVX","CSCO",
-  "KO","DD","XOM","GE","HPQ","HD","INTC","IBM","JNJ","JPM","KFT",
-  "MCD","MRK","MSFT","PFE","PG","TRV","UTX","VZ","WMT","DIS")
-dow30 <- get.multiple.quotes(dow.tickers)
+pieces <- lapply(files, read_month)     # 由三個資料框組成的串列
+all_sales <- do.call(rbind, pieces)     # rbind(pieces[[1]], pieces[[2]], ...)
+all_sales
 ```
 
-::: {.callout-warning}
-**Yahoo! 已關閉這個 API**——網址不再有效（今日請用 `quantmod`）。但*模式*——用 `paste` 組網址、用 `rbind` 累積——仍是日常功夫。為了讓本章後續範例能跑，下一張投影片徒手重建書中的五檔小樣本。
+::: {.callout-tip}
+`lapply()` 把所有檔案讀成一個串列，`do.call(rbind, ...)` 一步就把它們疊起來。這比在迴圈裡一再呼叫 `rbind()` 更簡短也更快，後者每次都要複製一次越變越大的表格。
 :::
 
-## 重建 my.quotes
+## 貫穿本章的例子：門市來客
 
-書中的五檔股票、三個月樣本，直接輸入：
+本章其餘部分使用一張虛構的小表格：三家門市每月的來客數與營收（千元）：
 
 ```{r,echo=TRUE}
-my.quotes <- data.frame(
-  symbol = rep(c("GE","GOOG","AAPL","AXP","GS"), each=3),
-  Date = rep(as.Date(c("2009-03-02","2009-02-02","2009-01-02")), 5),
-  Open  = c(8.29,12.03,16.51, 333.33,334.29,308.60, 88.12,89.10,85.88,
-            11.68,16.35,18.57, 87.86,78.78,84.02),
-  High  = c(11.35,12.90,17.24, 359.16,381.00,352.33, 109.98,103.00,97.17,
-            15.24,18.27,21.38, 115.65,98.66,92.20),
-  Low   = c(5.87,8.40,11.87, 289.45,329.55,282.75, 82.33,86.51,78.20,
-            9.71,11.44,14.72, 72.78,78.57,59.13),
-  Close = c(10.11,8.51,12.13, 348.06,337.99,338.53, 105.12,89.31,90.13,
-            13.63,12.06,16.73, 106.02,91.08,80.73),
-  Volume = c(277426300,194928800,117846700, 5346800,6158100,5727600,
-             25963400,27394900,33487900, 31136400,24297100,19110000,
-             30196400,28301500,22764300),
-  Adj.Close = c(10.11,8.51,11.78, 348.06,337.99,338.53, 105.12,89.31,90.13,
-                13.45,11.90,16.51, 106.02,91.08,80.29))
-head(my.quotes, 6)
+visits <- data.frame(
+  store     = rep(c("Taipei", "Taichung", "Tainan"), each = 3),
+  month     = rep(c("2026-01", "2026-02", "2026-03"), times = 3),
+  customers = c(820, 760, 905, 540, 515, 600, 430, 455, 470),
+  revenue   = c(410, 380, 452, 270, 258, 300, 215, 228, 235)
+)
+visits
 ```
 
-## merge：以共同欄位連結
+## merge：依共同欄位合併
 
-棒球員年齡在 `Master` 表、打擊數據在 `Batting` 表，兩邊都有 `playerID`。想看「附姓名與年齡的打擊數據」，就**merge**：
+門市資訊放在第二張表裡。兩張表都有 `store` 欄，所以可以用 `merge()` 合併：
 
-```{r,eval=FALSE,echo=TRUE}
-batting <- dbGetQuery(con, "SELECT * FROM Batting")
-master  <- dbGetQuery(con, "SELECT * FROM Master")
-intersect(names(batting), names(master))
-## [1] "playerID"
-batting.w.names <- merge(batting, master)   # 以 playerID 連結
+```{r,echo=TRUE}
+stores <- data.frame(store   = c("Taipei", "Taichung", "Tainan", "Hsinchu"),
+                     manager = c("Lin", "Wu", "Chen", "Huang"),
+                     opened  = c(2015, 2018, 2020, 2024))
+intersect(names(visits), names(stores))   # 共同的欄位
+merge(visits, stores)[1:4, ]
 ```
 
-預設情況下 `merge` 以**所有同名欄位**為鍵——這裡只有一個，所以什麼都不必多寫。
+`merge()` 預設會依**所有同名的欄位**比對資料列，這裡只有 `store`。新竹沒有來客資料，所以不會出現在結果中（見下一頁的 `all`）。
 
-## merge：引數與 JOIN 語意
+## merge：引數與合併方式
 
 ```{r,eval=FALSE,echo=TRUE}
 merge(x, y, by =, by.x =, by.y =, all =, all.x =, all.y =,
       sort =, suffixes =, incomparables =, ...)
 ```
 
-| 引數 | 說明 | 預設值 |
+| 引數 | 意義 | 預設值 |
 |---|---|---|
 | `x`、`y` | 兩個資料框 | |
-| `by`／`by.x`、`by.y` | 鍵欄位（共同／各邊指定） | 同名欄位 |
-| `all` | 兩邊未配對的列也保留（OUTER JOIN） | `FALSE` |
-| `all.x`／`all.y` | 保留 x／y 未配對的列（LEFT／RIGHT OUTER） | `all` |
-| `sort` | 結果依鍵排序？ | `TRUE` |
-| `suffixes` | 非鍵同名欄位的改名後綴 | `c(".x",".y")` |
-| `incomparables` | 永不配對的值 | `NULL` |
+| `by`，或 `by.x` 與 `by.y` | 鍵值欄位：兩邊同名，或兩邊名稱不同 | 共同的欄位名稱 |
+| `all` | 是否保留兩張表中沒有配對到的列？ | `FALSE` |
+| `all.x`、`all.y` | 只保留 `x`（或只保留 `y`）中沒有配對到的列？ | `all` |
+| `sort` | 是否依鍵值欄位排序結果？ | `TRUE` |
+| `suffixes` | 兩張表裡同名的非鍵值欄位，加上這些字尾以示區別 | `c(".x", ".y")` |
+| `incomparables` | 永遠不配對的鍵值 | `NULL` |
 
-用 SQL 的話說：預設是 NATURAL JOIN；指定鍵就是 INNER JOIN；`all=TRUE` 是 FULL OUTER JOIN——完全沒有同名欄位時，回傳完整的**笛卡兒積**。
+用資料庫的術語來說，預設是**內部合併**（inner join，只留下兩張表都有的列）；`all.x = TRUE` 是**左合併**（left join）；`all = TRUE` 是**完全外部合併**（full outer join）。沒有配對到的列會填上 `NA`：
+
+```{r,echo=TRUE}
+merge(visits, stores, all.y = TRUE)[c(1, 10), ]   # 保留新竹，來客資料為 NA
+```
 
 # 轉換
 
 ## 重新指派變數
 
-用指派運算子就地修正變數。匯入的日期常以文字到貨——轉成真正的 `Date` 物件；衍生欄位也用同一套記法加入：
+指派可以取代某一欄或新增一欄。代表日期的文字應該轉換成真正的 `Date` 物件：
 
 ```{r,echo=TRUE}
-my.quotes$Date <- as.Date(my.quotes$Date)   # 此處本來就是 Date；書中的
-class(my.quotes$Date)                        # dow30 需要 factor -> Date
-my.quotes$mid <- (my.quotes$High + my.quotes$Low) / 2
-names(my.quotes)
+visits$month <- as.Date(paste0(visits$month, "-01"))   # "2026-01" -> 2026-01-01
+class(visits$month)
+visits$spend <- visits$revenue * 1000 / visits$customers   # 每位顧客消費額（元）
+head(visits, 3)
 ```
 
 ## transform 函式
 
-`transform(data, ...)` 把一組運算式套用在資料框*內部*——不必寫 `data$` 前綴——回傳修改後的資料框：
+`transform(data, ...)` 在資料框**內部**計算新的或修改過的欄位，所以寫欄位名稱時不必加 `data$` 前綴。它傳回修改後的副本：
 
 ```{r,echo=TRUE}
-my.quotes.transformed <- transform(my.quotes, Date = as.Date(Date),
-                                   mid = (High + Low) / 2)
-names(my.quotes.transformed)
+visits2 <- transform(visits,
+                     spend = round(revenue * 1000 / customers),
+                     busy  = customers > 600)
+head(visits2, 3)
 ```
 
-## apply：沿陣列維度套用函式
+## apply：沿著陣列的邊界套用函式
 
-`apply(X, MARGIN, FUN, ...)` 沿指定維度套用 `FUN`（額外引數轉傳給 `FUN`）。用 `max` 示範，結果一眼看得出來源：
+`apply(X, MARGIN, FUN, ...)` 對矩陣的每一列（`MARGIN = 1`）或每一欄（`MARGIN = 2`）套用 `FUN`；額外的引數會傳給 `FUN`：
 
 ```{r,echo=TRUE}
-x <- 1:20
-dim(x) <- c(5, 4)
-x
-apply(X=x, MARGIN=1, FUN=max)   # 逐列
-apply(X=x, MARGIN=2, FUN=max)   # 逐欄
+scores <- matrix(c(78, 85, 92, 64,  81, 90, 88, 70,  74, 95, 91, 68),
+                 nrow = 4,
+                 dimnames = list(c("Ann", "Ben", "Cai", "Dan"),
+                                 c("Exam1", "Exam2", "Exam3")))
+scores
+apply(scores, MARGIN = 1, FUN = mean)   # 每位學生的平均
+apply(scores, MARGIN = 2, FUN = max)    # 每次考試的最高分
 ```
 
 ## 三維的 apply
 
-`MARGIN` 可指定多個維度。換用 `paste`，*親眼看*哪些元素被分到一組：
+對陣列而言，`MARGIN` 可以指定一個或好幾個維度。用 `paste()` 當函式，可以看出哪些元素被分在同一組：
 
 ```{r,echo=TRUE}
-x <- 1:27
-dim(x) <- c(3, 3, 3)
-apply(X=x, MARGIN=1, FUN=paste, collapse=",")
-apply(X=x, MARGIN=3, FUN=paste, collapse=",")
-apply(X=x, MARGIN=c(1,2), FUN=paste, collapse=",")
+x <- array(1:12, dim = c(2, 3, 2))
+apply(x, MARGIN = 1, FUN = paste, collapse = ",")       # 每一列一組
+apply(x, MARGIN = 3, FUN = paste, collapse = ",")       # 每一層一組
+apply(x, MARGIN = c(1, 2), FUN = paste, collapse = ",") # 每個列與欄的組合一組
 ```
 
-最後一個呼叫的意思：對每組 (i, j)，計算 `x[i, j, 1], x[i, j, 2], x[i, j, 3]` 的 `FUN`。
+最後一個呼叫中，每個結果都合併了兩層裡同一列、同一欄位置上的值，例如 `x[1, 1, 1]` 和 `x[1, 1, 2]`。
 
 ## lapply 與 sapply：串列、向量、資料框 {.tight}
 
-`lapply(X, FUN, ...)` 對每個元素套用 `FUN`、回傳**串列**——資料框就是欄位的串列：
+`lapply(X, FUN, ...)` 對串列（或向量）的每個元素套用 `FUN`，一律傳回**串列**。資料框也算是由欄位組成的串列：
 
 ```{r,echo=TRUE}
-x <- as.list(1:5)
-lapply(x, function(x) 2^x)[1:2]
-d <- data.frame(x=1:5, y=6:10)
-lapply(d, FUN=max)
+lapply(list(a = 1:3, b = 4:6), sum)
+lapply(airquality[, 1:2], mean, na.rm = TRUE)
 ```
 
-想要向量或矩陣？`sapply` 能簡化就簡化：
+`sapply()` 做同樣的事，但會在可能時把結果簡化成向量或矩陣：
 
 ```{r,echo=TRUE}
-sapply(d, FUN=function(x) 2^x)
+sapply(airquality[, 1:4], mean, na.rm = TRUE)
+sapply(airquality[, 1:4], range, na.rm = TRUE)   # 每欄兩個值：成為矩陣
 ```
 
-## mapply：多變量版本
+## mapply：多變數版本
 
-`mapply(FUN, ..., MoreArgs=, SIMPLIFY=, USE.NAMES=)` 把 `FUN` 套用在各向量的第一個元素、再第二個、依此類推：
+`mapply(FUN, ..., MoreArgs = NULL, SIMPLIFY = TRUE, USE.NAMES = TRUE)` 會**同步**走過好幾個向量：先用每個向量的第一個元素呼叫 `FUN`，再用第二個元素，依此類推：
 
 ```{r,echo=TRUE}
-mapply(paste, c(1,2,3,4,5), c("a","b","c","d","e"),
-       c("A","B","C","D","E"), MoreArgs=list(sep="-"))
+mapply(function(price, qty) price * qty, c(30, 45, 25), c(2, 1, 4))
+mapply(paste, c("Mia", "Ben"), c("Lin", "Wu"), MoreArgs = list(sep = "_"))
 ```
 
-引數：`...` 放向量；`MoreArgs`——給 `FUN` 的固定額外引數串列；`SIMPLIFY`——簡化結果（預設 `TRUE`）；`USE.NAMES`——用第一個向量替結果命名。
+- `...`：要走過的向量；
+- `MoreArgs`：每次呼叫都原封不動傳入的引數串列；
+- `SIMPLIFY`：可能時把結果簡化成向量或矩陣；
+- `USE.NAMES`：用第一個向量（若是文字）替結果命名。
 
 ## plyr 套件
 
-被 apply 動物園搞糊塗了——名字亂、引數亂、回傳亂？**plyr** 套件提供 12 個命名有邏輯的函式：輸入型別（陣列 `a`／資料框 `d`／串列 `l`）×輸出型別（`a`／`d`／`l`／`_` 丟棄）：
+base R 的各個 `apply` 函式，引數名稱和傳回型別都不一致。**plyr** 套件用 12 個依簡單規則命名的函式取代它們：第一個字母代表輸入型別，第二個字母代表輸出型別（`a` = 陣列、`d` = 資料框、`l` = 串列、`_` = 丟棄輸出）：
 
-| 輸入 ↓ 輸出 → | 陣列 | 資料框 | 串列 | 丟棄 |
+| 輸入 ↓ 輸出 → | 陣列 | 資料框 | 串列 | 不輸出 |
 |---|---|---|---|---|
 | 陣列 | `aaply` | `adply` | `alply` | `a_ply` |
 | 資料框 | `daply` | `ddply` | `dlply` | `d_ply` |
 | 串列 | `laply` | `ldply` | `llply` | `l_ply` |
 
-共同引數：`.data`、`.fun`、`.progress`（進度條）、`.parallel`（透過 foreach）、`...` 轉傳 `.fun`；陣列另有 `.margins`；資料框另有 `.variables`（分組依據）與 `.drop`。
-
 ```{r,echo=TRUE,message=FALSE}
 library(plyr)
-llply(.data=d, .fun=function(x) 2^x)$x   # ＝ lapply
-aaply(.data=d, .margins=2, .fun=max)     # 附標籤的結果
+laply(1:4, function(i) i^2)                      # 輸入串列，輸出陣列
+ddply(mtcars, "cyl", summarise, mean_mpg = mean(mpg), n = length(mpg))
 ```
 
-（plyr 沒有 `tapply` 的對應。現代備註：plyr 的想法後來長成 `dplyr` 與 `purrr`。）
+plyr 已經不再開發，它的概念延續在 **dplyr**（處理資料框）和 **purrr**（處理串列）裡，大部分新的程式碼都使用這兩個套件。
 
 # 資料分箱
 
@@ -306,351 +282,363 @@ shingle(x, intervals=sort(unique(x)))   # intervals：向量或兩欄矩陣
 equal.count(x, ...)                     # 各箱觀測數相等
 ```
 
-## cut：連續變離散
+## cut：連續值變成類別
 
-`cut` 把數值向量切成**因子**，每個水準對應一段區間（另有 Date 版本）：
+`cut()` 把數值向量變成**因子**，每個區間一個水準；日期也有對應的版本：
 
 ```{r,eval=FALSE,echo=TRUE}
 cut(x, breaks, labels = NULL, include.lowest = FALSE, right = TRUE,
     dig.lab = 3, ordered_result = FALSE, ...)
 ```
 
-| 引數 | 說明 | 預設值 |
+| 引數 | 意義 | 預設值 |
 |---|---|---|
-| `breaks` | 箱數（一個整數）或切點（向量） | |
-| `labels` | 水準標籤 | `NULL` |
-| `include.lowest` | 邊界值算進端點箱？ | `FALSE` |
-| `right` | 區間右閉左開？ | `TRUE` |
+| `breaks` | 區間的個數（一個數字），或切點（一個向量） | |
+| `labels` | 各水準的名稱 | `NULL`（自動產生） |
+| `include.lowest` | 最小值是否歸入第一個區間？ | `FALSE` |
+| `right` | 區間是否右閉，例如 (a, b]？ | `TRUE` |
 | `dig.lab` | 自動標籤的位數 | 3 |
-| `ordered_result` | 回傳有序因子？ | `FALSE` |
+| `ordered_result` | 是否傳回有序因子？ | `FALSE` |
 
-## cut 實戰：打擊率
+## cut 的實例：氣溫分級
 
-統計各打擊率區間的球員數——書中的 `batting.2008` 資料集，按課程慣例抓取：
+把 `airquality` 的每日最高氣溫（°F）分成四級，再計算每一級有幾天：
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/batting.2008.rda",
-              temp, mode = "wb")
-load(temp)
-batting.2008.AB <- transform(batting.2008, AVG = H/AB)
-batting.2008.over100AB <- subset(batting.2008.AB, subset=(AB > 100))
-battingavg.2008.bins <- cut(batting.2008.over100AB$AVG, breaks=10)
-table(battingavg.2008.bins)
+```{r,echo=TRUE}
+temp_band <- cut(airquality$Temp, breaks = c(50, 70, 80, 90, 100),
+                 labels = c("cool", "mild", "warm", "hot"))
+table(temp_band)
 ```
 
-## make.groups：合併並標注來源
+如果改用 `breaks = 4`，R 會自己選出四個等寬的區間。預設的 `right = TRUE` 表示 70 °F 落在 (50, 70] 這一級，所以算作「cool」。
 
-`make.groups`（lattice）把多個相似物件疊成一個資料框，逐列標注出處：
+## make.groups：合併並標示來源
+
+lattice 的 `make.groups()` 把好幾個向量疊成一個資料框，並記錄每個值來自哪裡：
 
 ```{r,echo=TRUE}
 library(lattice)
-hat.sizes <- seq(from=6.25, to=7.75, by=.25)
-pants.sizes <- c(30, 31, 32, 33, 34, 36, 38, 40)
-shoe.sizes <- seq(from=7, to=12)
-head(make.groups(hat.sizes, pants.sizes, shoe.sizes), 9)
+north <- c(120, 130, 125)
+south <- c(143, 150)
+east  <- c(88, 92, 95, 90)
+make.groups(north, south, east)
 ```
+
+結果可以直接拿來做分組彙總或畫圖，例如 `bwplot(data ~ which, ...)`。
 
 # 子集
 
-## 中括號記法
+## 方括號寫法
 
-資料太多——有不相干的列，或乾脆超出記憶體？切吧。邏輯運算式當列索引、名稱向量挑欄位：
+我們常常只需要資料的一部分。用邏輯條件選列，用名稱向量選欄：
 
 ```{r,echo=TRUE}
-batting.2008.short <- batting.2008[batting.2008$yearID==2008,
-                       c("nameFirst", "nameLast", "AB", "H", "BB")]
-head(batting.2008.short, 4)
+mtcars[mtcars$cyl == 4 & mtcars$mpg > 30, c("mpg", "wt", "hp")]
 ```
+
+`&` 表示「而且」，`|` 表示「或」，`!` 表示「不是」。
 
 ## subset 函式
 
-`subset(x, subset, select, drop=FALSE)` 做不了中括號做不到的事——但更好讀，因為欄名在裡面可以*裸寫*：
+`subset(x, subset, select, drop = FALSE)` 做同樣的事。在它裡面寫欄位名稱不必加 `mtcars$`，條件很長時比較好讀：
 
 ```{r,echo=TRUE}
-batting.2008.short <- subset(batting.2008, yearID==2008,
-                             c("nameFirst", "nameLast", "AB", "H", "BB"))
-head(batting.2008.short, 4)
+subset(mtcars, cyl == 4 & mpg > 30, select = c(mpg, wt, hp))
 ```
 
-引數：`subset`——選列的邏輯運算式；`select`——選欄的運算式；`drop`——轉傳給 `[`。
+- `subset`：選列的邏輯條件；
+- `select`：要保留的欄位，也可以寫範圍（例如 `mpg:hp`）或排除（例如 `-carb`）；
+- `drop`：轉交給 `[`。
 
 ## 隨機抽樣
 
-`sample(x, size, replace=FALSE, prob=NULL)` 抽取*向量元素*的隨機樣本。反直覺的是：用在資料框上抽的是**欄位**（資料框是欄位的串列！）——所以改抽*列號*：
+`sample(x, size, replace = FALSE, prob = NULL)` 從一個**向量**隨機抽樣。先呼叫 `set.seed()`，每次執行程式時才會抽出相同的「隨機」樣本：
 
 ```{r,echo=TRUE}
-batting.2008[sample(1:nrow(batting.2008), 5), 9:14]
+set.seed(2026)
+sample(1:10, 3)
 ```
 
-更複雜的隨機子集也是同一招——隨機抽三支球隊的全部數據：
+用在資料框上時，`sample()` 會抽出**欄位**，因為資料框是由欄位組成的串列。請改為抽取列號：
 
 ```{r,echo=TRUE}
-batting.2008$teamID <- as.factor(batting.2008$teamID)
-batting.2008.3teams <- batting.2008[is.element(batting.2008$teamID,
-                         sample(levels(batting.2008$teamID), 3)), ]
-summary(batting.2008.3teams$teamID)[1:10]
+mtcars[sample(nrow(mtcars), 4), 1:4]
+chosen <- sample(unique(airquality$Month), 2)    # 隨機選兩個月份
+table(subset(airquality, Month %in% chosen)$Month)
 ```
 
-分層、群集、最大熵等進階抽樣方法，見 `sampling` 套件。
+分層抽樣或集群抽樣請參考 `sampling` 套件。
 
 # 摘要函式
 
 ## tapply
 
-`tapply(X, INDEX, FUN=, ..., simplify=)` 在因子串列 `INDEX` 定義的分組內摘要向量 `X`。各隊全壘打總數：
+`tapply(X, INDEX, FUN, ..., simplify = TRUE)` 依照 `INDEX`（一個因子，或因子組成的串列）把向量 `X` 分組，再對每一組套用 `FUN`。依汽缸數計算平均油耗：
 
 ```{r,echo=TRUE}
-tapply(X=batting.2008$HR, INDEX=list(batting.2008$teamID), FUN=sum)
+tapply(mtcars$mpg, INDEX = mtcars$cyl, FUN = mean)
 ```
 
-引數：`X`——對象；`INDEX`——因子串列，各與 `X` 等長；`FUN`；`...` 轉傳 `FUN`；`simplify`——`FUN` 回傳純量時給陣列（預設），否則串列。
+- `X`：要彙總的值；`INDEX`：分組因子，每個都和 `X` 一樣長；
+- `FUN`：彙總函式，`...` 是傳給它的其他引數；
+- `simplify`：`FUN` 只傳回一個值時，結果是陣列，否則是串列。
 
-## tapply：更豐富的摘要、更多維度
+## tapply：更豐富的彙總、更多維度
 
-`FUN` 可以回傳多個值——各聯盟打擊率的 `fivenum`（最小值、下樞紐、中位數、上樞紐、最大值）：
+`FUN` 可以傳回好幾個值。`fivenum()` 傳回最小值、下樞紐、中位數、上樞紐和最大值：
 
 ```{r,echo=TRUE}
-tapply(X=(batting.2008$H/batting.2008$AB),
-       INDEX=list(batting.2008$lgID), FUN=fivenum)
+tapply(mtcars$mpg, mtcars$cyl, fivenum)
 ```
 
-`INDEX` 也能放多個因子——聯盟×打擊慣用手的平均全壘打：
+給兩個因子組成的串列，結果就是一張表：依汽缸數（列）和變速箱（欄，0 = 自排、1 = 手排）計算的平均 mpg：
 
 ```{r,echo=TRUE}
-tapply(X=(batting.2008$HR),
-       INDEX=list(batting.2008$lgID, batting.2008$bats), FUN=mean)
+tapply(mtcars$mpg, list(mtcars$cyl, mtcars$am), mean)
 ```
 
 ## by：資料框版的 tapply
 
-`by` 是 `tapply` 的資料框手足（`INDICES` 取代 `INDEX`）——逐組計算整欄平均：
+`by(data, INDICES, FUN)` 把**資料框**分組，再對每一部分套用 `FUN`。下面依變速箱類型計算各欄平均：
 
 ```{r,echo=TRUE}
-by(batting.2008[, c("H", "2B", "3B", "HR")],
-   INDICES=list(batting.2008$lgID, batting.2008$bats), FUN=colMeans)
+by(mtcars[, c("mpg", "hp", "wt")], INDICES = mtcars$am, FUN = colMeans)
 ```
 
 ## aggregate
 
-`aggregate(x, by, FUN, ...)` 一次摘要多個欄位（時間序列版改收 `nfrequency`、`ndeltat`、`ts.eps`）。各隊合計：
+`aggregate()` 依組別彙總好幾個欄位，並傳回資料框。公式寫法最容易閱讀：
 
 ```{r,echo=TRUE}
-aggregate(x=batting.2008[, c("AB", "H", "BB", "2B", "3B", "HR")],
-          by=list(batting.2008$teamID), FUN=sum)[1:8, ]
+aggregate(cbind(mpg, hp, wt) ~ cyl, data = mtcars, FUN = mean)
 ```
 
-引數：`x`；`by`——與 `x` 等長的分組元素串列；`FUN`——純量摘要函式（時間序列預設 `sum`）；`...` 轉傳 `FUN`。
+資料框寫法做同樣的事，組別以串列提供：
+
+```{r,echo=TRUE}
+aggregate(x = mtcars[, c("mpg", "hp")], by = list(cyl = mtcars$cyl), FUN = max)
+```
+
+時間序列版本會把資料合併成較低的頻率（`nfrequency`），例如把月資料合併成季資料。
 
 ## rowsum
 
-只想按組求和？`rowsum(x, group, reorder=TRUE)` 是直達車：
+如果只需要各組的**總和**，`rowsum(x, group, reorder = TRUE, na.rm = FALSE)` 是最快的方法：
 
 ```{r,echo=TRUE}
-rowsum(batting.2008[, c("AB", "H", "BB", "2B", "3B", "HR")],
-       group=batting.2008$teamID)[1:8, ]
+rowsum(airquality[, c("Ozone", "Temp")], group = airquality$Month, na.rm = TRUE)
 ```
 
 ## 計數：tabulate 與 table
 
-`tabulate` 統計整數 1..max 各出現幾次——**不數 0**，標籤要從 1 起算（0 支全壘打的球員根本不會出現）：
+`tabulate(bin, nbins)` 計算整數 1、2、……、`nbins` 各出現幾次；0 或負數會被忽略：
 
 ```{r,echo=TRUE}
-HR.cnts <- tabulate(batting.2008$HR)
-names(HR.cnts) <- 1:length(HR.cnts)
-HR.cnts[1:12]
+tabulate(c(2, 3, 3, 5), nbins = 5)
+tabulate(mtcars$carb)      # 化油器數為 1、2、……、8 的車各有幾款
 ```
 
-**類別**值用 `table`，回傳計數的 table 物件（SAS 使用者：相當於 `PROC FREQ`）：
+對**類別**資料，`table()` 計算每個不同值出現的次數，計數會附上標籤：
 
 ```{r,echo=TRUE}
-table(batting.2008$bats)
+table(mtcars$gear)
+table(c("a", NA, "b", "a"), useNA = "ifany")
 ```
 
-`table` 的引數：`...`——因子（或可轉型者）；`exclude`——剔除的水準；`useNA`——`"no"`／`"ifany"`／`"always"`；`dnn`——維度名稱；`deparse.level`——自動命名方式。
+`table()` 的引數：要交叉的因子；`exclude`（要排除的值）；`useNA`（`"no"`、`"ifany"` 或 `"always"`：是否計算缺漏值？）；`dnn`（各維度的名稱）。
 
-## 多維表與 xtabs
+## 多維表格與 xtabs
 
-因子越多、維度越多——打擊手×投球手（再加 `lgID` 就是第三維）：
+給 `table()` 兩個因子，就得到交叉表：
 
 ```{r,echo=TRUE}
-table(batting.2008[, c("bats", "throws")])
+table(cyl = mtcars$cyl, gear = mtcars$gear)
 ```
 
-`xtabs` 用**公式**建同樣的列聯表——常常省下不少打字：
+`xtabs()` 用**公式**建立同樣的表。公式左邊放一個變數時，它會**加總**這個變數，而不是計算列數：
 
 ```{r,echo=TRUE}
-xtabs(~bats+lgID, batting.2008)
+xtabs(~ cyl + am, data = mtcars)                  # 計數
+xtabs(breaks ~ wool + tension, data = warpbreaks) # breaks 的總和
 ```
 
-數值變數也能入列：先 `cut`、再 `table`——正是前面打擊率分箱的做法。
+要交叉分析數值變數，先用 `cut()` 分組，就像前面的氣溫分級。
 
 # 重塑資料
 
-## 窄與寬，以及 t
+## 窄表與寬表，以及 t
 
-資料倉儲常一列存一個*事實*（「窄」格式）；分析可能需要一個概念一欄（「寬」格式）——反之亦然。最簡單的重塑工具是轉置 `t`（向量被當成單欄矩陣，轉出單列矩陣）：
+同樣的資訊可以存成**窄表**（長格式），每一列是一次測量；也可以存成**寬表**，每個項目一欄。分析和畫圖常常需要另一種形式。最簡單的重塑工具是轉置 `t()`，它把列和欄對調；向量會變成只有一列的矩陣：
 
 ```{r,echo=TRUE}
-m <- matrix(1:10, nrow=5)
+m <- matrix(1:6, nrow = 2)
+m
 t(m)
-t(1:10)
+t(1:4)
 ```
 
 ## stack 與 unstack
 
-以窄版報價表（代碼、日期、收盤）操作：
+取出貫穿範例中的窄表營收資料（門市、月份、營收）：
 
 ```{r,echo=TRUE}
-my.quotes.narrow <- my.quotes[, c("symbol", "Date", "Close")]
-unstacked <- unstack(my.quotes.narrow, form=Close~symbol)
+narrow <- visits[, c("store", "month", "revenue")]
+unstacked <- unstack(narrow, form = revenue ~ store)
 unstacked
-stack(unstacked)[1:6, ]
+head(stack(unstacked), 4)
 ```
 
-`form` 公式裡，右側是攤開依據的變數、左側是值。順序保留；Date 欄**消失**——`unstack` 適合「只有兩個變數重要」的資料。
+在 `form` 裡，左邊是值，右邊是其水準要變成欄位的變數。`month` 欄會因此遺失，所以 `unstack()` 適合只有兩個變數重要的資料。
 
-## reshape：長變寬
+## reshape：長格式轉寬格式
 
-`reshape` 是強大（卻出名地一體兩面）的工具。列＝日期、欄＝股票：
+base R 的 `reshape()` 會保留所有識別變數。下面讓每一列是一個月份、每家門市一欄：
 
 ```{r,echo=TRUE}
-my.quotes.wide <- reshape(my.quotes.narrow, idvar="Date",
-                          timevar="symbol", direction="wide")
-my.quotes.wide
+wide <- reshape(narrow, idvar = "month", timevar = "store",
+                direction = "wide")
+wide
 ```
 
-參數會跟著結果存進屬性（`attributes(my.quotes.wide)$reshapeWide` 記著 `idvar`、`timevar`、`varying`……）——所以**不帶引數**呼叫 `reshape(my.quotes.wide)` 就能逆轉操作。
+`reshape()` 會把它的設定存成結果的一個屬性，所以不加其他引數的 `reshape(wide)` 就能把它轉回長格式。
 
-## reshape：各種變化
+## reshape：其他變化
 
-角色互換——列＝股票、欄＝日期；或一次攜帶**多個**值欄位：
+把角色對調，就得到每家門市一列、每個月份一欄的表。也可以一次重塑好幾個值欄位：
 
 ```{r,echo=TRUE}
-reshape(my.quotes.narrow, idvar="symbol", timevar="Date",
-        direction="wide")
-my.quotes.oc <- my.quotes[, c("symbol", "Date", "Close", "Open")]
-reshape(my.quotes.oc, timevar="Date", idvar="symbol",
-        direction="wide")[, 1:5]
+reshape(narrow, idvar = "store", timevar = "month", direction = "wide")
+two_values <- visits[, c("store", "month", "customers", "revenue")]
+reshape(two_values, idvar = "store", timevar = "month",
+        direction = "wide")[, 1:5]
 ```
 
 ## reshape：引數
 
-一個函式、兩種身分——`direction="wide"` 需要 `idvar` ＋ `timevar`；`direction="long"` 需要 `varying`：
+`reshape()` 是兩個函式合而為一：`direction = "wide"` 需要 `idvar` 和 `timevar`；`direction = "long"` 需要 `varying`：
 
-| 引數 | 說明 |
+| 引數 | 意義 |
 |---|---|
 | `data` | 要重塑的資料框 |
-| `varying` | 寬格式中將攤成長格式各列的變數 |
-| `v.names` | 長格式中將變成寬格式欄位的變數 |
-| `timevar`／`idvar` | 長格式中識別觀測／群體的變數（預設 `"time"`／`"id"`） |
-| `ids`／`times` | 新 id／time 變數的值 |
-| `drop` | 排除的變數 |
-| `direction` | `"wide"` 或 `"long"` |
-| `new.row.names` | 以 id×time 產生列名？ |
-| `sep`／`split` | 寬欄名如何編碼「變數×時間」（sep 預設 `"."`） |
+| `direction` | `"wide"`（長轉寬）或 `"long"`（寬轉長） |
+| `idvar` | 識別單位的欄位，在寬格式中每個單位一列（這裡是 `store` 或 `month`） |
+| `timevar` | 其值在寬格式中會變成各個欄位的那一欄 |
+| `v.names` | 要展開的值欄位；預設是其他所有欄位 |
+| `varying` | 寬轉長時：存放同一變數在不同時間之值的那些寬欄位 |
+| `times`、`ids` | 轉成長格式時，新的時間欄與識別欄要用的值 |
+| `drop` | 重塑前要移除的欄位 |
+| `sep`、`split` | 寬欄位名稱如何組合變數與時間（預設 `"."`，例如 `revenue.Taipei`） |
+| `new.row.names` | 結果的列名 |
 
 ## reshape 套件：melt 與 cast
 
-Hadley Wickham 的 **reshape** 套件（不是那個函式！）用一個直覺模型取代上述一切：先把表格**melt（熔化）**成交易式紀錄，再把紀錄**cast（澆鑄）**成任何形狀：
+**reshape** 套件（不要和同名函式搞混）採用兩步驟的模型：先把資料 **melt**（熔化）成每次測量一列，再把這些列 **cast**（鑄造）成你需要的任何形狀：
 
 ```{r,echo=TRUE,message=FALSE,warning=FALSE}
 library(reshape)
-my.molten.quotes <- melt(my.quotes[, 1:8], id.vars=c("symbol", "Date"))
-head(my.molten.quotes)
+molten <- melt(visits[, c("store", "month", "customers", "revenue")],
+               id.vars = c("store", "month"))
+head(molten)
 ```
 
-（書中的呼叫省略了 `id.vars`——它從 CSV 匯入的 `Date` 是*因子*，`melt` 會自動認作 id。我們的是真正的 `Date` 類別，否則會被當成測量值熔掉，所以明確指名 id。）
+`id.vars` 指定用來識別一筆觀察值的欄位，其他欄位都被當成測量值。
 
-## cast：一鍋熔湯、三種形狀
+## cast：同一份熔化資料，三種形狀
 
 ```{r,echo=TRUE}
-cast(data=my.molten.quotes, variable~Date, subset=(symbol=='GE'))
-cast(data=my.molten.quotes, symbol~Date, subset=(variable=='Adj.Close'))
+cast(molten, store ~ month, subset = variable == "revenue")
+cast(molten, variable ~ store, fun.aggregate = sum)
 ```
 
-公式裡放 `|` 會回傳表格的**串列**——`cast(my.molten.quotes, Date~variable|symbol)` 給每檔股票一張報價表。
+公式說明哪些放在列（左邊）、哪些放在欄（右邊）。同一格有好幾個值時，用 `fun.aggregate` 合併，這裡是把三個月加總。公式裡加上 `|`，例如 `month ~ variable | store`，會傳回一個串列，每家門市一張表。
 
-## melt 與 cast：引數
+## melt 與 cast 的引數
 
-`melt.data.frame(data, id.vars, measure.vars, variable_name, na.rm, ...)`——`id.vars` 識別觀測、`measure.vars` 是測量值（未指定時：因子／字元欄當 id、其餘當測量）；`variable_name` 預設 `"variable"`。另有陣列與串列方法（`melt.array` 收 `varnames`；`melt.list` 遞迴熔化）。
+`melt.data.frame(data, id.vars, measure.vars, variable_name = "variable", na.rm = !preserve.na, preserve.na = TRUE, ...)`：
 
-`cast(data, formula, fun.aggregate=NULL, ..., margins, subset, fill, add.missing, value)`：
+- `id.vars`：識別用的欄位；`measure.vars`：測量值。兩者都沒給時，因子和文字欄位當作識別欄位，其他欄位當作測量值；
+- `variable_name`：存放原欄位名稱的新欄位的名稱。
 
-- `formula`——`x_1 + x_2 ~ y_1 ~ ... | list_var`，`...` 表示「其餘所有變數」、`.` 表示「沒有變數」（預設 `...~variable`）；
-- `fun.aggregate`——一格多值時的聚合方式；`margins`——計算邊際；`subset`——篩選熔化資料；`fill`／`add.missing`——處理缺席組合；`value`——值欄位名稱。
+陣列（`melt.array()`，搭配 `varnames`）和串列也有對應的方法。
 
-（現代備註：reshape 衍生出 `reshape2`，如今由 `tidyr` 的 `pivot_longer`／`pivot_wider` 接班——melt/cast 的思想一脈相承。）
+`cast(data, formula = ... ~ variable, fun.aggregate = NULL, ..., margins = FALSE, subset = TRUE, df = FALSE, fill = NULL, add.missing = FALSE, value = guess_value(data))`：
+
+- `formula`：列 `~` 欄，可再加上 `| list_var`。`...` 表示「其他所有變數」，`.` 表示「無」；
+- `fun.aggregate`：同一格有好幾個值時如何合併；`margins`：加上合計；
+- `subset`：先篩選熔化後的資料；`fill`、`add.missing`：沒有資料的組合要怎麼處理；
+- `value`：存放值的欄位名稱。
+
+後繼的 **reshape2** 和 **tidyr**（`pivot_longer()`、`pivot_wider()`）都採用同樣的兩步驟概念。
 
 # 資料清理
 
-## 清理的意義
+## 什麼是資料清理
 
 ::: {.callout-note}
-**驚喜是常態。** 作者的信用資料戰爭故事：有效的 FICO 信用分數介於 340–840，但資料裡滿是 997／998／999——那是「資料不足」之類的特殊代碼，不是超神信用。醫院紀錄：同名病人被誤併成一筆；同一病人看兩位醫生變成兩筆。清理**不是改變資料的意義**——而是辨識收集、處理、儲存過程造成的問題，修掉它們、別讓它們汙染分析。
+**真實資料總有意外。** 常見的問題有：999 或 -1 這類其實代表「缺漏」的特殊代碼；同一個類別有好幾種寫法（「Taipei」、「taipei」、「Taipei City」）；同一位顧客被輸入兩次；金額用了不同的單位或幣別；日期寫成不同的格式。**資料清理**修正的是蒐集和儲存過程中產生的這類瑕疵，**不會**改變資料的意義。請用程式碼清理，而不是手動修改，這樣每一處修改都有紀錄，也能重做。
 :::
 
-## 找出並移除重複
+## 找出並移除重複資料
 
-假設 GE 不小心在代碼清單出現兩次。`duplicated` 標記重複了前面列的列；拿它來過濾，或讓 `unique` 一步到位：
+假設台南的資料列不小心匯入了兩次。`duplicated()` 標出每一個與前面某列重複的列，`unique()` 則一步就刪除這些列：
 
 ```{r,echo=TRUE}
-my.quotes.2 <- rbind(my.quotes, my.quotes[my.quotes$symbol == "GE", ])
-duplicated(my.quotes.2)
-my.quotes.unique <- my.quotes.2[!duplicated(my.quotes.2), ]
-my.quotes.unique <- unique(my.quotes.2)        # 結果相同
-nrow(my.quotes.unique)
+visits_dup <- rbind(visits, visits[visits$store == "Tainan", ])
+nrow(visits_dup)
+duplicated(visits_dup)
+visits_clean <- visits_dup[!duplicated(visits_dup), ]
+visits_clean <- unique(visits_dup)        # 結果相同
+nrow(visits_clean)
 ```
 
 # 排序
 
 ## sort
 
+`sort()` 依遞增（或遞減）順序傳回向量的值：
+
 ```{r,echo=TRUE}
-w <- c(5, 4, 7, 2, 7, 1)
+w <- c(52, 17, 38, 17, 90)
 sort(w)
-sort(w, decreasing=TRUE)
-length(w) <- 7                      # 製造一個 NA
-sort(w)                             # na.last=NA：NA 被丟掉
-sort(w, na.last=TRUE)
-sort(w, na.last=FALSE)
+sort(w, decreasing = TRUE)
+w_na <- c(w, NA)
+sort(w_na)                  # 預設會丟掉 NA
+sort(w_na, na.last = TRUE)  # 保留 NA，放在最後
 ```
 
 ## order：排序資料框
 
-`sort` 排向量；資料框要靠**列索引的排列**，由 `order(..., na.last=, decreasing=)` 產生——它依序按各引數向量排序、以下一個向量打破平手：
+要排序資料框的列，需要的是排好順序的**列位置**。`order()` 提供這些位置，用它們取值就能重新排列各列：
 
 ```{r,echo=TRUE}
-v <- c(11, 12, 13, 15, 14)
-order(v)
-v[order(v)]
-u <- c("pig", "cow", "duck", "horse", "rat")
-w <- data.frame(v, u)
-w[order(w$v), ]
+price <- c(45, 25, 890, 220)
+order(price)                # 最小值的位置，再來是次小值的位置……
+price[order(price)]
+items <- data.frame(item = c("Notebook", "Pen", "Backpack", "Mug"), price)
+items[order(items$price), ]
+items[order(-items$price), ]   # 加負號：遞減（只適用於數字）
 ```
 
-## 按一欄或多欄排序
+## 依一個或多個欄位排序
 
-報價表按收盤價排；再按代碼排、收盤價打破平手：
+`order()` 可以接收好幾個向量：第一個向量相同時，用第二個決定順序，依此類推：
 
 ```{r,echo=TRUE}
-my.quotes[order(my.quotes$Close), ][1:5, 1:6]
-my.quotes[order(my.quotes$symbol, my.quotes$Close), ][1:6, 1:6]
+visits[order(visits$revenue), c("store", "month", "revenue")][1:4, ]
+visits[order(visits$store, -visits$revenue), c("store", "month", "revenue")]
 ```
 
-## 按全部欄位排序：do.call
+## 依所有欄位排序：do.call
 
-整個資料框排序藏著陷阱：`order(my.quotes)` 把資料框當*一條長向量*。`order` 想要的是一串向量——用 `do.call` 把資料框的欄位攤成引數送進去：
+`order(visits)` 並不會依每一欄排序，因為 `order()` 要的是一個個獨立的向量，而不是一個資料框。`do.call()` 會以串列中的元素作為引數來呼叫函式；資料框是由欄位組成的串列，所以下面就把每一欄都傳給了 `order()`：
 
 ```{r,echo=TRUE}
-do.call(order, my.quotes)
-my.quotes[do.call(order, my.quotes), ][1:6, 1:6]
+do.call(order, visits)
+visits[do.call(order, visits), c("store", "month", "revenue")][1:4, ]
 ```
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 12 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

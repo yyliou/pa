@@ -45,161 +45,165 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## The Grammar Lesson
 
-Learning a computer language is much like learning a spoken one (only simpler). A tourist can survive on memorized phrases; Chapter 3 gave you those phrases. But to *speak* fluently you need grammar — verb conjugation, sentence structure. This chapter is R's grammar lesson, built on four ideas:
+Chapter 3 showed *what* R can do. This chapter explains *how* R reads and runs your code. Four ideas carry the whole language:
 
-- programs are built from **expressions**;
-- expressions operate on **objects**;
-- names are **symbols** bound to objects;
-- work is done by **functions** — and functions are objects too.
+- a program is a series of **expressions**;
+- expressions work on **objects**;
+- names are **symbols** that point to objects;
+- all work is done by **functions**, and functions are objects too.
 
-Master these and the detailed syntax of Chapter 6 will feel inevitable rather than arbitrary.
+With these four ideas, the detailed rules in Chapter 6 become easy to follow.
 
 ## Expressions
 
-R code is a series of **expressions**: assignments, conditionals, arithmetic, and more — each evaluated to produce a value:
+R code is a series of **expressions**. Each expression is evaluated and produces a value. Assignments, comparisons and arithmetic are all expressions:
 
 ```{r,echo=TRUE}
-x <- 1
-if (1 > 2) "yes" else "no"
-127 %% 10
+y <- 10
+if (y > 5) "big" else "small"
+y %/% 3          # integer division
 ```
 
-Expressions are composed of objects and functions, and may be separated by newlines **or semicolons**:
+Expressions are separated by a new line or by a **semicolon**:
 
 ```{r,echo=TRUE}
-"this expression will be printed"; 7 + 13; exp(0+1i*pi)
+"first expression"; 2 * 21; sqrt(2)
 ```
 
 ## Objects
 
-All R code manipulates **objects** — "things" represented by the computer. Numeric vectors, character vectors, lists, and functions are all objects:
+Everything R works with is an **object**: a value stored in memory. Vectors, lists and functions are all objects:
 
 ```{r,echo=TRUE}
-c(1, 2, 3, 4, 5)                       # a numeric vector (five elements)
-"This is an object too"               # a character vector (one element)
-list(c(1,2,3,4,5), "This is an object too", "this whole thing is a list")
-function(x, y) { x + y }               # a function is an object as well
+c(2.5, 3.1, 4.8)                 # a numeric vector with three elements
+"a single piece of text"         # a character vector with one element
+list(42, "text", c(TRUE, FALSE)) # a list holding three different objects
+function(a, b) a * b             # a function is an object as well
 ```
 
 ## Symbols
 
-Formally, variable names in R are **symbols**. Assigning a value to a name binds the symbol to the object *in the current environment* — and, a touch tautologically, an environment is the set of symbols defined in a given context:
+A name such as `rate` is called a **symbol**. Assignment **binds** a symbol to an object. The binding is recorded in an **environment**, a table that pairs names with objects:
 
 ```{r,echo=TRUE}
-x <- 1     # binds symbol "x" to object 1 in the current environment
+rate <- 0.05     # the symbol rate now points to the object 0.05
 ```
 
-Chapter 8 treats symbols and environments in full; for now, just remember that a name and the thing it names are different objects.
+The name and the object it points to are two separate things. Chapter 8 explains symbols and environments in detail.
 
 # Functions
 
 ## All Work Is Done by Functions
 
-A **function** takes input objects (its **arguments**) and returns an output object. Every statement — setting variables, doing arithmetic, looping — can be written as a function call. The book's demonstration starts with a humble vector:
+A **function** takes objects as **arguments** and returns an object. Every R statement, including assignment, arithmetic and indexing, is a function call underneath. Start with a vector:
 
 ```{r,echo=TRUE}
-animals <- c("cow", "chicken", "pig", "tuba")
-animals[4] <- "duck"     # the normal way to fix element 4
-animals
+scores <- c(72, 85, 90, 64)
+scores[4] <- 68        # the usual way to change element 4
+scores
 ```
 
-That bracket assignment is *parsed into* a call to the function `[<-` (the full expansion also rebinds the result: ``animals <- `[<-`(animals, 4, "duck")``). Calling it directly:
+R translates `scores[4] <- 68` into a call to a function named `` `[<-` `` and assigns the result back: ``scores <- `[<-`(scores, 4, 68)``. Calling that function directly:
 
 ```{r,echo=TRUE}
-animals <- c("cow", "chicken", "pig", "tuba")
-`[<-`(animals, 4, "duck")
+scores <- c(72, 85, 90, 64)
+`[<-`(scores, 4, 68)   # returns a modified copy, which is printed
+scores                 # unchanged, because the result was not assigned
 ```
-
-(Two subtle differences: called directly the result *is* auto-printed — and without the rebinding step, `animals` itself is left unchanged.)
 
 ## Why Care That Everything Is a Function Call? {.tight}
 
-In practice you would never write `` `[<-`(animals, 4, "duck") `` — bracket notation is far easier to read. But knowing the function is there means you can **inspect its code**, **read its help page**, or **write methods with the same name** for your own classes (Chapter 10). More pretty-vs-functional pairs:
+Nobody writes `` `[<-`(scores, 4, 68) `` in real code, because the bracket form is much easier to read. Knowing that a function sits behind each operator still helps. You can read its help page (`` ?`[<-` ``), look at its code, and write your own versions of it for new classes (Chapter 10). More pairs of the usual and the functional form:
 
 ```{r,echo=TRUE}
-apples <- 3            # pretty assignment
-`<-`(oranges, 4)       # functional form of assignment
-apples + oranges       # pretty arithmetic
-`+`(apples, oranges)   # functional form
-if (apples > oranges) "apples are better" else "oranges are better"
-`if`(apples > oranges, "apples are better", "oranges are better")
+cats <- 3                  # usual assignment
+`<-`(dogs, 5)              # functional form of assignment
+cats * dogs                # usual arithmetic
+`*`(cats, dogs)            # functional form
+if (cats > dogs) "more cats" else "more dogs"
+`if`(cats > dogs, "more cats", "more dogs")
 ```
 
 ```{r,echo=TRUE}
-x <- c("apple","orange","banana","pear")
-x[2]                   # pretty vector reference
-`[`(x, 2)              # functional form
+city <- c("Taipei", "Hsinchu", "Taichung")
+city[2]                    # usual indexing
+`[`(city, 2)               # functional form
 ```
 
 ## Objects Are Copied in Assignment
 
-In assignment statements, most objects are **immutable**: R copies the object, not merely a reference to it. (Immutability is a virtue — it prevents whole categories of errors, e.g., in multithreaded programs.)
+After `b <- a`, the two names behave as **independent copies**. Changing one does not change the other:
 
 ```{r,echo=TRUE}
-u <- list(1)
-v <- u
-u[[1]] <- "hat"
-u
-v          # v still holds the original
+a <- c(1, 2, 3)
+b <- a
+a[1] <- 100
+a
+b          # still the original values
 ```
 
-This holds for vectors, lists, and most other primitive objects.
+This rule holds for vectors, lists and most other objects. It protects you from a common bug in other languages, where two names share one object and a change through one name unexpectedly shows up under the other.
 
 ## Copying Applies to Function Calls Too
 
-Arguments are copied as well. This function sets the `i`th element of `x` to 4 — and accomplishes nothing visible:
+A function works on a **copy** of its arguments. Changes made inside the function do not reach the original object:
 
 ```{r,echo=TRUE}
-f <- function(x, i) { x[i] = 4 }
-w <- c(10, 11, 12, 13)
-f(w, 1)
-w          # untouched: w was copied into x
+double_first <- function(v) {
+  v[1] <- v[1] * 2
+  v
+}
+prices <- c(10, 20, 30)
+double_first(prices)   # returns a changed copy
+prices                 # the original is unchanged
 ```
 
-Technically, the interpreter copies the object bound to `w` and binds the symbol `x` to the copy; the modification happens only inside the function's context. (Mutable objects and pass-by-reference become possible with environments — Chapter 8.)
+To keep the change, assign the result: `prices <- double_first(prices)`. (Environments, in Chapter 8, are the exception: they are not copied.)
 
 ::: {.callout-note}
-**Semantics vs. performance.** R *behaves as if* every assignment copies, but often modifies objects **in place** — e.g., `v <- 1:100; v[50] <- 27` alters the vector without copying it. Identical meaning, much better speed. Details live in the *R Internals* guide.
+**Copy only when needed.** R does not copy data at the moment of `b <- a`. Both names share the data until one of them is modified, and only then is a copy made. This strategy is called **copy-on-modify**. The result behaves exactly like a copy, but it saves memory and time.
 :::
 
 ## Everything in R Is an Object
 
-Not just data: **functions, symbols, even expressions** are objects. A function name is really a symbol pointing at a function object (a relationship itself stored in an environment object). The same symbol can hold a number one moment and a function the next:
+Data are objects, and so are **functions, symbols and even expressions**. A function's name is just a symbol that points to a function object. The same name can point to a number at one moment and to a function the next:
 
 ```{r,error=TRUE,echo=TRUE}
-x <- 1
-x
-x(2)                     # x is not (yet) a function
-x <- function(i) i^2
-x
-x(2)
+sq <- 5
+sq
+sq(3)                    # error: sq is a number, not a function
+sq <- function(n) n^2
+sq(3)
 ```
 
-You can even write R code that constructs new functions — in principle, a function that rewrites its own definition.
+Because functions are objects, R code can create new functions while it runs, or pass functions to other functions (Chapter 9).
 
 # Special Values
 
 ## NA: Missing Values
 
-`NA` ("not available") represents **missing values** — common in loaded text data, and substituted for database `NULL`s. Expanding a structure beyond its defined values fills the new cells with `NA`:
+`NA` ("not available") marks a **missing value**, for example a temperature that was never recorded. Calculations involving `NA` usually return `NA`, because the true answer is unknown:
 
 ```{r,echo=TRUE}
-v <- c(1, 2, 3)
-length(v) <- 4
-v
+temps <- c(31, 29, NA, 33)
+mean(temps)                 # unknown, because one value is missing
+mean(temps, na.rm = TRUE)   # ignore the missing value
+is.na(temps)                # which values are missing?
 ```
+
+Many functions offer an `na.rm` argument. Use `is.na()` to find missing values. `temps == NA` does not work, because any comparison with `NA` is itself `NA`.
 
 ## Inf, -Inf, and NaN
 
-Numbers too big to represent become **infinity**, signed accordingly — also the result of dividing by zero:
+Dividing a nonzero number by zero, or a result too large to store, gives **infinity**:
 
 ```{r,echo=TRUE}
-2 ^ 1024
-- 2 ^ 1024
-1 / 0
+10 / 0
+-10 / 0
+exp(1000)
 ```
 
-Computations that make no sense yield **`NaN`** ("not a number"):
+A calculation without a meaningful answer gives **`NaN`** ("not a number"):
 
 ```{r,echo=TRUE}
 Inf - Inf
@@ -208,12 +212,15 @@ Inf - Inf
 
 ## NULL
 
-The symbol `NULL` always points to one special object: the **null object**.
+`NULL` is a special object that means **"nothing here"**. Functions use it as the default for optional arguments, and some functions return it.
 
-- Often used as a function argument meaning "no value supplied"; some functions also return it.
-- `NULL` is **not** the same as `NA`, `Inf`, `-Inf`, or `NaN` — it is not a value at all, but the absence of one.
+- `NA` is a placeholder for a value that exists but is unknown. `NULL` is no value at all.
+- Compare what happens when each is put into a vector:
 
 ```{r,echo=TRUE}
+c(1, NA, 3)     # NA keeps its place: three elements
+c(1, NULL, 3)   # NULL disappears: two elements
+length(NULL)
 is.null(NULL)
 ```
 
@@ -221,122 +228,127 @@ is.null(NULL)
 
 ## Automatic Type Conversion
 
-Call a function with the "wrong" type and R tries to **coerce** the value so the call still works. Two mechanisms operate automatically:
-
-- **formal objects:** generic functions lacking an exact method look for a coercion method to a type that has one (creating such methods: Chapter 10);
-- **built-in types:** R converts from more specific to more general types on its own:
+If a value has the wrong type for an operation, R tries to **coerce** it (convert it) so that the operation can still run. A vector holds one type only, so mixing in a text value turns the whole vector into text:
 
 ```{r,echo=TRUE}
-x <- c(1, 2, 3, 4, 5)
-typeof(x); class(x)
-x[2] <- "hat"          # one character value forces the whole vector over
-x
-typeof(x); class(x)
+x <- c(10, 20, 30)
+typeof(x)
+x[2] <- "twenty"       # one text value
+x                      # every element is now text
+typeof(x)
 ```
+
+Note the quotes around `"10"` and `"30"`. They are no longer numbers, so `x[1] + 1` would now fail. Formal (S4) classes can also define their own conversion rules (Chapter 10).
 
 ## The Coercion Rules
 
-- Logical values become numbers: `TRUE` → 1, `FALSE` → 0.
-- Values convert to the **simplest type that can represent all the information**.
-- The ordering is roughly: logical < integer < numeric < complex < character < list.
-- `raw` objects are not converted to other types.
-- Object **attributes are dropped** during coercion.
-- To inhibit coercion when passing arguments, wrap the value in `I()` (the `AsIs` function) — see `?AsIs`.
+When types are mixed, R converts to the **most general type** that can hold all the values. From least to most general:
+
+`logical` → `integer` → `double` (numeric) → `complex` → `character` → `list`
+
+```{r,echo=TRUE}
+c(TRUE, 2L, 3.5)          # logical and integer become double
+c(1, "a", TRUE)           # everything becomes character
+sum(c(TRUE, FALSE, TRUE)) # TRUE counts as 1, FALSE as 0
+```
+
+- `TRUE` becomes 1 and `FALSE` becomes 0. Summing a logical vector therefore counts the `TRUE` values.
+- `raw` values are never converted automatically, and conversion drops an object's attributes.
+- To pass a value to a function exactly as it is, wrap it in `I()` (see `?AsIs`).
 
 ::: {.callout-note}
-**Why so permissive?** Strongly typed languages (Java) raise exceptions instead of converting. John Chambers, S's designer, recalled that early S "made as many cases work as possible," but the later, formal conclusion was that converting richer types to simpler ones *in all situations* breeds confusing, untrustworthy results. In daily practice — numeric vectors of one type — coercion rarely bites.
+**A trade-off.** Automatic conversion makes quick work easy. It can also hide mistakes, such as a typo that turns a numeric column into text. When results look odd, check the type with `typeof()` or `str()`.
 :::
 
 # The R Interpreter
 
 ## Parse, Substitute, Evaluate
 
-R is an **interpreted** language: the interpreter executes your expressions directly, with no compile step (unlike C, C++, Java; like LISP, Perl, JavaScript). For each expression, the interpreter:
+R is an **interpreted** language. It runs each expression directly instead of first compiling the whole program, as C or Java do. For every expression, the interpreter:
 
-1. **parses** it, translating syntactic sugar into functional form;
-2. **substitutes** objects for symbols where appropriate;
-3. **evaluates** it, returning an object — recursively for complex expressions.
+1. **parses** it: reads the text and rewrites the convenient notation as function calls;
+2. **substitutes** the objects that the symbols point to;
+3. **evaluates** the calls and returns the resulting object, working from the innermost call outward.
 
-Example: typing `x <- 1` becomes the call `` `<-`(x, 1) ``, which binds 1 to `x` in the current environment and returns 1.
+For example, `total <- 2 + 3` is parsed into `` `<-`(total, `+`(2, 3)) ``. R first evaluates `` `+`(2, 3) `` to get 5, then binds `total` to 5.
 
 ## Walking Through a Conditional
 
-With `x` bound to 1, consider:
-
 ```{r,echo=TRUE}
-x <- 1
-if (x > 1) "orange" else "apple"
+stock <- 0
+if (stock > 0) "in stock" else "sold out"
 ```
 
-The interpreter parses the line as an if-then-else structure, evaluates the **condition** `(x > 1)` first — false — and therefore *never evaluates* `"orange"`; it evaluates the expression after `else` and returns `"apple"`. In special cases like this, **not all arguments are evaluated** — which is why `if` cannot be an ordinary function. And whatever an expression returns at the console gets handed to `print`.
+R evaluates the **condition** `stock > 0` first. It is `FALSE`, so R evaluates only the expression after `else` and returns `"sold out"`. The expression `"in stock"` is never evaluated.
+
+An ordinary function evaluates the arguments it uses. `if` evaluates only one branch, which is why R treats it as a special case of function. At the console, the returned value is then passed to `print()`.
 
 ## .Internal and .Primitive {.tight}
 
-Some functionality lives inside the R system itself:
+Many R functions are written in R, but the heavy lifting is often done by compiled C code inside R:
 
-- Many functions call internal system code via **`.Internal`** (or its sibling **`.External`**) — e.g., the graphics workhorse, which nowadays goes through `.External.graphics`:
+- Many functions hand the work to C code through **`.Internal()`**. `nchar()` from Chapter 3 is an example:
 
 ```{r,echo=TRUE}
-plot.xy
+nchar
 ```
 
-- Where even `.Internal`'s calling overhead is too high, functions are implemented entirely internally via **`.Primitive`** — reserved for a few performance-critical basics:
+- A small set of very basic functions are **primitives**, implemented entirely in C for speed. Printing one shows only a `.Primitive()` call:
 
 ```{r,echo=TRUE}
-`<-`
+sum
 ```
 
 # Seeing How R Works
 
 ## quote: Parsing Without Evaluating
 
-Because R expressions are R objects, you can parse — or partially evaluate — expressions and inspect the result. The `quote()` function parses its argument but does *not* evaluate it, returning a **language object**:
+R expressions are themselves R objects, so you can capture one and look inside. `quote()` parses its argument **without evaluating it** and returns a **language object**:
 
 ```{r,echo=TRUE}
-typeof(quote(if (x > 1) "orange" else "apple"))
-quote(if (x > 1) "orange" else "apple")   # the print method isn't very informative...
+typeof(quote(if (stock > 0) "in stock" else "sold out"))
+quote(if (stock > 0) "in stock" else "sold out")   # printing just shows the code
 ```
 
 ## The Parse Tree {.tight}
 
-...but convert the language object **to a list** and the structure appears — this is the expression's parse tree:
+Converting the language object to a list reveals its structure, the **parse tree**:
 
 ```{r,echo=TRUE}
-as(quote(if (x > 1) "orange" else "apple"), "list")
+as.list(quote(if (stock > 0) "in stock" else "sold out"))
 ```
 
-Apply `typeof` to every element to label the tree (here using `lapply` — and thanks to coercion, the `as` is optional):
+`typeof()` applied to each part labels the pieces:
 
 ```{r,echo=TRUE}
-lapply(as(quote(if (x > 1) "orange" else "apple"), "list"), typeof)
+lapply(as.list(quote(if (stock > 0) "in stock" else "sold out")), typeof)
 ```
 
-Observations: the `else` keyword vanishes in parsing; the first element is a **symbol** referring to the `if` function — so even special syntax becomes *function name first, arguments after*, exactly like any call. For constants, the list has a single item: `as.list(quote(1))`.
+- The first element is the **symbol** `if`, a function name. The condition and the two branches follow as its arguments.
+- The word `else` is gone. It only helps humans read the code.
+- Every expression has this shape: a function name first, then the arguments.
 
 ## Sugar Exposed, and deparse {.tight}
 
-The bracket lookup `x[2]` and its functional twin parse to the *identical* tree:
+The convenient form `city[2]` and the functional form produce the **same** parse tree:
 
 ```{r,echo=TRUE}
-as.list(quote(x[2]))
-as.list(quote(`[`(x, 2)))
+as.list(quote(city[2]))
+as.list(quote(`[`(city, 2)))
 ```
 
-The translation is irreversible — both collapse to one tree — but `deparse` turns a parse tree back into properly formatted R code, choosing the pretty syntax:
+`deparse()` goes the other way. It turns a parse tree back into R code and always chooses the convenient form:
 
 ```{r,echo=TRUE}
-deparse(quote(x[2]))
-deparse(quote(`[`(x, 2)))
+deparse(quote(`[`(city, 2)))
 ```
 
 ::: {.callout-tip}
-**Tools to carry through the book:** `quote`, `substitute`, `typeof`, `class`, and `methods` let you watch the interpreter parse and dispatch. When R surprises you, these are your microscope.
+**Tools for the rest of the course:** `quote()`, `typeof()`, `class()` and `str()` let you see what R is really doing. When R surprises you, inspect the objects involved with them.
 :::
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 5 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

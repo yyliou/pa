@@ -43,407 +43,392 @@ knitr::opts_chunk$set(fig.align = "center")
 
 # **兩套物件系統**
 
-## 支援 OOP 的函數式語言
+## 支援物件導向的函數式語言
 
-R 骨子裡是**函數式**語言——寫函數式程式完全是好做法。但 R 也支援**物件導向程式設計（OOP）**：Java、C#、Ruby、C++ 的主流範式。許多 R 套件以 R 物件打造，包括核心的 `stats`、`lattice` 與 `ggplot2`。OOP 在表示複雜事物（統計模型、圖表）時特別好用。
+R 主要是一種**函數式**（functional）語言：你讓資料依序通過一個個函式來完成工作。它也支援**物件導向程式設計**（object-oriented programming，OOP），也就是 Java、C#、Python 組織程式的方式。R 本身有許多部分是用物件建構的：`lm()` 的模型結果、lattice 和 ggplot2 的圖、日期和因子都是。物件很適合表示由許多部分組成的東西，例如估計好的模型或一張圖。
 
-R 有兩套機制並存，皆承自 S：
+R 有兩套傳統的物件系統，都承襲自 S 語言：
 
-- **S3**（約 1990）：用 class 屬性實現單引數方法。經典建模軟體用 S3，所以它無所不在。
-- **S4**：正式的類別與方法——多重分派、抽象型別、精緻的繼承。許多較新套件採用，Bioconductor 用得尤其多。
+- **S3**（約 1990 年）：非正式。類別只是一個屬性，方法依名稱找到。大部分 base R 和傳統的模型函式都使用 S3。
+- **S4**：正式。類別要宣告有型別的槽（slot），物件會經過有效性檢查，方法也可以依多個引數來選擇。Bioconductor 和許多較新的套件使用 S4。
 
-書中建議：*新的*抽象用 **S4** 打造；**S3** 也得學，因為你必須閱讀並擴充大量使用它的既有程式碼。
+S3 到處都是，所以你必須*讀得懂*；自己*設計*較大型的新類別時，S4 是不錯的選擇。
 
-## 以時間序列認識關鍵概念
+## 以銀行帳戶說明核心概念
 
-時間序列——等距時間間隔的測量值，有起點、終點、頻率——讓每個 OOP 概念都變具體：
+銀行帳戶是很方便的例子，因為每個 OOP 概念都有日常生活中的對應：
 
-- **類別（class）**是正式定義；每個實際的時間序列是一個**實例（instance）**；操作該類別的函式是**方法（method）**；
-- 把儲存細節（資料框？向量？文字？）藏在方法之後，叫**封裝（encapsulation）**；
-- 體重紀錄類別*重用*時間序列的機制、只增添不同之處，這展示了**繼承（inheritance）**——時間序列是**父類別**、體重紀錄是**子類別**；
-- 同一個名字（`period`）對不同類別各自做對的事，叫**多型（polymorphism）**；
-- 由多個成分類別組成新類別叫**組合（composition）**——繼承一個以上的類別叫**多重繼承**，R 是允許的。
+- **類別**（class）是藍圖（每個帳戶要記錄哪些東西）；每個實際的帳戶是一個**實例**（instance）；為這個類別寫的函式，例如 `deposit()`，稱為**方法**（method）。
+- 使用者透過 `deposit()` 改變餘額，而不是直接修改存起來的數字。像這樣把內部細節藏起來，稱為**封裝**（encapsulation）。
+- 儲蓄帳戶就是帳戶再加上利率：它沿用帳戶的一切，只增加不同的部分，這就是**繼承**（inheritance）。`Account` 是**父類別**（superclass），`SavingsAccount` 是**子類別**（subclass）。
+- 同一個函式名稱對不同類別都能做出正確的事（帳戶的 `summary()`、數字的 `summary()`、模型的 `summary()`），稱為**多型**（polymorphism）。
+- 一個類別也可以同時從好幾個父類別建構出來，這是**多重繼承**（multiple inheritance），R 允許這樣做。
 
-（沒錯，R 早有時間序列類別——`stats` 裡的 S3 類別 `ts`。這是故意的：我們先用 S4 重蓋一遍，再解剖 S3 原版。）
+接下來幾頁用 S4 實作這個例子。
 
 # S4 實作範例
 
-## setClass：定義 TimeSeries
+## setClass：定義 Account
 
-槽位（slot）是物件存放資訊的地方。我們用三個槽位表示時間序列——資料、起始時間、結束時間（單位、頻率、週期都能推導）：
+**槽**（slot）是物件存放資訊的具名欄位。一個帳戶需要三個槽：
 
 ```{r,echo=TRUE}
-setClass("TimeSeries",
+setClass("Account",
   representation(
-    data="numeric",
-    start="POSIXct",
-    end="POSIXct"
+    owner    = "character",
+    balance  = "numeric",
+    currency = "character"
   )
 )
 ```
 
-`representation` 說明每個槽位所裝物件的類別。
+`representation()` 列出每個槽，以及它必須存放的物件類別。例如把文字放進 `balance` 就會被拒絕。
 
 ## new：建立實例
 
-`new` 是通用建構子：第一個引數是類別名，其餘填入槽位。S4 預設的列印方法逐一顯示槽位：
+`new()` 建立某個類別的物件：第一個引數是類別名稱，具名引數則填入各個槽。預設情況下，印出 S4 物件會列出它所有的槽：
 
 ```{r,echo=TRUE}
-my.TimeSeries <- new("TimeSeries",
-  data=c(1, 2, 3, 4, 5, 6),
-  start=as.POSIXct("07/01/2009 0:00:00", tz="GMT",
-                   format="%m/%d/%Y %H:%M:%S"),
-  end=as.POSIXct("07/01/2009 0:05:00", tz="GMT",
-                 format="%m/%d/%Y %H:%M:%S"))
-my.TimeSeries
+acct <- new("Account", owner = "Mia", balance = 1200, currency = "TWD")
+acct
+acct@balance          # @ 讀取一個槽
 ```
 
-## setValidity：拒絕壞物件
+## setValidity：拒絕不合理的物件
 
-不是所有槽位值都合理：`end` 不能早於 `start`，兩者長度都得是 1。用 `setValidity` 註冊驗證函式、用 `validObject` 檢查：
+光有槽的型別，不能保證值是合理的：餘額不應該是負數，貨幣代碼應該是三個字母。`setValidity()` 登記一個檢查函式，它傳回 `TRUE`，或一段說明問題的訊息：
 
 ```{r,echo=TRUE}
-setValidity("TimeSeries",
-  function(object) {
-    object@start <= object@end &&
-    length(object@start) == 1 &&
-    length(object@end) == 1
-  }
-)
-validObject(my.TimeSeries)
+setValidity("Account", function(object) {
+  if (length(object@balance) != 1 || object@balance < 0)
+    return("balance must be a single non-negative number")
+  if (nchar(object@currency) != 3)
+    return("currency must be a 3-letter code such as TWD")
+  TRUE
+})
+validObject(acct)     # acct 通過檢查，所以什麼都不印
 ```
 
-（也可以在 `setClass` 時就指定驗證函式——見其完整定義。）
+檢查函式也可以直接透過 `setClass()` 的 `validity` 引數提供。
 
-## 驗證的實際效果
+## 有效性檢查的實際運作
 
-從此 `new` 會檢查每個候選物件、拒絕不合格者：
+從現在起，`new()` 會檢查它建立的每一個物件：
 
 ```{r,error=TRUE,echo=TRUE}
-good.TimeSeries <- new("TimeSeries",
-  data=c(7, 8, 9, 10, 11, 12),
-  start=as.POSIXct("07/01/2009 0:06:00", tz="GMT",
-                   format="%m/%d/%Y %H:%M:%S"),
-  end=as.POSIXct("07/01/2009 0:11:00", tz="GMT",
-                 format="%m/%d/%Y %H:%M:%S"))
-bad.TimeSeries <- new("TimeSeries",
-  data=c(7, 8, 9, 10, 11, 12),
-  start=as.POSIXct("07/01/2009 0:06:00", tz="GMT",
-                   format="%m/%d/%Y %H:%M:%S"),
-  end=as.POSIXct("07/01/1999 0:11:00", tz="GMT",
-                 format="%m/%d/%Y %H:%M:%S"))   # 還沒開始就結束了！
+ok_acct  <- new("Account", owner = "Ben", balance = 50, currency = "USD")
+bad_acct <- new("Account", owner = "Cai", balance = -10, currency = "TWD")
 ```
 
-## 第一個方法：period
+第二個帳戶被拒絕，並顯示我們寫的訊息，所以餘額為負的帳戶永遠不會存在。
 
-從槽位計算週期的普通函式：
+## 第一個方法：deposit
+
+一個普通的函式，把錢存進帳戶，並傳回更新後的帳戶：
 
 ```{r,echo=TRUE}
-period.TimeSeries <- function(object) {
-  if (length(object@data) > 1) {
-    (object@end - object@start) / (length(object@data) - 1)
-  } else {
-    Inf
-  }
+deposit_account <- function(object, amount) {
+  object@balance <- object@balance + amount
+  validObject(object)
+  object
 }
 ```
 
-`@` 運算子直探槽位——那是實作者的視角。使用者該得到更友善的動詞；泛型函式登場。
+`@` 運算子直接取用槽，這對撰寫類別的人來說沒問題；但使用者應該拿到簡單的動詞，這正是**泛型函式**的作用。
 
-## setGeneric：series
+## setGeneric：balance
 
-想從*任何*合適的物件抽出資料序列——多型——先定義函式、再升格為**泛型**；舊的函式主體成為預設方法：
+泛型函式可以為不同類別提供不同的方法。先寫一個普通函式，再用 `setGeneric()` 把它變成泛型函式，原本的函式就成為預設方法：
 
 ```{r,echo=TRUE}
-series <- function(object) { object@data }
-setGeneric("series")
-series(my.TimeSeries)
-showMethods("series")
+balance <- function(object) object@balance
+setGeneric("balance")
+balance(acct)
+showMethods("balance")
 ```
 
-（OOP 術語稱此為函式的*多載（overloading）*。）
+現在使用者只要呼叫 `balance(acct)`，完全不必知道槽的名稱。
 
-## setMethod：替 TimeSeries 註冊 period
+## setMethod：Account 的 deposit
 
-建立泛型 `period`，再把 `period.TimeSeries` 註冊為 `TimeSeries` 簽名的方法：
+也可以先宣告泛型函式，之後再補上方法。`standardGeneric()` 標示的是 R 選擇方法的地方：
 
 ```{r,echo=TRUE}
-period <- function(object) { object@period }
-setGeneric("period")
-setMethod(period, signature=c("TimeSeries"), definition=period.TimeSeries)
-period(my.TimeSeries)
+setGeneric("deposit", function(object, amount) standardGeneric("deposit"))
+setMethod("deposit", signature = "Account", definition = deposit_account)
+acct <- deposit(acct, 300)
+balance(acct)
 ```
 
-呼叫泛型，R 依類別分派到正確的定義。
+呼叫 `deposit()` 時，R 會查看引數的類別，執行對應的方法，這個步驟稱為**分派**（dispatch）。
 
-## 為既有泛型寫方法——連運算子也行
+## 為既有的泛型函式加方法：連運算子也可以
 
-你可以替既存的泛型（如 `summary`）掛上方法——甚至**運算子**：
+你可以為已經存在的泛型函式加上方法，包括負責自動列印的 `show()`，以及 `+` 這類運算子：
 
 ```{r,echo=TRUE}
-setMethod("summary", signature="TimeSeries",
-  definition=function(object, ...) {
-    print(paste(object@start, " to ", object@end, sep="", collapse=""))
-    print(paste(object@data, sep="", collapse=","))
-  }
-)
-summary(my.TimeSeries)
-setMethod("[", signature=c("TimeSeries"),
-  definition=function(x, i, j, ..., drop) { x@data[i] }
-)
-my.TimeSeries[3]
+setMethod("show", signature = "Account", definition = function(object) {
+  cat("Account of", object@owner, ":", object@balance, object@currency, "\n")
+})
+acct                                   # 列印時改用我們的 show 方法
+setMethod("+", signature = c("Account", "numeric"),
+  definition = function(e1, e2) deposit(e1, e2))
+acct + 500
 ```
 
 ::: {.callout-note}
-一個陷阱：S4 物件的*自動列印*走的是 `show()` 而非 `print`——想改主控台顯示，定義 `show` 方法。`?S4groupGeneric` 記載的是*群組*泛型（`Arith`、`Compare`、`Ops`……）；後面的 S3 一節有更多說明。
+S4 物件是透過 `show()` 而不是 `print()` 列印的，所以要改變它在主控台上的樣子，就定義 `show` 方法。算術和比較運算子屬於**群組泛型函式**（`Arith`、`Compare`、`Ops`），說明見 `?S4groupGeneric`。
 :::
 
-## 繼承：WeightHistory
+## 繼承：SavingsAccount
 
-體重紀錄＝時間序列＋姓名與身高。`contains` 宣告父類別；新類別只加自己的額外槽位：
+儲蓄帳戶是有利率的帳戶。`contains` 指定父類別，新類別只需要宣告多出來的槽：
 
 ```{r,echo=TRUE}
-setClass("WeightHistory",
-  representation(height = "numeric", name = "character"),
-  contains = "TimeSeries")
-john.doe <- new("WeightHistory",
-  data=c(170, 169, 171, 168, 170, 169),
-  start=as.POSIXct("02/14/2009 0:00:00", tz="GMT",
-                   format="%m/%d/%Y %H:%M:%S"),
-  end=as.POSIXct("03/28/2009 0:00:00", tz="GMT",
-                 format="%m/%d/%Y %H:%M:%S"),
-  height=72, name="John Doe")
+setClass("SavingsAccount",
+  representation(rate = "numeric"),
+  contains = "Account")
+sav <- new("SavingsAccount", owner = "Ann", balance = 5000,
+           currency = "TWD", rate = 0.015)
+sav                    # 使用從 Account 繼承來的 show 方法
+balance(sav)           # 以及 balance 方法
+is(sav, "Account")
 ```
 
-R 會自動驗證內嵌的 TimeSeries（你可以自己試試塞個壞的）。
+`Account` 的有效性檢查同樣適用於儲蓄帳戶，所以負的餘額仍然會被拒絕。
 
-## 多重繼承：Person ＋ TimeSeries
+## 多重繼承：Person + Account
 
-更乾淨的組合：先定義 `Person` 類別，再**同時**繼承兩者：
+帳戶持有人的資訊也可以放在獨立的類別裡。個人帳戶就同時繼承**兩個**類別：
 
 ```{r,echo=TRUE}
 setClass("Person",
-  representation(height = "numeric", name = "character"))
-setClass("AltWeightHistory",
-  contains = c("TimeSeries", "Person"))
+  representation(name = "character", birth_year = "numeric"))
+setClass("PersonalAccount",
+  contains = c("Account", "Person"))
+pa <- new("PersonalAccount", owner = "Dan", balance = 800,
+          currency = "TWD", name = "Dan Lin", birth_year = 2005)
+is(pa, "Person"); is(pa, "Account")
 ```
 
-行為一模一樣、設計略勝一籌——而且 `AltWeightHistory` 同時繼承兩個父類別的方法。
+`PersonalAccount` 擁有兩個父類別的槽，也繼承兩者的方法。
 
 ## 虛擬類別：setClassUnion
 
-加一個 `Cat` 類別——貓也有名字。想寫一個同時涵蓋人*與*貓的 `is.fluffy` 方法，就用 `setClassUnion` 在兩者之上建立**虛擬類別**：
+公司也可以開帳戶。要寫一個同時適用於個人**和**公司的方法，可以用 `setClassUnion()` 在兩者之上建立一個**虛擬類別**（virtual class）：
 
 ```{r,echo=TRUE}
-setClass("Cat",
-  representation(breed = "character", name = "character"))
-setClassUnion("NamedThing", c("Person", "Cat"))
+setClass("Company",
+  representation(name = "character", tax_id = "character"))
+setClassUnion("Holder", c("Person", "Company"))
+setGeneric("greeting", function(who) standardGeneric("greeting"))
+setMethod("greeting", "Holder", function(who) paste("Dear", who@name))
+greeting(new("Company", name = "Lin Trading Co.", tax_id = "12345678"))
+greeting(pa)          # PersonalAccount 是 Person，所以也是 Holder
 ```
 
-方法可以鎖定 `NamedThing`；但不能從它建立物件（表示法有歧義）。若在子類別（如 `Person`）另外定義 `is.fluffy`，會覆寫父類別的版本。附帶好處——類別成員資格可以檢驗：
-
-```{r,echo=TRUE}
-jane.doe <- new("AltWeightHistory",
-  data=c(130, 129, 131, 128, 130, 129),
-  start=as.POSIXct("02/14/2009 0:00:00", tz="GMT",
-                   format="%m/%d/%Y %H:%M:%S"),
-  end=as.POSIXct("03/28/2009 0:00:00", tz="GMT",
-                 format="%m/%d/%Y %H:%M:%S"),
-  height=67, name="Jane Doe")
-is(jane.doe, "NamedThing")
-is(john.doe, "TimeSeries")
-```
+虛擬類別本身不能有物件，它只是把幾個類別歸成一組，讓方法能同時適用於它們。子類別仍然可以用更專門的方法覆寫這類方法。
 
 # 深入 S4
 
-## setClass 完整簽名
+## setClass：完整的引數 {.tight}
 
 ```{r,eval=FALSE,echo=TRUE}
 setClass(Class, representation, prototype, contains=character(),
          validity, access, where, version, sealed, package,
-         S3methods = FALSE)
+         S3methods = FALSE, slots)
 ```
 
-| 引數 | 說明 |
+| 引數 | 意義 |
 |---|---|
-| `Class` | 新類別的名稱（唯一必填） |
-| `representation` | 槽位及其類別的具名串列（`"ANY"` 表示什麼都能放） |
-| `prototype` | 槽位預設值的物件 |
-| `contains` | 此類別擴充的父類別名稱 |
-| `validity` | 驗證函式（預設不檢查；可用 `setValidity` 補設） |
-| `where` | 存放定義的環境（預設：呼叫 `setClass` 之處） |
-| `sealed` | 是否禁止再以同名 `setClass` 重定義 |
-| `package` | 類別所屬套件名 |
-| `S3methods` | 是否允許為此類別寫 S3 方法（預設 `FALSE`） |
-| `access`、`version` | 不使用；S-PLUS 相容性保留 |
+| `Class` | 新類別的名稱，唯一必要的引數 |
+| `representation` 或 `slots` | 各個槽，以及每個槽必須存放的類別（`"ANY"` 接受任何東西） |
+| `prototype` | 各槽的預設值 |
+| `contains` | 新類別所延伸的父類別 |
+| `validity` | 有效性檢查函式（之後也可以用 `setValidity()` 設定） |
+| `where` | 儲存類別定義的環境 |
+| `sealed` | 設為 `TRUE` 時，之後不能重新定義這個類別 |
+| `package` | 類別所屬的套件 |
+| `S3methods` | 是否可以為這個類別寫 S3 方法 |
+| `access`、`version` | 為了相容 S-PLUS 而保留，沒有作用 |
 
-`methods` 套件的 `representation()` 與 `prototype()` 輔助函式，在「擴充基本型別」「多個父類別」「兩者混合」時特別好用。
+較新的程式碼通常寫成 `slots = c(owner = "character", ...)`，而不是 `representation(...)`，兩者是等價的。
 
-## 槽位規則、.Data 與其他
+## 槽的規則、.Data 及其他
 
-- **禁用的槽位名**——保留給屬性：`class`、`comment`、`dim`、`dimnames`、`names`、`row.names`、`tsp`。（物件可以同時擁有槽位*與*屬性。）
-- 擴充**基本型別**（本章稍後的表）會得到一個存放基本部分的 `.Data` 槽位——針對內建型別寫的程式碼照常運作，作用在 `.Data` 上。
-- `setIs(class1, class2, ...)` 明確宣告繼承關係——`contains` 之外的另一條路。
-- 建立物件時，R 會執行類別的 **`initialize`** 方法（若有定義）——通常用來計算衍生槽位。
-- `setClassUnion(name, members, where)` 建立前面看過的虛擬父類別。
+- 有些名稱**保留給屬性**，不能當作槽的名稱：`class`、`comment`、`dim`、`dimnames`、`names`、`row.names` 和 `tsp`。物件可以同時有槽和屬性。
+- **延伸基本型別**的類別（例如 `contains = "numeric"`）會得到一個特殊的槽 `.Data`，存放基本型別的部分；為基本型別寫的函式仍然能處理它。
+- `setIs(class1, class2)` 明確宣告繼承關係，是 `contains` 以外的另一種寫法。
+- 如果類別有 **`initialize`** 方法，`new()` 會執行它，常用來根據其他槽計算某些槽的值。
+- `setClassUnion(name, members)` 建立虛擬父類別，就像前面的 `Holder`。
 
-## 建立物件與槽位存取
+## 建立物件與存取槽
 
-- `new(c, ...)`——**建構子**：具名引數填槽位；之後執行 `initialize` 方法（若有）。
-- 讀槽位：`object@slotname`，或等價的 `slot(object, "slotname")`。
-- 寫槽位用普通指派，預設會驗證：
+- `new(Class, ...)` 是**建構函式**（constructor）：具名引數填入各個槽；如果定義了 `initialize` 方法，也會在這個過程中執行。
+- 用 `object@slot` 讀取槽；槽的名稱存在變數裡時，用 `slot(object, "slot")`。
+- 用一般的指派修改槽，新值必須符合槽的類別。修改後呼叫 `validObject()` 重新執行有效性檢查：
 
 ```{r,eval=FALSE,echo=TRUE}
-birthdate@month <- "June"
-slot(birthdate, "month") <- "June"
-slot(birthdate, "month", check=FALSE) <- "June"   # 跳過驗證：通常不智
+acct@currency <- "USD"
+slot(acct, "currency") <- "USD"               # 效果相同
+slot(acct, "currency", check = FALSE) <- 99   # 略過型別檢查：請避免
 ```
 
-## 物件操作與轉型
+## 操作物件與型別轉換
 
-物件檢視詞彙：
+查看物件和類別的函式：
 
-- `is(o, c)`——物件 `o` 屬於類別 `c` 嗎？`extends(c1, c2)`——類別 `c1` 擴充 `c2` 嗎？
-- `slotNames(o)`／`slotNames(c)`——物件／類別的槽位名；`getSlots(c)`——各槽位的*類別*（有點反直覺）。
+- `is(obj, "Class")`：物件是否屬於這個類別（或其子類別）？`extends("SavingsAccount", "Account")`：某個類別是否延伸另一個類別？
+- `slotNames(obj)` 或 `slotNames("Class")`：槽的名稱；`getSlots("Class")`：每個槽必須存放的類別。
 
-轉換：`as(o, c)` 把物件 `o` 轉成類別 `c`。自己的類別要用 **`setAs`** 註冊轉型方法：
+`as(obj, "Class")` 把物件轉換成另一個類別。為自己的類別定義轉換方式，請用 **`setAs()`**：
 
-| 引數 | 說明 |
+| 引數 | 意義 |
 |---|---|
-| `from`、`to` | 輸入與輸出的類別名 |
+| `from`、`to` | 輸入與輸出的類別名稱 |
 | `def` | 執行轉換的函式 |
-| `replace` | 替換形式用的函式（`as` 被指派時） |
-| `where` | 存放定義的環境 |
+| `replace` | 指派 `as(obj, "Class") <- value` 時使用的函式 |
+| `where` | 儲存定義的環境 |
 
-## setGeneric 與 setMethod 完整簽名
+## setGeneric 與 setMethod：完整的引數
 
-`setGeneric(name, def=, group=list(), valueClass=character(), where=, package=, signature=, useAsDefault=, ...)`——重點引數：
+`setGeneric(name, def = , group = list(), valueClass = character(), where = , package = , signature = , useAsDefault = , ...)`：
 
-- `name`／`def`——名稱與（可選的）定義函式；`group`——群組泛型（見 `?S4groupGeneric`）；
-- `valueClass`——回傳值必須隸屬的類別；`signature`——形式引數名與類別（`"ANY"` 表示不限）；
-- `useAsDefault`——指定哪個函式當預設方法。
+- `name`、`def`：泛型函式的名稱，以及（選用的）定義其引數的函式；
+- `group`：它所屬的群組泛型函式（見 `?S4groupGeneric`）；
+- `valueClass`：每個方法的結果必須屬於的類別；
+- `signature`：用來選擇方法的引數；
+- `useAsDefault`：沒有方法符合時要使用的函式。
 
-`setMethod(f, signature=character(), definition, where=, valueClass=NULL, sealed=FALSE)`：
+`setMethod(f, signature = character(), definition, where = , valueClass = NULL, sealed = FALSE)`：
 
-- `f`——泛型（或其名稱）；`signature`——要比對的引數類別；`definition`——被呼叫的函式；`sealed`——禁止重定義。
+- `f`：泛型函式或其名稱；`signature`：這個方法處理的引數類別；
+- `definition`：要執行的函式；`sealed`：設為 `TRUE` 時，之後不能重新定義這個方法。
 
-## 管理泛型與方法
+## 管理泛型函式與方法
 
-`methods` 套件的記帳函式：
+`methods` 套件裡的管理函式：
 
-| 函式 | 說明 |
+| 函式 | 用途 |
 |---|---|
-| `isGeneric`／`isGroup` | 是否存在此名稱的泛型／群組泛型 |
-| `removeGeneric`／`removeMethods` | 移除泛型連同方法／只移除方法 |
-| `getMethod`、`selectMethod` | 取得某函式＋簽名的方法 |
-| `existsMethod`、`hasMethod` | 該方法存在嗎？ |
-| `findMethod` | 哪些套件含有此方法？ |
-| `showMethods` | 顯示 S4 泛型的所有方法 |
-| `dumpMethod`／`dumpMethods` | 傾印一個／全部方法為程式碼 |
-| `findFunction` | 函式定義在搜尋路徑的哪裡 |
+| `isGeneric()`、`isGroup()` | 是否存在這個名稱的泛型函式或群組泛型函式？ |
+| `removeGeneric()`、`removeMethods()` | 刪除泛型函式和它所有的方法，或只刪除方法 |
+| `getMethod()`、`selectMethod()` | 取得某個簽章的方法（完全相符的，或 R 會選用的） |
+| `existsMethod()`、`hasMethod()` | 某個簽章的方法是否存在（完全相符，或包括繼承來的）？ |
+| `showMethods()` | 列出某個泛型函式的所有方法 |
+| `findMethods()` | 把某個泛型函式的方法收集成串列 |
+| `findFunction()` | 某個函式定義在搜尋路徑的哪個位置 |
 
-更多協助：`library(help="methods")`。
+完整清單請見 `library(help = "methods")`。
 
 ## 基本類別
 
-內建型別的類別——一切類別都建立在這些之上，而且你可以為它們寫方法：
+每個內建型別都有對應的類別，你也可以為這些類別寫方法：
 
-| 分類 | 物件型別 | 類別 |
+| 組別 | 型別（`typeof`） | 類別（`class`） |
 |---|---|---|
-| 向量 | `integer`／`double`／`complex`／`character`／`logical`／`raw` | `integer`／`numeric`／`complex`／`character`／`logical`／`raw` |
-| 複合 | `list`／`pairlist`／`environment` | `list`／`pairlist`／`environment` |
+| 向量 | `integer`、`double`、`complex`、`character`、`logical`、`raw` | `integer`、`numeric`、`complex`、`character`、`logical`、`raw` |
+| 複合物件 | `list`、`pairlist`、`environment` | `list`、`pairlist`、`environment` |
 | 特殊 | `NULL` | `NULL` |
-| 語言 | `symbol`／`language`／`expression` | `name`／`call`／`expression` |
-| 函式 | `closure`／`special`／`builtin` | `function` |
+| 語言 | `symbol`、`language`、`expression` | `name`、`call`、`expression` |
+| 函式 | `closure`、`special`、`builtin` | `function` |
 | 其他 | `externalptr` | `externalptr` |
 
-六個向量類別都擴充虛擬類別 `vector`。
+六種向量類別都延伸自虛擬類別 `vector`。
 
 # 老派 OOP：S3
 
-## S3 類別不過是屬性 {.tight}
+## S3 類別只是屬性 {.tight}
 
-S3 物件＝基本物件＋額外屬性，其中一個叫 `class`。沒有正式定義；屬性（包括 class）可以徒手改。（S3 很像 JavaScript 這類原型語言。）解剖內建的 `ts` 類別：
+S3 物件就是帶有 `class` 屬性的普通物件，任何地方都沒有正式的類別定義。第七章的 `Date` 類別就是 S3 類別：
 
 ```{r,echo=TRUE}
-my.ts <- ts(data=c(1, 2, 3, 4, 5), start=c(2009, 2), frequency=12)
-my.ts
-attributes(my.ts)
-typeof(my.ts)
-unclass(my.ts)
+d <- as.Date("2026-09-15")
+attributes(d)
+typeof(d)
+unclass(d)      # 自 1970-01-01 起算的天數
 ```
 
-`ts` 就是一條 double 向量，外加 `class` 與 `tsp` 兩個屬性。S4 的工具在這裡不適用：
+日期就是一個 double（自 1970 年 1 月 1 日起算的天數）加上類別屬性。S4 的工具不適用：
 
 ```{r,error=TRUE,echo=TRUE}
-my.ts@tsp
+d@class        # @ 只能用於 S4 的槽
 ```
 
-S3 的繼承是非正式的——class 屬性若有多個元素，第一個是物件的類別、其餘是「繼承」的類別，使繼承成了*物件*的性質、而非類別的。封裝不受語言強制；參數化多型也付之闕如。不過簡單多型行得通——靠 S3 泛型。
+如果類別屬性有好幾個元素，例如 `c("glm", "lm")`，第一個是物件的類別，其餘是它繼承的類別。所以在 S3 裡，繼承是每個物件各自的性質，而不是類別定義的一部分，也沒有任何機制阻止別人修改物件的內部。
 
-## S3 方法：命名慣例＋ UseMethod
+## S3 方法：命名慣例加上 UseMethod
 
-S3 泛型靠**命名慣例**分派，不靠註冊：
+S3 方法是**依名稱**找到的：
 
-1. 取個泛型名，例如 `gname`；
-2. 定義 `gname`，主體為 `UseMethod("gname")`；
-3. 對每個目標類別，定義 `gname.classname`，第一個引數是該類別的物件。
-
-來看真品：
+1. 選一個泛型函式名稱，例如 `print`；
+2. 泛型函式的主體是 `UseMethod("print")`；
+3. 類別 `receipt` 的方法，就是名為 `print.receipt` 的函式。
 
 ```{r,echo=TRUE}
-plot
+print
 ```
 
-`UseMethod` 沿著物件的 class 向量找 `plot.class`；全部落空就找 `plot.default`。（`NextMethod` 可在方法內呼叫，交棒給下一個可用的方法。）
+`UseMethod()` 會查看物件的類別屬性，對第一個有方法的類別呼叫 `print.<類別>`；如果都沒有，就呼叫 `print.default`。在方法裡呼叫 `NextMethod()`，會把工作交給下一個類別的方法。
 
-## 替我們的 S4 類別加 S3 方法
+## 自己寫 S3 類別與方法
 
-替 `TimeSeries` 加 plot 方法，*只需把函式取對名字*：
+建立 S3 物件只需要一個串列和一個類別屬性；方法就是名稱取對的函式：
 
 ```{r,echo=TRUE}
-plot.TimeSeries <- function(x, ...) {
-  plot(x@data, ...)
+r <- structure(list(items = c("tea", "cake"), total = 180), class = "receipt")
+print.receipt <- function(x, ...) {
+  cat("Receipt:", paste(x$items, collapse = ", "), "\n")
+  cat("Total:", x$total, "NTD\n")
+  invisible(x)
 }
-plot(my.TimeSeries)
+r                 # 自動列印時會找到 print.receipt
 ```
 
-`plot(my.TimeSeries)` 默默變成 `plot.TimeSeries(my.TimeSeries)`。
+這正是 S3 受歡迎的原因：需要的程式碼非常少。代價是沒有任何機制檢查一個 `receipt` 是否真的有 `items` 和 `total`。
 
-## S4 裡用 S3：setOldClass {.wrap .tight}
+## 在 S4 裡使用 S3：setOldClass
 
-S4 槽位不能直接放 S3 類別——得先用 `setOldClass(Classes, prototype, where, test=FALSE, S4Class)` 包裝：
+S3 類別要先用 `setOldClass()` 登記，S4 的槽才能存放這種 S3 物件：
 
-- `Classes`——舊式類別的名稱；
-- `prototype`——S4 類別的預設物件；
-- `test`——可能多重繼承時設 `TRUE`；
-- `S4Class`——作為基礎的 S4 類別定義。
+```{r,echo=TRUE}
+setOldClass("receipt")
+setClass("Order", representation(id = "character", receipt = "receipt"))
+o <- new("Order", id = "A-001", receipt = r)
+o@receipt
+```
 
-## 找出被藏起來的 S3 方法
+`setOldClass(Classes, prototype, where, test = FALSE, S4Class)` 的主要引數：
 
-套件作者可能**隱藏**個別方法，逼你使用泛型——用隱蔽實現封裝：
+- `Classes`：S3 類別名稱，或包含所繼承類別的名稱向量；
+- `prototype`：這個類別的預設物件；
+- `test`：是否逐一檢查每個物件的繼承關係，適用於類別向量會變動的 S3 類別；
+- `S4Class`：作為基礎的 S4 類別定義。
+
+## 找出隱藏的 S3 方法
+
+套件常常不匯出（export）它們的 S3 方法：R 可以分派到這些方法，你卻無法直接用名稱呼叫。`methods()` 會列出某個類別可用的方法：
 
 ```{r,error=TRUE,echo=TRUE}
-library(lattice)
-methods(histogram)
-histogram.factor()
+fit <- lm(mpg ~ wt, data = mtcars)
+methods(class = "lm")
+print.lm(fit)        # 隱藏的方法：無法直接呼叫
 ```
 
-無論如何想讀隱藏的程式碼：
+仍然想看隱藏方法的程式碼時：
 
 ```{r,eval=FALSE,echo=TRUE}
-getS3method(f="histogram", class="formula")
-getAnywhere(histogram.formula)
+getS3method("print", "lm")
+stats:::print.lm             # ::: 可以取用未匯出的物件
+getAnywhere("print.lm")
 ```
 
 ::: {.callout-tip}
-**現代註腳。** 今日的生態系又添了幾套系統——可變參照物件的 `R6`，以及計畫統一 S3/S4 的接班人 `S7`。你剛學的概念（類別、方法、分派、繼承）全部直接通用。
+**其他物件系統。** 還有套件提供其他選擇：**R6** 的物件可以就地修改（類似 Python 或 Java）；**S7** 則是設計來結合 S3 與 S4 優點的後繼系統。本章的概念（類別、方法、分派、繼承）都能直接套用到它們身上。
 :::
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 10 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

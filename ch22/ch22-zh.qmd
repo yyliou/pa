@@ -52,34 +52,49 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 # 購物籃分析
 
-## 關聯規則與 apriori
+## 關聯規則：支持度、信賴度、增益
 
-給定一組**交易**（一個購物籃、一段聆聽紀錄），關聯規則探勘找出**經常一起出現的品項**——「買了 X 的客人也買了 Y」。經典演算法是 **a priori**，在套件 `arules`：
+**購物籃分析**（market basket analysis）尋找經常一起被購買的商品，例如「有麵包的購物籃常常也有奶油」。一條規則 $X \Rightarrow Y$ 用三個數字評估：
+
+- **支持度**（support）：同時含有 $X$ 和 $Y$ 的購物籃占全部購物籃的比例；
+- **信賴度**（confidence）：在含有 $X$ 的購物籃中，也含有 $Y$ 的比例；
+- **增益**（lift）：信賴度除以含有 $Y$ 的購物籃的整體比例。增益大於 1，表示有 $X$ 時出現 $Y$ 的可能性比較高。
+
+八個小購物籃，編成一張 TRUE/FALSE 表：
+
+```{r,echo=TRUE}
+baskets <- list(c("bread", "milk"), c("bread", "butter", "milk"), c("beer", "chips"),
+                c("bread", "butter"), c("beer", "chips", "milk"), c("bread", "butter", "milk"),
+                c("chips", "milk"), c("bread", "milk"))
+items <- sort(unique(unlist(baskets)))
+has <- t(sapply(baskets, function(b) items %in% b))   # 每個購物籃一列
+colnames(has) <- items
+share <- function(...) mean(apply(has[, c(...), drop = FALSE], 1, all))
+c(support    = share("bread", "butter"),
+  confidence = share("bread", "butter") / share("bread"),
+  lift       = share("bread", "butter") / (share("bread") * share("butter")))
+```
+
+五個有麵包的購物籃中，有三個也有奶油（信賴度 0.6），增益為 1.6。麵包 ⇒ 牛奶這條規則的信賴度比較高（0.8），增益卻只有 1.07，因為大多數購物籃本來就有牛奶。
+
+## 用 arules 探勘規則
+
+購物籃有好幾千個時，`arules` 套件的 **apriori** 演算法會找出所有支持度和信賴度都超過指定門檻的規則：
 
 ```{r,eval=FALSE,echo=TRUE}
 library(arules)
-apriori(data, parameter = NULL, appearance = NULL, control = NULL)
+trans <- as(baskets, "transactions")        # 上一頁的 8 個購物籃
+rules <- apriori(trans, parameter = list(support = 0.25, confidence = 0.5, minlen = 2))
+inspect(sort(rules, by = "lift"))           # 最強的規則排在前面
+
+data(Groceries)                             # 9,835 張真實的超市收據
+big_rules <- apriori(Groceries, parameter = list(support = 0.01, confidence = 0.5))
+inspect(head(sort(big_rules, by = "lift"), 5))
 ```
 
-- `data`——一個 `transactions` 物件（或可轉換的矩陣／資料框）；
-- `parameter`——門檻，主要是**支持度（support）**（品項一起出現的頻率）與**信賴度（confidence）**（規則的可靠程度）；
-- `appearance` 限制各邊可出現哪些品項；`control` 調整演算法。
-
-`arules` 建立在 S4 類別上（資料用 `transactions` 類別），底層是 Christian Borgelt 精心打造的 apriori C 實作。
-
-## 範例：Audioscrobbler
-
-書中探勘 Audioscrobbler 的聆聽資料（現屬 Last.fm）。用 `read.transactions` 載入、探勘、檢視：
-
-```{r,eval=FALSE,echo=TRUE}
-library(arules)
-playlists <- read.transactions("audioscrobbler.csv", format="basket", sep=",")
-rules <- apriori(playlists,
-                 parameter=list(support=0.01, confidence=0.5))
-inspect(head(sort(rules, by="lift"), 10))   # 依 lift 排出最強的規則
-```
-
-產生的規則讀起來像「聽 Green Day 和 Nirvana 的人也聽 Red Hot Chili Peppers」，各帶支持度、信賴度與 **lift**（比隨機高出多少倍）。一個相關、更快的頻繁項目集演算法是 `eclat`。
+- `apriori(data, parameter, appearance, control)`：`data` 是 `transactions` 物件，`parameter` 設定門檻，`appearance` 可以限制規則兩邊能出現哪些商品。`minlen = 2` 會排除左邊是空集合的規則。
+- `read.transactions()` 從檔案讀入購物籃資料，`eclat()` 則用另一種演算法找出常見的商品組合。
+- 規則顯示的是關聯，不是因果。{chips} ⇒ {beer} 的增益很高，不代表洋芋片會讓人去買啤酒。
 
 # 集群分析
 
@@ -98,42 +113,57 @@ d <- dist(scale(iris[, 1:4]))     # 先標準化、再算歐氏距離
 as.matrix(d)[1:4, 1:4]
 ```
 
-## 切割式：kmeans、pam、clara
+## 分割法：kmeans、pam、clara
 
-**切割式**演算法把資料分成指定數量 `k` 的群：
+**分割法**把資料分成指定數目 `k` 個群集：
 
-- **`kmeans(x, centers, ...)`**——快，最小化群內平方和；對離群值與起始中心敏感。
-- **`cluster::pam(x, k)`**——圍繞中心點（medoid）切割；以真實資料點為中心，比 k-means 穩健。
-- **`cluster::clara(x, k)`**——透過抽樣讓 pam 擴展到大資料。
+- **`kmeans(x, centers)`**：速度快，使群內平方和最小。結果會受離群值和隨機起始中心影響，可以用 `nstart` 嘗試多組起始值。
+- **`cluster::pam(x, k)`**：以中心點（medoid）分割，群集中心是實際的觀察值，所以對離群值較不敏感。
+- **`cluster::clara(x, k)`**：適用於大型資料的 `pam()` 版本，以抽樣的方式處理。
 
 ```{r,echo=TRUE}
 set.seed(1)
-km <- kmeans(scale(iris[, 1:4]), centers=3)
-table(km$cluster, iris$Species)   # 群 vs. 真實品種
-km$centers[, 1:2]
+km <- kmeans(scale(iris[, 1:4]), centers = 3)
+table(km$cluster, iris$Species)   # 群集對照真正的品種
 ```
 
-## 集群品質與階層式集群
+其中一群恰好是 50 朵 setosa；versicolor 和 virginica 彼此重疊，所以另外兩群把它們混在一起。
 
-- **`cluster::silhouette`** 度量每點與所屬群的契合度（−1 到 1）；平均輪廓寬度有助於**選 `k`**。
-- **階層式集群**不必預先決定 `k`——`hclust(距離物件, method=)` 建一棵樹（樹狀圖），逐步合併最近的群；`cluster::agnes`（聚合式）與 `diana`（分裂式）是更豐富的替代。
+## 用輪廓寬度選擇 k
+
+一個點的**輪廓寬度**（silhouette width）比較它與自己群集的平均距離，以及與最近的另一個群集的距離，範圍從 −1（大概分錯群了）到 1（位置恰當）。比較不同 `k` 的平均輪廓寬度：
+
+```{r,echo=TRUE}
+library(cluster)
+x <- scale(iris[, 1:4]); d <- dist(x)
+avg_width <- sapply(2:5, function(k) {
+  set.seed(1)
+  clusters <- kmeans(x, centers = k, nstart = 10)$cluster
+  mean(silhouette(clusters, d)[, "sil_width"])
+})
+round(setNames(avg_width, 2:5), 2)
+```
+
+平均輪廓寬度在 `k = 2` 時最大：光靠這些測量值，資料只把 setosa 和其他兩個品種分開，雖然實際上有三個品種。
+
+## 階層式分群 {.tight}
+
+**階層式分群**不需要事先指定 `k`。`hclust(distances, method)` 一開始把每個觀察值各自當成一群，再一再合併最接近的兩群，結果是一棵樹（**樹狀圖**，dendrogram），可以在任何群數處切開。`cluster::agnes()`（凝聚式）和 `diana()`（分裂式）提供更多選項。
 
 ```{r,echo=TRUE,fig.height=3.6}
-hc <- hclust(dist(scale(iris[, 1:4])), method="ward.D2")
-plot(hc, labels=FALSE, main="Hierarchical clustering of iris")
-rect.hclust(hc, k=3)              # 切成 3 群
+hc <- hclust(dist(scale(iris[, 1:4])), method = "ward.D2")
+plot(hc, labels = FALSE, main = "Hierarchical clustering of iris")
+rect.hclust(hc, k = 3)              # 切成 3 群
 ```
 
-`method` 涵蓋 `"complete"`、`"average"`、`"single"`、`"ward.D2"`……——各自對「群與群之間的距離」定義不同，產生形狀不同的群。
+`method` 定義兩個群集之間的距離：`"complete"`（最遠的成員）、`"single"`（最近的成員）、`"average"`，或 `"ward.D2"`（群內變異增加最少）。
 
 ::: {.callout-tip}
-**非監督式工作沒有標準答案。** 沒有準確度可優化——只有結構可判斷。變換距離度量、演算法與 `k`；用輪廓寬度、領域知識，以及這些群是否*有用*（而非只是存在）來驗證。
+**非監督式學習沒有標準答案。** 沒有正確率可以計算，只能判斷找到的結構。試試不同的距離、方法和 `k`，並且問：這些群集合理嗎？對手上的決策有用嗎？
 :::
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 22 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

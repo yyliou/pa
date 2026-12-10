@@ -45,237 +45,255 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## function 關鍵字
 
-函式評估輸入引數、回傳輸出值。定義語法是
+函式接收輸入，也就是**引數**（argument），執行一段程式碼並傳回一個值。用關鍵字 `function` 建立函式：
 
 ```{r,eval=FALSE,echo=TRUE}
 function(arguments) body
 ```
 
-其中 *arguments* 是一組在主體內可用的符號名稱（可附預設值），*body* 是一個 R 運算式。大括號是慣例、不是必須——單一運算式可省略，以下兩種寫法等價：
+- *arguments* 是一串名稱，可以附帶預設值；在函式裡，這些名稱代表輸入的值。
+- *body* 是要執行的 R 程式碼。只有當主體不只一個運算式時才需要大括號，所以下面兩個定義是相同的：
 
 ```{r,echo=TRUE}
-f <- function(x, y) x + y
-f <- function(x, y) { x + y }
+bmi <- function(weight, height) weight / height^2
+bmi <- function(weight, height) { weight / height^2 }
+bmi(70, 1.75)
 ```
 
 # 引數
 
-## 預設值讓引數變成可選
+## 預設值讓引數成為選用
 
-給引數預設值，呼叫者就可以省略它；省略*必要*引數，錯誤要等函式真正**用到**它才出現：
+有**預設值**的引數，呼叫者可以省略。沒有預設值的引數如果沒給，R 要等函式真正**用到**它時才會報錯：
 
 ```{r,error=TRUE,echo=TRUE}
-f <- function(x, y) { x + y }
-f(1, 2)
-g <- function(x, y = 10) { x + y }
-g(1)
-g(1, 2)     # 覆寫預設值
-f(1)        # 少了 y：等 `+` 需要它時才報錯
+discount <- function(price, rate = 0.1) price * (1 - rate)
+discount(200)          # 使用預設的 rate
+discount(200, 0.25)    # 覆寫預設值
+area <- function(w, h) w * h
+area(3)                # 沒給 h：計算 w * h 時出錯
 ```
 
 ::: {.callout-note}
-一個從不碰未初始化引數的函式可以正常執行。你甚至能自行偵測引數是否缺席——例如檢查 `as.list(match.call())` 裡對應項是否為 `NULL`——但實務上，**把預設值寫進簽名**：函式才清楚易讀。
+在函式裡，`missing(h)` 可以檢查呼叫者有沒有提供 `h`。不過，直接在函式定義中寫預設值通常更清楚，因為讀程式的人一眼就能看到預期的值。
 :::
 
-## 可變長度引數列：...
+## 長度不定的引數：...
 
-刪節號 `...` 的意思是「其餘所有引數」。兩大用途。其一，**把多餘引數轉傳**給另一個函式——這裡 `x` 之後的一切都流進 `summary`：
+引數 `...`（三個點）會收集**任意數量的額外引數**，主要用途是把這些引數轉交給另一個函式。下面 `label` 之後的所有引數都會傳給 `summary()`：
 
 ```{r,echo=TRUE}
-v <- c(sqrt(1:100))
-f <- function(x, ...) { print(x); summary(...) }
-f("Here is the summary for v.", v, digits = 2)
+describe <- function(label, ...) {
+  cat(label, "\n")
+  summary(...)
+}
+describe("Fuel economy (mpg):", mtcars$mpg, digits = 3)
 ```
 
-（回想第七章：`...` 是特殊物件型別，*只能*在函式主體內操作。）
+`describe()` 不需要知道 `summary()` 接受哪些引數，只要轉交過去就好。
 
 ## 讀取 ... 裡的引數
 
-其二，你可以自己**消化**這些可變引數：把 `...` 轉成串列。一個把所有引數加總的函式：
+函式也可以自己使用這些額外引數。`list(...)` 會把它們收集成一個串列：
 
 ```{r,echo=TRUE}
-addemup <- function(x, ...) {
-  args <- list(...)
-  for (a in args) x <- x + a
-  x
+total_cost <- function(...) {
+  items <- list(...)
+  sum(unlist(items))
 }
-addemup(1, 1)
-addemup(1, 2, 3, 4, 5)
+total_cost(120, 45, 80)
 ```
 
-個別項目也能直接用 `..1`、`..2`……取得（任何 `..n` 都行）。具名引數在主體內就是有效的符號（作用域：第八章）。
-
-## 回傳值
-
-明確的 `return` 跟其他語言一樣可用——但 R 本來就回傳**最後評估的運算式**，所以 `return` 常被省略：
+在函式裡還有兩個工具：`...length()` 計算額外引數的個數，`..1`、`..2` 等則分別代表第一個、第二個……額外引數：
 
 ```{r,echo=TRUE}
-f <- function(x) { return(x^2 + 3) }
-f(3)
-f <- function(x) { x^2 + 3 }
-f(3)
+count_args <- function(...) ...length()
+count_args("a", "b", "c")
+first_arg <- function(...) ..1
+first_arg("x", "y")
 ```
 
-當明確寫出能讓程式更乾淨時（例如提早退出）再用它。
+## 傳回值
+
+函式會傳回**最後一個被計算的運算式**的值，所以通常不需要寫 `return()`：
+
+```{r,echo=TRUE}
+cube <- function(n) return(n^3)
+cube(3)
+cube <- function(n) n^3
+cube(3)
+```
+
+`return()` 適合用來提前離開函式：
+
+```{r,echo=TRUE}
+safe_sqrt <- function(x) {
+  if (x < 0) return(NA)   # 輸入為負數時就在這裡結束
+  sqrt(x)
+}
+safe_sqrt(16)
+safe_sqrt(-4)
+```
 
 # 函式作為引數
 
 ## 高階函式：sapply
 
-許多 R 函式接受*其他函式*當引數（例如建模函式接受「如何處理缺失值」的函式）。經典範例是 `sapply`：把函式套用到向量的每個元素：
+函式是物件，所以可以當作引數傳給其他函式。`sapply()` 會對向量或串列的**每一個元素**套用一個函式，再把結果收集起來。資料框是由欄位組成的串列，所以下面會算出 `mtcars` 前四欄各自的平均數：
 
 ```{r,echo=TRUE}
-a <- 1:7
-sapply(a, sqrt)
+sapply(mtcars[, 1:4], mean)
 ```
 
-玩具範例——`sqrt(1:7)` 也辦得到——但許多有用的函式不接受多元素向量，`sapply` 能優雅地擴充它們。（整個摘要家族的親戚：第十二章。）
+單用 `mean()` 做不到，因為它一次只計算一個向量的平均。`sapply()` 和它的同類函式（第十二章）能把這類函式擴展到許多輸入上。
 
 ## 匿名函式
 
-函式是物件，所以不一定需要名字。沒被命名就直接傳遞的函式叫**匿名函式**。最小示範——把引數函式套用在數字 3 上：
+函式不一定要有名稱。直接寫在需要的地方、沒有存起來的函式，稱為**匿名函式**（anonymous function）：
 
 ```{r,echo=TRUE}
-apply.to.three <- function(f) { f(3) }
-apply.to.three(function(x) { x * 7 })
+apply_twice <- function(f, x) f(f(x))
+apply_twice(function(n) n + 10, 1)   # 以匿名函式作為引數
+apply_twice(sqrt, 16)                # 有名稱的函式也可以
 ```
 
-直譯器怎麼讀：`f` 繫結到匿名的 `function(x) {x * 7}`；評估 `f(3)` 時 `x` 繫結到 3；主體回傳 `3 * 7 = 21`。
+第一個呼叫中，`f` 就是那個匿名函式。R 先算 `f(1)` 得到 11，再算 `f(11)` 得到 21。從 R 4.1 起，`\(n) n + 10` 是 `function(n) n + 10` 的簡寫。
 
-## 匿名函式配 sapply
+## 匿名函式搭配 sapply
 
-日常用法：把一次性函式傳給 apply 家族：
+匿名函式最常被傳給 `sapply()` 和它的同類函式：
 
 ```{r,echo=TRUE}
-a <- c(1, 2, 3, 4, 5)
-sapply(a, function(x) { x + 1 })
+prices <- c(120, 80, 45)
+sapply(prices, function(p) p * 1.05)
 ```
 
-這個家族是**控制結構的真正替代品**。用迴圈逐元素平方 vs. 用 apply：
+這可以取代許多迴圈。同一個評分工作，用兩種寫法完成：
 
 ```{r,echo=TRUE}
-v <- 1:20
-w <- NULL
-for (i in 1:length(v)) { w[i] <- v[i]^2 }
-w
-w <- sapply(v, function(i) { i^2 })
-w
+scores <- c(91, 78, 64, 85)
+grades <- character(length(scores))
+for (i in seq_along(scores)) {
+  grades[i] <- if (scores[i] >= 80) "A" else "B"
+}
+grades
+sapply(scores, function(s) if (s >= 80) "A" else "B")
 ```
 
-第二版直接道出意圖——把這個函式套到每個元素——而且還更快（第二十四章）。
+`sapply()` 的寫法比較短，也直接表達出它要做的事：對每個分數套用這條規則。就這個工作而言，向量化的 `ifelse(scores >= 80, "A", "B")` 還更短。
 
-## 直接套用匿名函式
+## 直接呼叫匿名函式
 
-匿名函式可以定義完當場呼叫——但函式物件**必須包在小括號裡**：
+你可以定義一個匿名函式後立刻呼叫它，但定義**必須用括號包起來**：
 
 ```{r,echo=TRUE}
-(function(x) { x + 1 })(1)
+(function(x) x * 2)(21)
 ```
 
-為什麼？函式呼叫 `f(arguments)` 的結合力極強。不加括號的 `function(x) {x+1}(1)` 會默默定義出一個*主體*為 `{x+1}(1)` 的函式——而且不報錯，因為主體尚未被評估。是合法的 R，但幾乎肯定不是你想寫的。
+如果沒有外層的括號，R 會把 `function(x)` 之後的所有內容都當成函式主體，`(21)` 也就成了主體的一部分，而不是一次呼叫。結果 R 只是定義了一個函式，也不會出錯。這段程式碼合法，卻不是你想要的。
 
 # 函式的性質
 
 ## args 與 formals {.tight}
 
-想看函式接受哪些引數，`args` 回傳一個主體為 `NULL` 的函式物件：
+`args()` 顯示函式接受哪些引數：
 
 ```{r,echo=TRUE}
-args(sin)
-args(args)
-args(lm)
+args(round)
+args(paste)
 ```
 
-想用程式*操作*引數列，用 `formals`：它回傳一個 **pairlist**——每個引數一對，沒有預設值的對應 `NULL`。（`formals` 只適用於 closure，不適用於內建函式。）
+`formals()` 以 **pairlist** 傳回引數，方便在程式裡處理；沒有預設值的引數，其值是空的。它只適用於用 R 寫成的函式，不適用於 `sum` 這類內建的原始函式：
 
 ```{r,echo=TRUE}
-f <- function(x, y=1, z=2) { x + y + z }
-f.formals <- formals(f)
-f.formals
-f.formals$y
+ship <- function(weight, rate = 60, fee = 20) weight * rate + fee
+formals(ship)
+formals(ship)$rate
 ```
 
 ## 修改引數：formals<- 與 alist
 
-`formals` 也能放在指派的**左邊**——就地修改預設值：
+`formals()` 也能放在指派的**左邊**，用來修改函式的預設值：
 
 ```{r,echo=TRUE}
-f.formals$y <- 3
-formals(f) <- f.formals
-args(f)
+fs <- formals(ship)
+fs$rate <- 75
+formals(ship) <- fs
+args(ship)
 ```
 
-便利函式 `alist` 用「定義函式的語法」建構引數列（注意：沒有預設值的引數仍要寫等號）：
+`alist()` 用和定義函式相同的寫法建立新的引數清單。沒有預設值的引數仍然要寫 `=`：
 
 ```{r,echo=TRUE}
-formals(f) <- alist(x=, y=100, z=200)
-f
+formals(ship) <- alist(weight = , rate = 50, fee = 0)
+ship
 ```
 
 ## body
 
-主體同樣可讀可寫——它是*語言物件*（`typeof(body(f))` 回傳 `"language"`）；指派帶引號的程式碼即可（書中用 `expression()`，同樣可行）：
+函式的**主體**（body）也可以讀取和替換。它是語言物件，所以要指派加了 quote 的程式碼：
 
 ```{r,echo=TRUE}
-body(f)
-body(f) <- expression({x * y * z})
-f
+body(ship)
+body(ship) <- quote(weight * rate + fee + 10)
+ship
+ship(2)
 ```
 
-函式徹頭徹尾是資料：引數和主體都能被普通的 R 程式碼檢視與改寫。
+函式和其他物件一樣都是資料：R 程式碼可以查看並改寫它的引數和主體。一般程式很少需要這樣做，但這說明了 R 裡許多工具的運作方式。
 
 # 引數順序與具名引數
 
 ## 提供引數的三種方式
 
-函式內部以定義時的名稱存取引數：
+在函式裡，引數以定義時給的名稱來使用：
 
 ```{r,echo=TRUE}
-addTheLog <- function(first, second) { first + log(second) }
+net_price <- function(price, tax_rate) price * (1 + tax_rate)
 ```
 
-呼叫者有三種指定方式，按優先序比對：
+呼叫者可以用三種方式提供引數，R 依下列順序比對：
 
 ```{r,echo=TRUE}
-addTheLog(second=exp(4), first=1)   # 1. 完整名稱（最先比對）
-addTheLog(s=exp(4), f=1)            # 2. 部分相符的名稱
-addTheLog(1, exp(4))                # 3. 位置順序
+net_price(tax_rate = 0.05, price = 200)   # 1. 完整名稱
+net_price(tax = 0.05, pr = 200)           # 2. 縮寫（部分比對）的名稱
+net_price(200, 0.05)                      # 3. 位置
 ```
 
-一個提醒：泛型函式的分派引數在不同方法裡*名稱不一*（`x`、`object`……），所以分派物件用位置傳最不容易踩雷。
+泛型函式的各個方法，第一個引數的名稱並不相同（`x`、`object`……），所以第一個引數依位置傳入是最保險的習慣。
 
-## 用完整名稱；部分比對會咬人
+## 請用完整名稱：部分比對會出事
 
-完整名稱多打幾個字，換來可讀性與零歧義。部分比對被**列為不建議**其來有自：
+完整名稱要多打幾個字，但能讓程式碼清楚；縮寫的名稱可能悄悄對到錯誤的引數。設定 `options(warnPartialMatchArgs = TRUE)`，R 在發生這種情況時就會警告：
 
 ```{r,error=TRUE,echo=TRUE}
-f <- function(arg1=10, arg2=20) {
-  print(paste("arg1:", arg1))
-  print(paste("arg2:", arg2))
+report <- function(total_sales = 0, total_cost = 0) {
+  cat("sales:", total_sales, " cost:", total_cost, "\n")
 }
-f(arg=1)            # 歧義：報錯
-f(arg=1, arg2=2)    # 現在 "arg" 只能指 arg1……
-f(arg=1, arg1=2)    # ……轉眼它又變成指 arg2！
+report(total = 5)                   # 不明確：錯誤
+report(total = 5, total_cost = 2)   # 這裡的 "total" 指 total_sales……
+report(total = 5, total_sales = 2)  # ……這裡卻指 total_cost
 ```
 
-同一個前綴，因為其他引數的有無而落在不同引數上——無聲臭蟲的配方。
+同一個縮寫，會依照其他提供了哪些引數而落到不同的引數上。這類錯誤很難發現。
 
 # 副作用
 
-## 回傳值之外
+## 傳回值以外的效果
 
-每個函式都回傳值；有些*還*會改動其他環境的變數、繪圖、讀寫檔案、存取網路。這些額外行為叫**副作用（side effects）**。
+每個函式都會傳回一個值。有些函式還會改變函式以外的東西：修改其他環境中的變數、畫圖、寫檔或透過網路傳送資料。這些效果稱為**副作用**（side effect）。
 
-最關鍵的副作用運算子是 `<<-`。`var <<- value` 會*跳過目前環境*，從外層環境開始一路向上找既有的 `var`；若到達全域環境仍沒找到，指派就發生**在全域環境**：
+運算子 `<<-` 會在函式**之外**指派：它到上層環境中尋找這個名稱並在那裡修改；如果到處都找不到，就在全域環境中建立：
 
 ```{r,error=TRUE,echo=TRUE}
 rm(list = ls())
-doesnt.assign.x <- function(i) { x <- i }
-doesnt.assign.x(4)
-x                                   # <- 留在局部：找不到
-assigns.x <- function(i) { x <<- i }
-assigns.x(4)
-x                                   # <<- 逃到了全域環境
+count <- 0
+add_one_local <- function() count <- count + 1
+add_one_local(); count           # 沒變：<- 只建立了一個區域副本
+add_one_global <- function() count <<- count + 1
+add_one_global(); count          # <<- 改變了全域的 count
+set_flag <- function() flag <<- TRUE
+set_flag(); flag                 # flag 原本不存在，所以 <<- 建立了它
 ```
 
 ## 輸入輸出與繪圖
@@ -291,8 +309,6 @@ x                                   # <<- 逃到了全域環境
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 9 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

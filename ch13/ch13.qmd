@@ -45,33 +45,25 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 ## Three Plotting Systems, One Chapter Each
 
-R plots graphics many ways; the book focuses on the three most popular packages:
+R can draw charts in several ways. This course covers the three most widely used systems:
 
-- **graphics** (this chapter) — the classic system: easy to customize, easy to modify, interactive on screen;
-- **lattice** (Chapter 14) — built for *splitting data by a conditioning variable*;
-- **ggplot2** (Chapter 15) — a different metaphor that makes complex, pretty charts easy.
+- **base graphics** (package `graphics`, this chapter): quick to use and easy to adjust piece by piece;
+- **lattice** (Chapter 14): designed for comparing groups in side-by-side panels;
+- **ggplot2** (Chapter 15): builds charts from layers, following the "grammar of graphics".
 
-This chapter: a tour of the common chart types, then graphics devices, then the full machinery of customization (`par`, low-level functions).
+This chapter first tours the common chart types, then explains graphics devices (where a chart is drawn or saved), and finally shows how to customize charts with `par()` and low-level drawing functions. Unless noted otherwise, the examples use data sets that come with R.
 
 # Scatter Plots
 
 ## plot: the Generic Entry Point
 
-Our example data: 2008 cancer cases (American Cancer Society) and 2006 toxic releases by state (EPA), packaged as `toxins.and.cancer`:
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/toxins.and.cancer.rda",
-              temp, mode = "wb")
-load(temp)
-```
-
-`plot` is generic — vectors, tables, time series all plot. For two vectors, `plot.default` runs. Cancer death rate vs. toxin release rate:
+`plot()` is a generic function. It can draw vectors, tables, time series, model objects and more. Given two numeric vectors, it calls `plot.default()` and draws a scatter plot. Here are daily ozone levels against temperature in New York, summer 1973:
 
 ```{r,echo=TRUE}
-attach(toxins.and.cancer)
-plot(total_toxic_chemicals/Surface_Area, deaths_total/Population)
+plot(airquality$Temp, airquality$Ozone)
 ```
+
+Each point is one day. Hotter days tend to have higher ozone levels. Days with a missing ozone value (`NA`) are simply left out.
 
 ## plot.default: Arguments
 
@@ -82,371 +74,374 @@ plot(x, y = NULL, type = "p", xlim = NULL, ylim = NULL, log = "",
      panel.first = NULL, panel.last = NULL, asp = NA, ...)
 ```
 
-| Argument | Description |
+| Argument | Meaning |
 |---|---|
-| `x`, `y` | data: two vectors, or a time series / formula / list / two-column matrix (see `?xy.coords`) |
-| `type` | `"p"` points, `"l"` lines, `"o"` overplotted, `"b"` both, `"s"` steps, `"h"` vertical lines, `"n"` nothing |
-| `xlim` / `ylim` | axis limits |
-| `log` | logarithmic axes: `""`, `"x"`, `"y"`, `"xy"` |
-| `main` / `sub` / `xlab` / `ylab` | titles and axis labels |
-| `ann` / `axes` / `frame.plot` | draw annotation / axes / surrounding box? |
-| `panel.first` / `panel.last` | expressions evaluated before / after points are drawn |
-| `asp` | aspect ratio y/x |
-| `...` | graphical parameters (see below) |
+| `x`, `y` | the data: two vectors, or one object such as a two-column matrix or a formula (see `?xy.coords`) |
+| `type` | `"p"` points, `"l"` lines, `"b"` both, `"o"` lines drawn over points, `"s"` steps, `"h"` vertical spikes, `"n"` nothing (set up the axes only) |
+| `xlim`, `ylim` | range of each axis, e.g. `c(0, 100)` |
+| `log` | log scale for `"x"`, `"y"` or `"xy"` |
+| `main`, `sub`, `xlab`, `ylab` | title, subtitle and axis labels |
+| `ann`, `axes`, `frame.plot` | draw the labels, the axes and the frame around the plot? |
+| `panel.first`, `panel.last` | code to run before or after the points are drawn, e.g. a grid |
+| `asp` | aspect ratio y/x. `asp = 1` makes one unit equally long on both axes |
+| `...` | other graphical parameters, such as `col`, `pch` and `cex` (see later) |
 
 ## Interactive Identification, and Labels
 
-A stronger correlation appears between *airborne* toxins and *lung* cancer:
+Labeling points shows *which* case is which. The built-in `state.x77` matrix holds statistics for the 50 US states (around 1975), and `state.abb` their two-letter codes:
 
 ```{r,echo=TRUE}
-plot(air_on_site/Surface_Area, deaths_lung/Population,
-     xlab="Air Release Rate of Toxic Chemicals",
-     ylab="Lung Cancer Death Rate")
-text(air_on_site/Surface_Area, deaths_lung/Population,
-     labels=State_Abbrev, cex=0.5, adj=c(0,-1))
+states <- as.data.frame(state.x77)
+plot(states$Illiteracy, states$Murder,
+     xlab = "Illiteracy (% of population)", ylab = "Murder rate per 100,000")
+text(states$Illiteracy, states$Murder, labels = state.abb, cex = 0.5, pos = 3)
 ```
 
-- Interactively: `locator(1)` prints the coordinates of a clicked point; `identify(x, y, labels)` labels points as you click them.
-- For all labels at once, `text` does it (here resized with `cex`, repositioned with `adj`). The relationship *is* statistically significant (Chapter 18) — though that alone argues no causal story.
+- `text()` writes all labels at once. `cex` sets the text size, and `pos = 3` places each label above its point.
+- In an interactive session, `identify(x, y, labels)` labels only the points you click, and `locator(1)` returns the coordinates of one click.
+- The two rates are clearly related, but a chart alone cannot show that one causes the other.
 
 ## matplot, smoothScatter, pairs
 
-Three relatives for special situations:
+Three relatives for special cases:
 
-- **`matplot(x, y, type=, lty=, lwd=, pch=, col=, cex=, ..., add=)`** plots all columns of one matrix against all columns of another; the usual `par`-style arguments accept *vectors*, one entry per series.
-- **`smoothScatter`** shades regions by point *density* — the cure for overplotting with very many points (see Chapter 16).
-- **`pairs`** draws a scatter plot matrix for every pair of variables:
+- **`matplot(x, y, ...)`** plots every column of one matrix against every column of another. Arguments such as `col`, `lty` and `pch` take vectors, one value per column.
+- **`smoothScatter(x, y)`** shades areas by how densely the points lie. It helps when there are so many points that they hide each other.
+- **`pairs()`** draws a **scatter plot matrix**: one small scatter plot for each pair of variables.
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/batting.2008.rda",
-              temp, mode = "wb")
-load(temp)
-pairs(batting.2008[batting.2008$AB>100, c("H", "R", "SO", "BB", "HR")])
+```{r,echo=TRUE}
+pairs(airquality[, 1:4])
 ```
 
 # Plotting Time Series
 
 ## plot.ts and acf
 
-`plot` has a time-series method (`plot.type` = `"multiple"`/`"single"`, `panel`, `nc`, `yax.flip`, margin controls...). The turkey prices of Chapter 7:
+`plot()` has a method for time series. Its arguments include `plot.type` (`"multiple"` panels or one `"single"` panel for several series) and `nc` (number of columns of panels). The built-in `nottem` holds average monthly temperatures (°F) at Nottingham, England, 1920–1939:
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/turkey.price.ts.rda",
-              temp, mode = "wb")
-load(temp)
-plot(turkey.price.ts)
+```{r,echo=TRUE}
+plot(nottem, ylab = "Temperature (deg F)")
 ```
 
-Strongly seasonal: November/December sales (Thanksgiving, Christmas), minor spring dips (Easter).
+The series rises to a peak every summer and falls every winter: a strong **seasonal** pattern with a 12-month cycle.
 
 ## The Correlogram
 
-The **autocorrelation function** shows how correlated points are with their past, by lag — `acf` computes it and plots by default:
+The **autocorrelation function** (ACF) measures how strongly a series is correlated with itself a given number of periods earlier (the **lag**). `acf()` computes it and plots it as a **correlogram**:
 
 ```{r,echo=TRUE}
-acf(turkey.price.ts)
+acf(nottem)
 ```
 
-Correlated at 12-month cycles, inversely at 6-month cycles. (Time series analysis proper: Chapter 23.)
+The lag axis is measured in years, so 1.0 means 12 months. Temperatures are strongly positively correlated with the same month one year earlier, and negatively with the month six months earlier, when the season is opposite. Chapter 23 covers time-series analysis.
 
 # Bar Charts
 
 ## barplot Basics
 
-US doctoral degrees, 2001–2006 (Statistical Abstract), entered directly:
+The built-in matrix `WorldPhones` counts telephones (in thousands) in seven world regions for several years between 1951 and 1961:
 
 ```{r,echo=TRUE}
-doctorates <- data.frame(
-  year=c(2001, 2002, 2003, 2004, 2005, 2006),
-  engineering=c(5323, 5511, 5079, 5280, 5777, 6425),
-  science=c(20643, 20017, 19529, 20001, 20498, 21564),
-  education=c(6436, 6349, 6503, 6643, 6635, 6226),
-  health=c(1591, 1541, 1654, 1633, 1720, 1785),
-  humanities=c(5213, 5178, 5051, 5020, 5013, 4949),
-  other=c(2159, 2141, 2209, 2180, 2480, 2436))
-doctorates.m <- as.matrix(doctorates[2:7])   # barplot wants a matrix,
-rownames(doctorates.m) <- doctorates[, 1]    # not a data frame
-barplot(doctorates.m[1, ])
+WorldPhones
+barplot(WorldPhones["1961", ])
 ```
 
-Default behavior: y-axis drawn, no x-axis line, bars named from column names.
+`barplot()` takes a vector or a **matrix**, not a data frame. Given a vector, it draws one bar per element and uses the element names as bar labels.
 
 ## Grouped and Stacked Bars {.tight .fit-a}
 
-Side-by-side horizontal bars with a legend; then stacked columns (transpose so columns = years, widen `ylim` to fit the legend):
+With a matrix, each column becomes a group of bars. `beside = TRUE` puts them side by side. Otherwise they are stacked:
 
 ```{r,echo=TRUE}
-barplot(doctorates.m, beside=TRUE, horiz=TRUE, legend=TRUE, cex.names=.75)
-barplot(t(doctorates.m), legend=TRUE, ylim=c(0, 66000))
+barplot(WorldPhones[c("1951", "1961"), ], beside = TRUE,
+        legend.text = TRUE, cex.names = 0.7)
+barplot(t(WorldPhones), legend.text = TRUE,
+        args.legend = list(x = "topleft", cex = 0.6))
 ```
+
+The second chart transposes the matrix with `t()`, so each year becomes one bar made of stacked regions.
 
 ## barplot: Arguments
 
-Key arguments (of many):
+The most useful arguments:
 
-| Argument | Description |
+| Argument | Meaning |
 |---|---|
-| `height` | vector, or matrix (stacked if `beside=FALSE`, grouped if `TRUE`) |
-| `width` / `space` | bar widths / gaps (with `beside=TRUE`: `c(within, between)` groups) |
-| `names.arg` / `legend.text` | bar labels / legend (logical = use rownames) |
-| `beside` / `horiz` | grouped vs. stacked / horizontal vs. vertical |
-| `density` / `angle` | shading lines per inch / their slope |
-| `col` / `border` | bar colors / border color |
-| `main`, `sub`, `xlab`, `ylab`, `xlim`, `ylim`, `log`, `axes` | the usual annotations |
-| `xpd` | may bars overflow the plot region? |
-| `cex.axis` / `cex.names` / `axisnames` / `axis.lty` | axis text sizing and styling |
-| `inside` / `offset` / `add` / `args.legend` | separators, baseline shift, overplot, legend options |
+| `height` | a vector, or a matrix (stacked bars, or grouped bars with `beside = TRUE`) |
+| `width`, `space` | bar widths, and gaps between bars (with `beside = TRUE`: within and between groups) |
+| `names.arg`, `legend.text` | bar labels, and legend text (`TRUE` uses the row names) |
+| `beside`, `horiz` | grouped instead of stacked, and horizontal instead of vertical |
+| `col`, `border` | fill colors and border color |
+| `density`, `angle` | hatching lines instead of solid fill, and their angle |
+| `main`, `xlab`, `ylab`, `xlim`, `ylim`, `log`, `axes` | the usual titles and axis settings |
+| `cex.names`, `cex.axis`, `las` | size of bar labels and axis numbers, label orientation |
+| `args.legend` | a list of options passed to `legend()`, such as its position |
+| `add`, `offset`, `xpd` | draw on an existing chart, shift the bars, allow bars outside the plot area |
 
 # Pie Charts
 
 ## pie — Use Sparingly
 
-What happened to US-caught fish in 2006 (millions of pounds):
+A pie chart of a made-up monthly student budget (NTD), next to a dot chart of the same numbers:
 
-```{r,echo=TRUE}
-domestic.catch.2006 <- c(7752, 1166, 463, 108)
-names(domestic.catch.2006) <- c("Fresh and frozen",
-  "Reduced to meal, oil, etc.", "Canned", "Cured")
-pie(domestic.catch.2006, init.angle=100, cex=.6)
+```{r,echo=TRUE,fig.height=3.5}
+budget <- c(Rent = 8000, Food = 6000, Transport = 1500, Phone = 600, Other = 2500)
+par(mfrow = c(1, 2))
+pie(budget, main = "pie()")
+dotchart(sort(budget), main = "dotchart()")
+par(mfrow = c(1, 1))
 ```
 
-Arguments: `x` (nonnegative values), `labels`, `edges` (polygon smoothness), `radius`, `clockwise` + `init.angle`, `density`/`angle` shading, `col` (default: six pastels), `border`, `lty`, `main`.
+Main arguments of `pie()`: `x` (non-negative values), `labels`, `radius`, `clockwise`, `init.angle` (starting angle), `col`, `border` and `main`.
 
 ::: {.callout-warning}
-**The help file itself says it:** "Pie charts are a very bad way of displaying information. The eye is good at judging linear measures and bad at judging relative areas. A bar chart or dot chart is a preferable way of displaying this type of data."
+**R's own documentation advises against pie charts** (see `?pie`). People compare lengths and positions much more accurately than angles or areas. In the dot chart, the order of Food, Other and Transport is obvious at a glance, while in the pie it takes effort.
 :::
 
 # Plotting Categorical Data
 
 ## Conditional Density: cdplot
 
-How does a *categorical* outcome vary along a *numeric* axis? `cdplot` smooths with kernel density estimates (`density` underneath; arguments `bw`, `n`, `from`, `to` pass through; `ylevels` reorders; formula+`data`+`subset` supported). Batting hand by batting average:
+How does a **categorical** outcome depend on a **numeric** variable? `cdplot()` estimates the share of each category at every value of the numeric variable, using kernel density estimates. The built-in `iris` data measure 150 flowers of three species:
 
 ```{r,echo=TRUE}
-batting.w.names.2008 <- transform(batting.2008,
-  AVG=H/AB, bats=as.factor(bats), throws=as.factor(throws))
-cdplot(bats~AVG, data=batting.w.names.2008,
-       subset=(batting.w.names.2008$AB>100))
+cdplot(Species ~ Petal.Length, data = iris)
 ```
 
-The proportion of switch hitters (`B`) rises with batting average.
+Read the chart vertically. At a petal length of 2 cm, almost every flower is *setosa*. Around 4.5 cm, most are *versicolor*. Beyond 5.5 cm, almost all are *virginica*. `cdplot()` accepts a formula with `data` and `subset`, and passes `bw` and `n` on to `density()`.
 
 ## Mosaic, Spine, and Association Plots
 
-For two factors, three displays of the contingency structure:
+Three displays for the relationship between two **categorical** variables. The built-in table `Titanic` counts the passengers and crew of the Titanic by class, sex, age and survival:
 
 ```{r,echo=TRUE}
-mosaicplot(formula=bats~throws, data=batting.w.names.2008, color=TRUE)
+mosaicplot(~ Class + Survived, data = Titanic, color = TRUE)
 ```
 
-- `mosaicplot` boxes are proportional to counts; further arguments: `sort`, `off` (spacing), `dir` (orientations), `shade` (extended plots coloring log-linear residuals), `margin`, `type` (`"pearson"`/`"deviance"`/`"FT"` residuals).
-- `spineplot(bats~throws, data=...)` — the close sibling.
-- `assocplot(table(bats, throws))` — bars showing each cell's *deviation from independence* (Cohen–Friendly).
-- See also `stars` and `fourfoldplot`.
+- In a **mosaic plot**, each tile's area is proportional to its count. Here the share of survivors falls from first class to third class and crew.
+- `spineplot(margin.table(Titanic, c(1, 4)))` draws a closely related **spine plot**.
+- `assocplot()` shows for each cell how far the count lies above or below what independence would predict.
+- `mosaicplot()` options include `shade = TRUE` (color tiles by residuals), `dir` and `off` (layout).
 
 # Three-Dimensional Data
 
-## The Yosemite Elevation Data
+## The Volcano Elevation Data
 
-All 3-D functions plot a **matrix**: row index = x, column index = y, cell = z. The book's example: USGS elevation data for Yosemite Valley, downloaded as GridFloat (a 562×253 stream of 4-byte floats read with `readBin(..., size=4, endian="little")`, then given `dim`); packaged as `yosemite`:
+Charts of three-dimensional data take a **matrix**. The row index gives the x position, the column index the y position, and each cell holds the height z. R's built-in `volcano` matrix records the elevation (in meters) of Maunga Whau, a volcano in Auckland, New Zealand, on a 10 m × 10 m grid:
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/yosemite.rda",
-              temp, mode = "wb")
-load(temp)
-dim(yosemite)
+```{r,echo=TRUE}
+dim(volcano)        # 87 rows and 61 columns of grid points
+range(volcano)      # lowest and highest elevation
 ```
+
+The next three slides draw this matrix as a surface, as a colored map and as contour lines.
 
 ## persp: Surfaces in Perspective
 
-Key arguments: `x`/`y` (coordinates of rows/columns), `z` (the matrix), `theta`/`phi` (viewing azimuth/colatitude), `r`/`d` (viewpoint distance, perspective strength), `expand` (z exaggeration), `col`/`border`, `ltheta`/`lphi` (light source), `shade`, `box`/`axes`/`nticks`/`ticktype`.
-
-Looking toward Half Dome — flip the columns (persp draws y bottom-up), take a square 253-column subset (mind the fencepost `+1`!), rotate and light:
+`persp()` draws a 3-D surface. The main arguments are `z` (the matrix, optionally with `x` and `y` coordinates), `theta` and `phi` (viewing angles: turning around the surface and looking down on it), `expand` (stretch or flatten the heights), `col`, `border`, `shade` with `ltheta` and `lphi` (lighting), and `box`, `axes` and `ticktype`:
 
 ```{r,echo=TRUE}
-halfdome <- yosemite[(nrow(yosemite) - ncol(yosemite) + 1):562,
-                     seq(from=253, to=1)]
-persp(halfdome, col=grey(.25), border=NA, expand=.15,
-      theta=225, phi=20, ltheta=45, lphi=20, shade=.75)
+persp(volcano, theta = 135, phi = 30, expand = 0.5,
+      col = "darkseagreen2", border = NA, shade = 0.5, ltheta = 120)
 ```
+
+`border = NA` removes the grid lines, which would otherwise cover the shading.
 
 ## image and heatmap
 
-`image` color-codes the matrix as a grid (arguments: `zlim`, `col` — typically `heat.colors`, `topo.colors`, `terrain.colors`, `breaks`, `oldstyle`, `add`):
+`image()` colors each cell of the matrix according to its value. Its arguments include `col` (a palette such as `terrain.colors(n)`, `heat.colors(n)` or `hcl.colors(n)`), `zlim` and `breaks`:
 
 ```{r,echo=TRUE}
-image(yosemite, asp=253/562, ylim=c(1,0), col=sapply((0:32)/32, gray))
+image(volcano, col = terrain.colors(50), asp = ncol(volcano) / nrow(volcano))
 ```
 
-(Tweaks: aspect ratio matching the data, reversed y, a 33-step gray ramp `(0:32)/32`.) The biology-flavored relative **`heatmap`** adds optional **dendrograms** along the margins — `Rowv`/`Colv`, `distfun`/`hclustfun`, `scale`, `margins`, `cexRow`/`cexCol` and friends.
+`asp` keeps the map's proportions correct. The related function **`heatmap()`** colors a data matrix and also reorders its rows and columns by similarity, drawing the clustering trees (**dendrograms**) in the margins (`Rowv`, `Colv`, `scale`, `margins`).
 
 ## contour
 
-`contour` joins equal values with lines — arguments `nlevels`/`levels`, `labels`/`labcex`/`drawlabels`/`method` (label placement: `"simple"`, `"edge"`, `"flattest"`), `vfont`, plus the usual `col`/`lty`/`lwd`/`add`:
+`contour()` draws lines connecting points of equal value, like the contour lines on a hiking map. Useful arguments are `nlevels` or `levels`, `labcex`, `drawlabels`, `col`, `lty` and `add`:
 
 ```{r,echo=TRUE}
-contour(yosemite, asp=253/562, ylim=c(1, 0))
+image(volcano, col = terrain.colors(50), asp = ncol(volcano) / nrow(volcano))
+contour(volcano, nlevels = 12, add = TRUE)
 ```
 
-Contours are commonly *added to* an image plot (`add=TRUE`).
+With `add = TRUE`, the contour lines are drawn on top of the existing image.
 
 # Plotting Distributions
 
 ## Histograms {.tight .fit-a}
 
-Plate appearances (PA = AB+BB+HBP+SF+SH) per batter, 2008:
+`faithful` records 272 eruptions of the Old Faithful geyser. `waiting` is the time between eruptions (minutes):
 
 ```{r,echo=TRUE}
-batting.2008 <- transform(batting.2008, PA=AB+BB+HBP+SF+SH)
-hist(batting.2008$PA)
+hist(faithful$waiting)
 ```
 
-A horde of sub-50-PA players — worth excluding from rate statistics. Zoom in and refine the bins:
+There seem to be two groups of waiting times. More bins and proper labels make the shape clearer:
 
 ```{r,echo=TRUE}
-hist(batting.2008[batting.2008$PA>25, "PA"], breaks=50, cex.main=.8)
+hist(faithful$waiting, breaks = 30, main = "Old Faithful",
+     xlab = "Minutes between eruptions", cex.main = 0.9)
 ```
 
 ## Density Plots and Rugs
 
-Many statisticians prefer **density plots** — more robust, easier to read. Compute with `density`, draw with `plot`, garnish with a `rug` (a strip plot along the axis):
+A **density plot** draws a smooth curve instead of bars, so the result does not depend on where the bin edges fall. Compute it with `density()`, draw it with `plot()`, and add a **rug** (one tick per observation along the axis):
 
 ```{r,echo=TRUE}
-plot(density(batting.2008[batting.2008$PA>25, "PA"]))
-rug(batting.2008[batting.2008$PA>25, "PA"])
+plot(density(faithful$waiting), main = "Waiting time between eruptions")
+rug(faithful$waiting)
 ```
+
+The two peaks, around 55 and 80 minutes, are now unmistakable.
 
 ## Quantile-Quantile Plots
 
-A **Q-Q plot** charts sample quantiles against theoretical ones — points on the 45° diagonal mean the distributions match. `qqnorm` compares against the normal; `qqplot` compares two arbitrary distributions:
+A **Q-Q plot** compares the quantiles of a sample with those of a theoretical distribution. If the data follow that distribution, the points lie close to a straight line. `qqnorm()` compares with the normal distribution, `qqline()` adds the reference line, and `qqplot()` compares two samples:
 
-```{r,echo=TRUE}
-qqnorm(batting.2008$AB)
+```{r,echo=TRUE,fig.height=3.5}
+set.seed(1)
+z <- rnorm(200)
+par(mfrow = c(1, 2))
+qqnorm(z, main = "Simulated normal data"); qqline(z)
+qqnorm(faithful$waiting, main = "Old Faithful waiting"); qqline(faithful$waiting)
+par(mfrow = c(1, 1))
 ```
 
-At-bats are decidedly *not* normal — the bowed shape says it instantly.
+The left points follow the line. The right ones bend away in an S shape, because two groups of waiting times do not form one normal distribution.
 
 # Box Plots
 
 ## Anatomy and Function
 
-A **box plot** compacts a distribution: box = interquartile range (25th–75th percentile), inner line = median, whiskers = *adjacent values* (largest observation ≤ Q3 + 1.5·IQR; smallest ≥ Q1 − 1.5·IQR), loose points = outside values.
+A **box plot** summarizes a distribution in five parts:
 
-Key `boxplot` arguments: formula `y~grp` + `data` + `subset` (or vectors directly); `range` (whisker reach), `width`/`varwidth` (∝ √n), `notch` (±1.58·IQR/√n intervals), `outline`, `names`, `plot` (FALSE returns statistics), `border`/`col`, `log`, `horizontal`, `add`, `at`, `pars`.
+- the **box** spans the middle half of the data, from the 25th to the 75th percentile (the interquartile range, IQR);
+- the **line** inside the box marks the median;
+- the **whiskers** reach to the most extreme observations that lie within 1.5 × IQR of the box;
+- **points** beyond the whiskers are shown individually as possible outliers.
 
-## OBP by Team
+Useful `boxplot()` arguments: a formula `y ~ group` with `data` and `subset`; `range` (whisker length, default 1.5); `varwidth` (box width grows with group size); `notch` (notches that help compare medians); `horizontal`; `col`, `names` and `las`. `plot = FALSE` returns the numbers without drawing.
 
-On-base percentage by American League team, regulars only:
+## Box Plots by Group
+
+The built-in `chickwts` records the weight of chicks after six weeks on one of six feed types:
 
 ```{r,echo=TRUE}
-batting.2008 <- transform(batting.2008, OBP=(H+BB+HBP)/(AB+BB+HBP+SF))
-boxplot(OBP~teamID,
-        data=batting.2008[batting.2008$PA>100 & batting.2008$lgID=="AL",],
-        cex.axis=.7)
+boxplot(weight ~ feed, data = chickwts, col = "lightgray",
+        ylab = "Weight after six weeks (g)", las = 2, xlab = "")
 ```
+
+Chicks fed casein or sunflower seeds grew most, those fed horsebean least. The spread within each group is visible too.
 
 # Graphics Devices
 
 ## Screens and Files
 
-Graphics land on a **device**. Defaults by platform: `windows` (Windows), `X11` (Unix), `quartz` (macOS). File devices: `bmp`, `jpeg`, `png`, `tiff`, plus `postscript`, `pdf`, `pictex` (LaTeX), `xfig`, `bitmap`.
+Every chart is drawn on a **graphics device**. The screen device depends on the platform (`windows()`, `quartz()` on macOS, `x11()` on Linux), and RStudio has its own Plots pane. **File devices** write charts to files: `png()`, `jpeg()`, `tiff()`, `bmp()`, `pdf()`, `svg()` and `postscript()`.
 
-- Most accept `width`, `height`, `pointsize`; file devices take a `file` argument. (Pedantically `filename` for bmp/jpeg/png/tiff — but partial matching lets `file` work everywhere.)
-- **Close the device with `dev.off()`** to actually write the file. The book's own figures were produced exactly this way:
+- File devices take a file name, plus `width` and `height` (and `units` and `res` for bitmap formats such as PNG).
+- Open the device, draw, then **close it with `dev.off()`**. The file is complete only after closing:
 
 ```{r,eval=FALSE,echo=TRUE}
-png("scatter.1.png", width=4.3, height=4.3, units="in", res=72)
-plot(total_toxic_chemicals/Surface_Area, deaths_total/Population)
+png("ozone_temp.png", width = 6, height = 4, units = "in", res = 150)
+plot(airquality$Temp, airquality$Ozone)
 dev.off()
 ```
+
+Use `pdf()` or `svg()` for charts in reports. These vector formats stay sharp at any size.
 
 # Customizing Charts
 
 ## Four Routes, and Common Arguments
 
-Customize via (1) arguments to charting functions, (2) session parameters (`par`), (3) functions that modify an existing chart, or (4) writing your own functions. Arguments most chart functions share: `add`, `axes`, `log`, `type`, `xlab`/`ylab`, `main`, `sub`.
+There are four ways to customize a chart: (1) arguments to the charting function, (2) graphical parameters set with `par()`, (3) functions that add to an existing chart, and (4) your own functions that combine these. Most charting functions share the arguments `add`, `axes`, `log`, `type`, `main`, `sub`, `xlab` and `ylab`.
 
-**`par`** queries and sets parameters on the active device — set once, affect every subsequent plot:
+**`par()`** reads and sets the graphical parameters of the current device. A value set with `par()` applies to every later chart on that device:
 
 ```{r,echo=TRUE}
 par("bg")
 ```
 
 ```{r,eval=FALSE,echo=TRUE}
-par(bg="white")           # set
-par()                     # list everything
+op <- par(bg = "lightyellow")   # set, and keep the old value
+par()                           # list all parameters
+par(op)                         # restore the old settings
 ```
 
-All parameters are read-write except the read-only `cin`, `cra`, `csi`, `cxy`, `din`. Caution: some functions reuse parameter names with different meanings (e.g., `bg` in `points` = point background).
+A few parameters (`cin`, `cra`, `csi`, `cxy`, `din`) can only be read. Some functions use the same names with a different meaning. In `points()`, for example, `bg` is the fill color of the symbols.
 
 ## Layout: Margins and Multiple Plots
 
-- **Margins:** `mai` (inches) / `mar` (text lines, default `c(5.1, 4.1, 4.1, 2.1)` for bottom/left/top/right) / `mex` (line-size factor); title-label spacing via `mgp`; device size via read-only `din`; square plot region via `pty="s"`.
-- **Multiple figures:** `mfcol=c(3,2)` (fill by column) or `mfrow` (by row) split the device; `mfg` jumps to a chosen cell. Outer margins: `omi`/`oma`/`omd`. Per-figure geometry: `pin`, `plt`, `fig`. Clipping: `xpd`.
+- **Margins:** `mar` sets the four margins in lines of text (bottom, left, top, right; default `c(5.1, 4.1, 4.1, 2.1)`), and `mai` sets them in inches. `mgp` sets the distance of axis titles and labels, `oma` adds an outer margin, and `pty = "s"` makes the plot region square.
+- **Several charts on one page:** `mfrow = c(rows, cols)` fills the grid row by row, and `mfcol` fills it column by column. `layout()` allows cells of different sizes.
 
 ```{r,echo=TRUE,fig.height=5}
-par(mfcol=c(3, 2))
-pie(c(5, 4, 3)); plot(x=c(1,2,3,4,5), y=c(1.1,1.9,3,3.9,6))
-barplot(c(1,2,3,4,5)); barplot(c(1,2,3,4,5), horiz=TRUE)
-pie(c(5,4,3,2,1)); plot(c(1,2,3,4,5,6), c(4,3,6,2,1,1))
-par(mfcol=c(1, 1))
+op <- par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
+hist(faithful$waiting, main = "Histogram")
+boxplot(weight ~ feed, data = chickwts, main = "Box plot", las = 2, xlab = "")
+plot(airquality$Temp, airquality$Ozone, main = "Scatter plot")
+barplot(WorldPhones["1961", ], main = "Bar chart", las = 2)
+par(op)
 ```
-
-(Easier alternatives: `layout`, `split.screen` — or the grid/lattice packages.)
 
 ## Text, Lines, Colors, Axes, Points
 
-- **Text size:** `ps` (point size) × `cex` (global scale) × `cex.axis`/`cex.lab`/`cex.main`/`cex.sub`. **Typeface:** `family`; style via `font` (+ `.axis`, `.lab`, `.main`, `.sub`). Alignment `adj`, line spacing `lheight`, rotation `crt` (characters) / `srt` (strings).
-- **Lines:** type `lty` (0=blank, 1=solid, 2=dashed, 3=dotted, 4=dotdash, 5=longdash, 6=twodash), width `lwd`, ends `lend`, joins `ljoin`/`lmitre`; plot box style `bty` (`"o"`, `"l"`, `"7"`, `"]"`, `"c"`, `"u"`, `"n"`).
-- **Colors:** `bg`, `fg`, `col` (+ `.axis`, `.lab`, `.main`, `.sub`). Specify by name (`colors()`), `"#RRGGBB"`, or palette index (`palette()`); generators: `rgb`, `hsv`, `hcl`, `gray`, `rainbow`.
-- **Axes:** `lab` (tick counts), `las` (label orientation), `mgp`, tick sizes `tcl`/`tck`, tick positions `xaxp`/`yaxp`, interval style `xaxs`/`yaxs` (`"r"` extends 4%, `"i"` internal), suppress with `xaxt="n"`/`yaxt="n"`; log flags `xlog`/`ylog`.
-- **Points:** symbol via `pch` (19 solid circle, 20 bullet, 21 filled circle, 22 square, 23 diamond, 24/25 triangles; see `?points`); symbol size historically `mkh`.
-- Others: `ann` (annotation on/off), `ask` (prompt before new page), `new` (overplot pretender), `usr` (user-coordinate extremes), `smo`, `err`.
+- **Text:** `cex` scales all text, and `cex.axis`, `cex.lab`, `cex.main` and `cex.sub` scale single parts. `font` sets the style (1 plain, 2 bold, 3 italic) and `family` the typeface. `adj` aligns text, and `srt` rotates it.
+- **Lines:** `lty` sets the type (0 blank, 1 solid, 2 dashed, 3 dotted, 4 dot-dash, 5 long dash, 6 two-dash), `lwd` the width, and `lend` and `ljoin` the line ends and joins. `bty` sets the frame style (`"o"`, `"l"`, `"n"`, ...).
+- **Colors:** `col` (with `col.axis`, `col.lab`, `col.main`, `col.sub`), `bg` and `fg`. Give colors by name (see `colors()`), as `"#RRGGBB"`, or with `rgb()`, `hcl()`, `gray()` and palettes such as `hcl.colors()`.
+- **Axes:** `las` turns the labels (1 = horizontal), `tck` and `tcl` set the tick length, `xaxs` and `yaxs` set the axis range (`"i"` means no extra 4% margin), and `xaxt = "n"` suppresses an axis so you can draw your own with `axis()`.
+- **Points:** `pch` chooses the symbol (1 open circle, 19 solid circle, 21–25 symbols that can be filled with `bg`, see `?points`).
+- **Other:** `ann` (draw labels?), `ask` (pause before each new page) and `usr` (the coordinate range of the current plot).
 
 # Basic Graphics Functions
 
 ## The Low-Level Layer
 
-High-level functions are *assembled from* low-level ones — `plot` calls `title`, `plot.new`, `plot.window`, `points`, `lines`, `axis`, `box`; `pie` calls `polygon`, `lines`, `text`, `title`; `boxplot` delegates to `bxp`; and so on. Knowing the low level means you can pass customization *through* the high level, or build charts from scratch.
+High-level functions such as `plot()`, `barplot()` and `boxplot()` are assembled from **low-level** functions that each draw one element. You can build a chart piece by piece yourself:
 
-- **`points(x, y, type="p", ...)`** — add points (useful: `col`, `bg`, `pch`, `cex`, `lwd`); matrix version `matpoints`.
-- **`lines(x, y, ...)`** — add connected segments (useful: `lty`, `lwd`, `col`, `lend`, `ljoin`, `lmitre`); matrix version `matlines`.
-- **`curve(expr, from, to, n=101, add=, ...)`** — plot an expression in `x` or a function name.
+```{r,echo=TRUE,fig.height=3.5}
+plot.new()                                      # start an empty chart
+plot.window(xlim = c(0, 10), ylim = c(0, 100))  # set the coordinates
+points(c(2, 5, 8), c(20, 60, 90), pch = 19)
+lines(c(2, 5, 8), c(20, 60, 90))
+axis(1); axis(2); box()
+title(main = "Built from low-level pieces", xlab = "x", ylab = "y")
+```
+
+Other low-level functions: `matpoints()` and `matlines()` (one series per matrix column), and `curve(expr, from, to)` for drawing a function, such as `curve(dnorm(x), -3, 3)`.
 
 ## Straight Lines, Shapes, Segments
 
-**`abline`** draws one line across the plot — by intercept+slope (`a`, `b`), horizontal (`h`), vertical (`v`), regression object (`reg`), or `coef`; `untf` un-transforms on log axes:
+**`abline()`** draws a straight line across the plot: horizontal (`h`), vertical (`v`), with intercept and slope (`a`, `b`), or from a fitted model (`reg`):
 
 ```{r,echo=TRUE}
-plot(x=c(0, 10), y=c(0, 10))
-abline(h=4); abline(v=3)
-abline(a=1, b=1); abline(coef=c(10, -1))
-polygon(x=c(2, 2, 4, 4), y=c(2, 4, 4, 2))
-segments(x0=6, y0=6, x1=8, y1=9)
+plot(airquality$Temp, airquality$Ozone, pch = 20, col = "grey40")
+abline(h = 70, lty = 2)                                   # horizontal reference line
+abline(v = mean(airquality$Temp), lty = 3)                # mean temperature
+abline(lm(Ozone ~ Temp, data = airquality), col = "red")  # fitted regression line
+rect(88, 100, 97, 170, border = "blue")                   # highlight an area
+arrows(72, 150, 87, 130, length = 0.1)                    # point at it
 ```
 
-Vector arguments draw many lines at once (`abline(h=1:10, v=1:10)`) — though for a grid, use `grid(nx, ny, col, lty, lwd)`. Shapes: `polygon(x, y, density, angle, border, col, lty)`; rectangles via `rect(xleft, ybottom, xright, ytop, ...)`; point-pair segments via `segments(x0, y0, x1, y1, ...)`; arrows via `arrows`.
+Other shapes: `polygon(x, y)` for any closed shape, `segments(x0, y0, x1, y1)` for separate line pieces, and `grid()` for a background grid. A vector argument draws several lines at once, as in `abline(h = c(50, 100))`.
 
 ## text, mtext, title, legend
 
-- **`text(x, y, labels, adj, pos, offset, vfont, cex, col, font)`** — text at coordinates (`pos`: 1 below, 2 left, 3 above, 4 right).
-- **`mtext(text, side=3, line=0, outer=, at=, ...)`** — text in a *margin* (sides 1–4 = bottom/left/top/right).
-- **`title(main, sub, xlab, ylab, line=, outer=)`** — annotate after the fact.
-- **`legend(x, y, legend, ...)`** — the kitchen sink: `fill` (color boxes), `col`/`lty`/`lwd`/`pch` (sample lines/points), `bty`/`bg`/`box.*` (the legend box), `pt.bg`/`pt.cex`/`pt.lwd`, `xjust`/`yjust`, `x.intersp`/`y.intersp`/`adj`/`text.width`/`text.col`, `merge`, `ncol`/`horiz`, `title`, `inset`, `xpd`.
+- **`text(x, y, labels, pos, offset, cex, col, font)`** writes text at data coordinates. `pos` is 1 below, 2 left, 3 above or 4 right of the point.
+- **`mtext(text, side = 3, line = 0, outer = FALSE, at)`** writes in a **margin**. Sides 1–4 are bottom, left, top and right.
+- **`title(main, sub, xlab, ylab)`** adds titles to an existing chart.
+- **`legend(x, y, legend, ...)`** explains colors and symbols. `x` can be a keyword such as `"topright"`. `fill` draws color boxes, while `col`, `lty`, `lwd` and `pch` draw sample lines or points. `bty = "n"` removes the box, `ncol` or `horiz` arrange the entries, and `title` and `inset` are also available.
 
 ## axis, box, trans3d
 
-- **`axis(side, at, labels, tick, line, pos, outer, font, lty, lwd, lwd.ticks, col, col.ticks, hadj, padj)`** — draw an axis where and how you want (sides 1–4 as usual).
-- **`box(which="plot", lty="solid")`** — frame the `"plot"`, `"figure"`, `"inner"`, or `"outer"` region.
-- **`trans3d(x, y, z, pmat)`** — project 3-D points onto a `persp` plot, using the perspective matrix that `persp` returns. The bridge between 3-D surfaces and 2-D annotation.
+- **`axis(side, at, labels, tick, line, pos, las, col, ...)`** draws an axis on any side (1–4), with tick marks and labels where you choose. Together with `xaxt = "n"`, it lets you replace a default axis, for example to show month names.
+- **`box(which = "plot", lty = "solid")`** draws a frame around the plot, figure, inner or outer region.
+- **`trans3d(x, y, z, pmat)`** converts 3-D coordinates into 2-D positions on a `persp()` chart. `persp()` returns the needed matrix `pmat`, so you can add points or lines to the surface.
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 13 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

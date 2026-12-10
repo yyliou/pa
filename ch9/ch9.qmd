@@ -45,237 +45,255 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## The Function Keyword
 
-Functions evaluate input arguments and return an output value. The definition syntax is
+A function takes inputs, called **arguments**, runs a piece of code and returns a value. You create one with the keyword `function`:
 
 ```{r,eval=FALSE,echo=TRUE}
 function(arguments) body
 ```
 
-where *arguments* is a set of symbol names (optionally with default values) available inside the body, and *body* is an R expression. Braces are customary but optional for a single expression — these two are equivalent:
+- *arguments* is a list of names, optionally with default values. Inside the function these names refer to the inputs.
+- *body* is the R code to run. Braces are needed only when the body has more than one expression, so these two definitions are the same:
 
 ```{r,echo=TRUE}
-f <- function(x, y) x + y
-f <- function(x, y) { x + y }
+bmi <- function(weight, height) weight / height^2
+bmi <- function(weight, height) { weight / height^2 }
+bmi(70, 1.75)
 ```
 
 # Arguments
 
 ## Defaults Make Arguments Optional
 
-Give an argument a default value and callers may omit it; omit a *required* argument and the error arrives only when the function tries to **use** it:
+An argument with a **default value** may be left out by the caller. If an argument without a default is missing, R complains only when the function actually **uses** it:
 
 ```{r,error=TRUE,echo=TRUE}
-f <- function(x, y) { x + y }
-f(1, 2)
-g <- function(x, y = 10) { x + y }
-g(1)
-g(1, 2)     # overriding the default
-f(1)        # missing y: error when `+` needs it
+discount <- function(price, rate = 0.1) price * (1 - rate)
+discount(200)          # uses the default rate
+discount(200, 0.25)    # overrides the default
+area <- function(w, h) w * h
+area(3)                # h is missing: error when w * h is computed
 ```
 
 ::: {.callout-note}
-A function that simply never touches an uninitialized argument runs fine. You can even detect missing arguments yourself — e.g., inspecting `as.list(match.call())` for a `NULL` entry — but in practice, **put defaults in the signature**: it keeps functions clear and readable.
+Inside a function, `missing(h)` tests whether the caller supplied `h`. Defaults in the function definition are usually the clearer solution, because they show the expected values to anyone reading the code.
 :::
 
 ## Variable-Length Argument Lists: ...
 
-The ellipsis `...` means "all the other arguments." Two main uses. First, **passing extras through** to another function — here everything after `x` flows into `summary`:
+The argument `...` (dot-dot-dot) collects **any number of extra arguments**. Its main use is passing those extras on to another function. Here everything after `label` goes to `summary()`:
 
 ```{r,echo=TRUE}
-v <- c(sqrt(1:100))
-f <- function(x, ...) { print(x); summary(...) }
-f("Here is the summary for v.", v, digits = 2)
+describe <- function(label, ...) {
+  cat(label, "\n")
+  summary(...)
+}
+describe("Fuel economy (mpg):", mtcars$mpg, digits = 3)
 ```
 
-(Recall from Chapter 7 that `...` is a special object type, manipulable *only* inside a function body.)
+`describe()` does not need to know which arguments `summary()` accepts. It simply forwards them.
 
 ## Reading the Arguments in ...
 
-Second, you can **consume** the variable arguments yourself, by converting `...` to a list. A function that sums all its arguments:
+A function can also use the extra arguments itself. `list(...)` collects them into a list:
 
 ```{r,echo=TRUE}
-addemup <- function(x, ...) {
-  args <- list(...)
-  for (a in args) x <- x + a
-  x
+total_cost <- function(...) {
+  items <- list(...)
+  sum(unlist(items))
 }
-addemup(1, 1)
-addemup(1, 2, 3, 4, 5)
+total_cost(120, 45, 80)
 ```
 
-Individual items are also reachable directly as `..1`, `..2`, ... (any `..n` works). And named arguments remain valid symbols inside the body (scoping: Chapter 8).
+Two more tools work inside a function: `...length()` counts the extra arguments, and `..1`, `..2`, and so on refer to the first, second, ... extra argument:
+
+```{r,echo=TRUE}
+count_args <- function(...) ...length()
+count_args("a", "b", "c")
+first_arg <- function(...) ..1
+first_arg("x", "y")
+```
 
 ## Return Values
 
-An explicit `return` works as in other languages — but R simply returns the **last evaluated expression**, so `return` is commonly omitted:
+A function returns the value of the **last expression it evaluates**, so `return()` is usually unnecessary:
 
 ```{r,echo=TRUE}
-f <- function(x) { return(x^2 + 3) }
-f(3)
-f <- function(x) { x^2 + 3 }
-f(3)
+cube <- function(n) return(n^3)
+cube(3)
+cube <- function(n) n^3
+cube(3)
 ```
 
-Use the explicit form when it makes the code cleaner — e.g., early exits.
+`return()` is useful for leaving a function early:
+
+```{r,echo=TRUE}
+safe_sqrt <- function(x) {
+  if (x < 0) return(NA)   # stop here for negative input
+  sqrt(x)
+}
+safe_sqrt(16)
+safe_sqrt(-4)
+```
 
 # Functions as Arguments
 
 ## Higher-Order Functions: sapply
 
-Many R functions accept *other functions* as arguments (modeling functions, for instance, take a function describing how to treat missing values). The classic example is `sapply`, which applies a function to every element of a vector:
+Functions are objects, so they can be passed to other functions as arguments. `sapply()` applies a function to **each element** of a vector or list and collects the results. A data frame is a list of columns, so this computes the mean of each of the first four columns of `mtcars`:
 
 ```{r,echo=TRUE}
-a <- 1:7
-sapply(a, sqrt)
+sapply(mtcars[, 1:4], mean)
 ```
 
-A toy example — `sqrt(1:7)` does the same — but many useful functions don't accept multi-element vectors, and `sapply` extends them gracefully. (The whole family of summarizing relatives: Chapter 12.)
+`mean()` alone would not do this, because it averages one vector at a time. `sapply()` and its relatives (Chapter 12) extend such functions to many inputs.
 
 ## Anonymous Functions
 
-Functions are objects, so they don't need names. A function passed without ever being named is **anonymous**. A minimal demonstration — a function that applies its argument to the number 3:
+A function does not need a name. A function written directly where it is needed, without being stored, is called **anonymous**:
 
 ```{r,echo=TRUE}
-apply.to.three <- function(f) { f(3) }
-apply.to.three(function(x) { x * 7 })
+apply_twice <- function(f, x) f(f(x))
+apply_twice(function(n) n + 10, 1)   # an anonymous function as argument
+apply_twice(sqrt, 16)                # a named function works too
 ```
 
-How the interpreter reads it: `f` is bound to the anonymous `function(x) {x * 7}`; evaluating `f(3)` binds `x` to 3; the body returns `3 * 7 = 21`.
+In the first call, `f` is the anonymous function. R computes `f(1)`, which is 11, and then `f(11)`, which is 21. Since R 4.1, `\(n) n + 10` is a shorter way to write `function(n) n + 10`.
 
 ## Anonymous Functions with sapply
 
-The everyday use: passing one-off functions to apply-style functions:
+Anonymous functions are most often passed to `sapply()` and its relatives:
 
 ```{r,echo=TRUE}
-a <- c(1, 2, 3, 4, 5)
-sapply(a, function(x) { x + 1 })
+prices <- c(120, 80, 45)
+sapply(prices, function(p) p * 1.05)
 ```
 
-This family is a real **alternative to control structures**. Squaring each element with a loop versus an apply:
+This replaces many loops. The same grading task written both ways:
 
 ```{r,echo=TRUE}
-v <- 1:20
-w <- NULL
-for (i in 1:length(v)) { w[i] <- v[i]^2 }
-w
-w <- sapply(v, function(i) { i^2 })
-w
+scores <- c(91, 78, 64, 85)
+grades <- character(length(scores))
+for (i in seq_along(scores)) {
+  grades[i] <- if (scores[i] >= 80) "A" else "B"
+}
+grades
+sapply(scores, function(s) if (s >= 80) "A" else "B")
 ```
 
-The second version states its intent — apply this function to each element — and is faster, too (Chapter 24).
+The `sapply()` version is shorter and says directly what it does: apply this rule to every score. For this particular task, the vectorized `ifelse(scores >= 80, "A", "B")` is shorter still.
 
 ## Applying Anonymous Functions Directly
 
-You can define an anonymous function and call it on the spot — but the function object **must be wrapped in parentheses**:
+You can define an anonymous function and call it immediately, but the definition **must be wrapped in parentheses**:
 
 ```{r,echo=TRUE}
-(function(x) { x + 1 })(1)
+(function(x) x * 2)(21)
 ```
 
-Why? Function calls `f(arguments)` bind very tightly. Without the parentheses, `function(x) {x+1}(1)` quietly defines a function whose *body* is `{x+1}(1)` — no error appears, because the body isn't evaluated yet. Valid R, almost certainly not what you meant.
+Without the outer parentheses, R reads everything after `function(x)` as the body. The `(21)` then becomes part of the body instead of a call, so R just defines a function and gives no error. The code is valid but does not do what you meant.
 
 # Properties of Functions
 
 ## args and formals {.tight}
 
-To see what arguments a function accepts, `args` returns a function object with a `NULL` body:
+`args()` shows which arguments a function accepts:
 
 ```{r,echo=TRUE}
-args(sin)
-args(args)
-args(lm)
+args(round)
+args(paste)
 ```
 
-To *manipulate* the argument list from code, use `formals`, which returns a **pairlist** — one pair per argument, value `NULL` where no default exists. (`formals` works only on closures, not built-ins.)
+`formals()` returns the arguments as a **pairlist** you can work with in code, with an empty value where there is no default. It works for functions written in R, but not for built-in primitives such as `sum`:
 
 ```{r,echo=TRUE}
-f <- function(x, y=1, z=2) { x + y + z }
-f.formals <- formals(f)
-f.formals
-f.formals$y
+ship <- function(weight, rate = 60, fee = 20) weight * rate + fee
+formals(ship)
+formals(ship)$rate
 ```
 
 ## Changing Arguments: formals<- and alist
 
-`formals` also works on the **left-hand side** of an assignment — change a default in place:
+`formals()` also works on the **left side** of an assignment, which changes a function's defaults:
 
 ```{r,echo=TRUE}
-f.formals$y <- 3
-formals(f) <- f.formals
-args(f)
+fs <- formals(ship)
+fs$rate <- 75
+formals(ship) <- fs
+args(ship)
 ```
 
-The convenience function `alist` builds an argument list using definition syntax (note: an argument with no default still needs its equals sign):
+`alist()` writes a new argument list in the same style as a function definition. An argument without a default still needs its `=`:
 
 ```{r,echo=TRUE}
-formals(f) <- alist(x=, y=100, z=200)
-f
+formals(ship) <- alist(weight = , rate = 50, fee = 0)
+ship
 ```
 
 ## body
 
-The body, too, is readable and writable — it is a *language object* (`typeof(body(f))` is `"language"`); assign quoted code (the book uses `expression()`, which also works):
+The **body** of a function can be read and replaced as well. It is a language object, so assign quoted code:
 
 ```{r,echo=TRUE}
-body(f)
-body(f) <- expression({x * y * z})
-f
+body(ship)
+body(ship) <- quote(weight * rate + fee + 10)
+ship
+ship(2)
 ```
 
-Functions are data, all the way down: arguments and body alike can be inspected and rewritten by ordinary R code.
+A function is data like any other object: R code can inspect and rewrite both its arguments and its body. Ordinary programs rarely need this, but it explains how many tools in R work.
 
 # Argument Order and Named Arguments
 
 ## Three Ways to Supply Arguments
 
-Inside a function, arguments are accessed by the names from the definition:
+Inside a function, arguments are used under the names given in its definition:
 
 ```{r,echo=TRUE}
-addTheLog <- function(first, second) { first + log(second) }
+net_price <- function(price, tax_rate) price * (1 + tax_rate)
 ```
 
-Callers may specify arguments three ways, matched in priority order:
+A caller can supply arguments in three ways. R matches them in this order:
 
 ```{r,echo=TRUE}
-addTheLog(second=exp(4), first=1)   # 1. exact names (matched first)
-addTheLog(s=exp(4), f=1)            # 2. partially matching names
-addTheLog(1, exp(4))                # 3. positional order
+net_price(tax_rate = 0.05, price = 200)   # 1. exact names
+net_price(tax = 0.05, pr = 200)           # 2. abbreviated (partial) names
+net_price(200, 0.05)                      # 3. position
 ```
 
-One caution: with generic functions the *name* of the dispatching argument varies between methods (`x`, `object`, …), so passing the dispatching object positionally is the most portable habit.
+For generic functions, the name of the first argument differs between methods (`x`, `object`, ...). Passing that first argument by position is therefore the safest habit.
 
 ## Prefer Exact Names; Partial Matching Bites
 
-Exact names cost keystrokes but buy readability and remove ambiguity. Partial matching is **discouraged** for good reason (R can warn about it via `options(warnPartialMatchArgs=TRUE)`):
+Full names take a little more typing but make code clear. Abbreviated names can silently match the wrong argument. `options(warnPartialMatchArgs = TRUE)` makes R warn when this happens:
 
 ```{r,error=TRUE,echo=TRUE}
-f <- function(arg1=10, arg2=20) {
-  print(paste("arg1:", arg1))
-  print(paste("arg2:", arg2))
+report <- function(total_sales = 0, total_cost = 0) {
+  cat("sales:", total_sales, " cost:", total_cost, "\n")
 }
-f(arg=1)            # ambiguous: error
-f(arg=1, arg2=2)    # now "arg" can only mean arg1...
-f(arg=1, arg1=2)    # ...or suddenly it means arg2!
+report(total = 5)                   # ambiguous: error
+report(total = 5, total_cost = 2)   # here "total" means total_sales...
+report(total = 5, total_sales = 2)  # ...and here it means total_cost
 ```
 
-The same prefix lands on different arguments depending on what else is supplied — a recipe for silent bugs.
+The same abbreviation ends up in different arguments depending on what else is supplied. Bugs like this are hard to spot.
 
 # Side Effects
 
 ## Beyond the Return Value
 
-Every function returns a value; some *also* change variables in other environments, draw graphics, read or write files, or talk to the network. These extra actions are **side effects**.
+Every function returns a value. Some functions also change things outside themselves: they modify variables in other environments, draw charts, write files or send data over the network. Such effects are called **side effects**.
 
-The key side-effecting operator is `<<-`. The statement `var <<- value` *skips the current environment* and searches the enclosing environments upward for an existing `var`; if the global environment is reached without a match, the assignment happens **there**:
+The operator `<<-` assigns **outside** the function. It searches the parent environments for the name and changes it there. If the name is not found anywhere, it is created in the global environment:
 
 ```{r,error=TRUE,echo=TRUE}
 rm(list = ls())
-doesnt.assign.x <- function(i) { x <- i }
-doesnt.assign.x(4)
-x                                   # <- stayed local: not found
-assigns.x <- function(i) { x <<- i }
-assigns.x(4)
-x                                   # <<- escaped to the global environment
+count <- 0
+add_one_local <- function() count <- count + 1
+add_one_local(); count           # unchanged: <- only made a local copy
+add_one_global <- function() count <<- count + 1
+add_one_global(); count          # <<- changed the global count
+set_flag <- function() flag <<- TRUE
+set_flag(); flag                 # flag did not exist, so <<- created it
 ```
 
 ## I/O and Graphics
@@ -291,8 +309,6 @@ Two more families of side effects round out the picture:
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 9 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

@@ -46,252 +46,240 @@ library(ggplot2)
 
 ## A Short Introduction
 
-Hadley Wickham's **ggplot2** became one of R's most popular packages — not just for pretty output, but because it speaks a *language* for describing plots: the **grammar of graphics**. You describe **what** you want to show, not **how** to draw it. The toy data (lattice's, with renamed variables):
+**ggplot2**, created by Hadley Wickham, is one of R's most used packages [@wickham2016ggplot2]. Its strength is a consistent *language* for describing charts, the **grammar of graphics** [@wilkinson2011grammar]. You state **what** to show (which variable goes on which axis, which variable sets the color) and ggplot2 works out **how** to draw it. A small made-up data set:
 
 ```{r,echo=TRUE}
-d <- data.frame(a=c(0:9), b=c(1:10), c=c(rep(c("Odd", "Even"), times=5)))
-qplot(x=a, y=b, data=d)
+library(ggplot2)
+d <- data.frame(hours = 1:10,
+                score = c(52, 55, 61, 60, 68, 70, 74, 79, 80, 86),
+                class = rep(c("A", "B"), times = 5))
+ggplot(d, aes(x = hours, y = score)) + geom_point()
 ```
 
-We specified an x, a y, and a data set — never the words "scatter plot." (`qplot` = quick plot; deprecated in recent ggplot2 but still working — the full `ggplot()` style follows shortly.)
+We named the data, mapped `hours` to x and `score` to y, and asked for points (`geom_point()`). The word "scatter plot" never appears. (The textbook also uses `qplot()`, a shortcut that recent ggplot2 versions mark as deprecated. These slides use `ggplot()`.)
 
 ## Plot Objects
 
-Like lattice, ggplot2 functions **return an object**; printing draws it. Inside functions and scripts: `print` it yourself.
+Like lattice, ggplot2 **returns an object**, and printing the object draws the chart. Inside functions and scripts, call `print()` yourself.
 
 ```{r,echo=TRUE}
-first.ggplot2.example <- qplot(x=a, y=b, data=d)
-summary(first.ggplot2.example)
+p <- ggplot(d, aes(x = hours, y = score)) + geom_point()
+summary(p)
 ```
 
-The summary lays the plot's anatomy bare: the data, the **mapping** (x = a, y = b), the faceting, and the layer (`geom_point` + `stat_identity` + identity position).
+`summary()` lists the parts of the chart: the data, the **mapping** (x = hours, y = score), the faceting, and one **layer** made of a geom (`geom_point`), a stat (`stat_identity`) and a position adjustment (`position_identity`).
 
 ## Facets {.tight}
 
-Panels (lattice's conditioning) are **facets**, specified by formula:
+**Facets** are ggplot2's panels, the counterpart of conditioning in lattice:
 
-```{r,echo=TRUE}
-qplot(x=a, y=b, data=d, facets=~c)     # panels left-right
-qplot(x=a, y=b, data=d, facets=c~.)    # panels top-bottom — easy to flip!
+```{r,echo=TRUE,fig.height=2.6}
+p + facet_wrap(~ class)          # panels side by side
+p + facet_grid(class ~ .)        # panels stacked; swap sides to flip
 ```
 
-(Hadley's preferred spelling of the first: `qplot(x=a, y=b, data=d) + facet_wrap(~c)`.)
+`facet_wrap()` arranges the panels in rows that wrap around, while `facet_grid(rows ~ cols)` builds a grid from one or two variables.
 
 ## Colors Instead of Facets {.tight}
 
-Group-by-color is just another mapping — same data, one panel:
+Coloring groups is simply one more **mapping**: same data, one panel:
 
 ```{r,echo=TRUE}
-qplot(x=a, y=b, data=d, color=c)       # color instead of panels
+ggplot(d, aes(x = hours, y = score, color = class)) + geom_point(size = 3)
 ```
+
+Settings that are not mappings, such as `size = 3` here, go into the geom, outside `aes()`.
 
 ## One Variable: Histogram and Density {.tight .fit-a}
 
-With only `x` supplied, `qplot` defaults to a histogram; ask for another **geom** by name:
+With only an x variable, a histogram or density geom shows the distribution:
 
 ```{r,echo=TRUE}
-set.seed(123456789)
-e <- data.frame(f=rnorm(1000))
-qplot(x=f, data=e)
-qplot(x=f, data=e, geom="density")
+set.seed(2026)
+e <- data.frame(z = rnorm(1000))
+ggplot(e, aes(x = z)) + geom_histogram(bins = 30)
+ggplot(e, aes(x = z)) + geom_density()
 ```
+
+Changing the chart type means changing only the geom. The data and the mapping stay the same.
 
 ## The Grammar's Components
 
-Drawing a chart means doing many things at once; the grammar names each one, and ggplot2's functions mirror the names:
+The grammar breaks every chart into components, and ggplot2's function names follow them:
 
-- **Data** — what is visualized;
-- **Mappings** — variables → chart components;
-- **Geometric objects (geom)** — points, bars, lines... (`geom_point`, `geom_bar`, ...);
-- **Aesthetic properties (aes)** — how it looks: sizes, labels, ticks;
-- **Scales** — how variables map to aesthetics;
-- **Coordinates** — Cartesian (`coord_cartesian`), polar (`coord_polar`), map projections (`coord_map`);
-- **Statistical transformations (stat)** — summaries: `stat_bin` for histograms, `stat_boxplot`...;
-- **Facets** — partitioning into subplots;
-- **Positional adjustments** — fine placement (stack, dodge, jitter...).
+- **Data**: the data frame being shown;
+- **Aesthetic mappings** (`aes()`): which variable drives x, y, color, size, shape ...;
+- **Geometric objects** (`geom_*()`): points, lines, bars, boxes ...;
+- **Statistical transformations** (`stat_*()`): summaries computed before drawing, e.g. the counts behind a histogram;
+- **Scales** (`scale_*()`): how data values become positions, colors or sizes, including axes and legends;
+- **Coordinate systems** (`coord_*()`): Cartesian, flipped, polar, map projections;
+- **Facets** (`facet_*()`): splitting the data into panels;
+- **Position adjustments**: stacking, dodging, jittering;
+- **Themes** (`theme()`): fonts, background and other non-data elements.
 
-`summary` of any plot object reports every component — your map when tuning a chart.
-
-# A More Complex Example: Medicare Data
+# A More Complex Example: Fuel Economy
 
 ## The Data {.wrap}
 
-Real, complicated data: US **Medicare** cost and outcome measures, packaged three ways — `outcome.of.care.measures.national` (national mortality/readmission rates for heart attack, heart failure, pneumonia), `medicare.payments` (average payment per hospital × 70 conditions; 140,722 records), `medicare.payments.by.state`:
+ggplot2 includes `mpg`: fuel economy data for 234 cars sold in the US in 1999 and 2008. Key variables: `manufacturer`, `class` (compact, SUV, pickup, ...), `drv` (drive: f = front, r = rear, 4 = four-wheel), `displ` (engine size, liters), `cty` and `hwy` (miles per gallon in the city and on the highway):
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/outcome.of.care.measures.national.rda",
-              temp, mode = "wb")
-load(temp)
-outcome.of.care.measures.national
+```{r,echo=TRUE}
+head(mpg[, c("manufacturer", "model", "class", "drv", "displ", "hwy")], 4)
+table(mpg$class)
 ```
 
 ## Bar Charts: Facets...
 
-One categorical x, so a univariate plot with bar heights from `weight=Rate`; facet by Measure, fill by Measure:
+How many cars of each class, and with which drive type? `geom_bar()` counts the rows itself. Here the counts are split into panels by drive type:
 
 ```{r,echo=TRUE}
-qplot(x=Condition, data=outcome.of.care.measures.national,
-      geom="bar", weight=Rate, facets=Measure~., fill=Measure)
+ggplot(mpg, aes(x = class, fill = drv)) +
+  geom_bar() +
+  facet_grid(drv ~ .)
 ```
 
 ## ...or Dodging
 
-Drop the facets, set `position="dodge"` to place bars side by side. The book wrote `qplot(..., position="dodge")`, but modern ggplot2 has removed `qplot`'s `position` argument — position adjustments now belong to the *layer*, so we write it the full-grammar way:
+Without facets, `position = "dodge"` places the bars for each drive type side by side:
 
 ```{r,echo=TRUE}
-ggplot(outcome.of.care.measures.national,
-       aes(x=Condition, weight=Rate, fill=Measure)) +
-  geom_bar(position="dodge")
+ggplot(mpg, aes(x = class, fill = drv)) +
+  geom_bar(position = "dodge")
 ```
 
-Both work — *differently*: faceting invites comparing conditions within each measure; dodging invites comparing measures within each condition. The display is an argument.
+Both charts show the same counts, but they invite different comparisons. Facets make it easy to compare classes *within* one drive type. Dodged bars make it easy to compare drive types *within* one class. Choosing the display means choosing the comparison.
 
-## Payments vs. Volume
+## Price vs. Weight
 
-Question: do hospitals treating more cases charge Medicare more or less? Restrict to the three heart-failure diagnosis groups and plot payment vs. case count, colored by diagnosis:
+A harder case: price against weight for the 54,000 `diamonds` (introduced in Chapter 14):
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/medicare.payments.rda",
-              temp, mode = "wb")
-load(temp)
-heart.failure <- c("Heart failure and shock w/o CC/MCC",
-                   "Heart failure and shock w MCC",
-                   "Heart failure and shock w CC")
-payment.plot <- qplot(x=Number.Of.Cases, y=Medicare.Average.Payment,
-  data=subset(medicare.payments, Diagnosis.Related.Group %in% heart.failure),
-  color=Diagnosis.Related.Group)
-payment.plot
+```{r,echo=TRUE}
+price_plot <- ggplot(diamonds, aes(x = carat, y = price)) + geom_point()
+price_plot
 ```
 
-Unreadable — everything clumps left. (Small counts are censored by HIPAA.)
+The chart is hard to read. Thousands of points cover each other, and most diamonds are crowded into the lower left corner.
 
 ## Fixing the Plot by Adding Layers
 
-Recipe: log x-scale, semi-opaque points (`alpha=I(1/10)`), a smoothing line, trimmed y. The elegant route **adds components with `+`**:
+Improve the chart step by step, **adding components with `+`**: semi-transparent points (`alpha`), logarithmic axes, and a smooth trend line for each cut:
 
 ```{r,echo=TRUE}
-payment.plot.alpha <- qplot(x=Number.Of.Cases, y=Medicare.Average.Payment,
-  data=subset(medicare.payments, Diagnosis.Related.Group %in% heart.failure),
-  color=Diagnosis.Related.Group, alpha=I(1/10), ylim=c(0, 20000))
-payment.plot.scaled <- payment.plot.alpha + scale_x_log10() + geom_smooth()
-payment.plot.scaled
+ggplot(diamonds, aes(x = carat, y = price)) +
+  geom_point(alpha = 0.05) +
+  scale_x_log10() +
+  scale_y_log10() +
+  geom_smooth(aes(color = cut), method = "lm", se = FALSE)
 ```
 
-`summary` of this object now shows **two** geom/stat/position triples — one per layer — with the alpha aesthetic threaded through.
+On log scales the relationship is close to a straight line. At the same weight, better cuts sell for a little more. `summary()` of this object would now list **two** layers, one for the points and one for the trend lines.
 
 ## Reordering Factors for Dot Plots
 
-Costs rise with volume — geography, perhaps? State-level data, with `State` levels **reordered by payment** (sorting the *levels*, not the rows) before a dot plot:
+Which manufacturers make the most efficient cars? Compute the mean highway mpg per manufacturer, then **reorder the factor levels** by that mean, so that the dot plot is sorted:
 
-```{r,echo=TRUE,fig.height=5,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/medicare.payments.by.state.rda",
-              temp, mode = "wb")
-load(temp)
-medicare.payments.by.state.hf <- subset(medicare.payments.by.state,
-  Diagnosis.Related.Group %in% heart.failure)
-medicare.payments.by.state.hf$State <- with(medicare.payments.by.state.hf,
-  reorder(State, Medicare.Average.Payment.Maximum, mean))
-qplot(x=Medicare.Average.Payment.Maximum, y=State,
-      data=medicare.payments.by.state.hf,
-      color=Diagnosis.Related.Group)
+```{r,echo=TRUE,fig.height=4.5}
+by_make <- aggregate(hwy ~ manufacturer, data = mpg, FUN = mean)
+by_make$manufacturer <- reorder(by_make$manufacturer, by_make$hwy)
+ggplot(by_make, aes(x = hwy, y = manufacturer)) +
+  geom_point(size = 2) +
+  labs(x = "Mean highway mpg", y = NULL)
 ```
 
-Top of the list: Northern Mariana Islands, Alaska, Virgin Islands — remote and expensive — then NY, MD, CA: high cost of living *and* big hospitals. Cheapest: Puerto Rico, American Samoa. Cost and volume are both correlated **with geography**.
+`reorder()` changes the order of the **levels**, not of the rows, and ggplot2 places the categories in level order. Without it, the manufacturers would appear alphabetically.
 
 ## A Choropleth Map
 
-Are adjacent states similar? Merge payments with state polygons (`maps` package) and fill by payment — `geom="polygon"` plus a repositioned legend:
+A **choropleth map** colors regions by a value. Combine the state outlines from the `maps` package with the 1977 per-capita income in `state.x77`, then draw filled polygons:
 
 ```{r,echo=TRUE}
 library(maps)
-states <- map_data("state")
-state.name.map <- data.frame(abb=state.abb, region=tolower(state.name),
-                             stringsAsFactors=FALSE)
-states <- merge(states, state.name.map, by="region")
-toplot <- merge(states, medicare.payments.by.state,
-                by.x="abb", by.y="State")
-toplot <- toplot[order(toplot$order), ]
-qplot(long, lat,
-      data=subset(toplot,
-        Diagnosis.Related.Group=="Heart failure and shock w/o CC/MCC"),
-      group=group, fill=Medicare.Average.Payment.Maximum,
-      geom="polygon") +
-  theme(legend.position="bottom", legend.direction="vertical")
+outlines <- map_data("state")                        # one row per boundary point
+income <- data.frame(region = tolower(state.name),
+                     income = state.x77[, "Income"])
+toplot <- merge(outlines, income, by = "region")
+toplot <- toplot[order(toplot$order), ]              # restore drawing order
+ggplot(toplot, aes(x = long, y = lat, group = group, fill = income)) +
+  geom_polygon(color = "white", linewidth = 0.1) +
+  coord_quickmap() +
+  theme(legend.position = "bottom", legend.key.width = unit(1.5, "cm"))
 ```
 
-(The book wrote `opts(...)` — long since replaced by `theme()`.)
+`group = group` keeps the separate pieces of a state (islands, for example) apart, and `coord_quickmap()` keeps the map from looking stretched.
 
 # Quick Plot and the Full Grammar
 
-## qplot: Arguments
+## qplot: the Legacy Shortcut
+
+The textbook uses `qplot()`, a shortcut that builds a whole chart in one call. It still works, but recent ggplot2 versions mark it as deprecated, so use `ggplot()` in new code. Its main arguments:
 
 ```{r,eval=FALSE,echo=TRUE}
-qplot(x, y, ..., data, facets, margins, geom, stat,
-      position, xlim, ylim, log, main, xlab, ylab, asp)
+qplot(x, y, ..., data, facets = NULL, margins = FALSE, geom = "auto",
+      xlim, ylim, log = "", main, xlab, ylab, asp = NA)
 ```
 
-| Argument | Description | Default |
-|---|---|---|
-| `x`, `y`, `data` | values and (optional) data frame | |
-| `facets` | facet formula: one-sided → `facet_wrap`, two-sided → `facet_grid` | `NULL` |
-| `geom` | geoms as character vector | `"auto"`: point (x,y) / histogram (x) |
-| `stat` / `position` | statistics / position adjustments (book era — removed in ggplot2 2.0) | `list(NULL)` |
-| `xlim`, `ylim`, `log` | limits; `log` = `""`/`"x"`/`"y"`/`"xy"` | |
-| `main`, `xlab`, `ylab`, `asp` | titles, labels, aspect | deparsed expressions |
-| `...` | other aesthetics passed to layers | |
+| Argument | Meaning |
+|---|---|
+| `x`, `y`, `data` | the variables, and the data frame containing them |
+| `...` | further mappings, such as `color = class` |
+| `facets` | a facet formula: `~ g` means `facet_wrap()`, `rows ~ cols` means `facet_grid()` |
+| `geom` | the geom(s) as text, e.g. `"point"`, `"histogram"`. By default `"point"` with x and y, `"histogram"` with x only |
+| `xlim`, `ylim`, `log` | axis ranges, and log scale for `"x"`, `"y"` or `"xy"` |
+| `main`, `xlab`, `ylab`, `asp` | title, axis labels, aspect ratio |
+
+For example, `qplot(hours, score, data = d, color = class)` equals `ggplot(d, aes(hours, score, color = class)) + geom_point()`.
 
 ## ggplot + Layers: the Verbose, Flexible Way
 
-Beyond `qplot`: create the object with `ggplot(data, mapping=aes(...))`, then **add layers and options with `+`**:
+The full form has two steps: create the plot object with `ggplot(data, mapping = aes(...))`, then **add layers and settings with `+`**:
 
 ```{r,echo=TRUE}
-plt <- ggplot(data=d, mapping=aes(x=a, y=b)) + geom_point()
-summary(plt)
+plt <- ggplot(data = d, mapping = aes(x = hours, y = score)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  labs(title = "Study time and exam score", x = "Hours", y = "Score")
+plt
 ```
 
-- `aes(x, y, ...)` declares the mappings (relatives: `aes_string`, `aes_auto` in the book's era).
-- A bare `ggplot(...)` has no layers — printing it once errored ("No layers in plot"); modern ggplot2 draws an empty panel.
-- Book-era `layer("point")` added a layer by short-name; modern `layer()` needs explicit `geom`/`stat`/`position` — in practice, use `geom_*`.
+- Mappings in `ggplot()` apply to every layer. A mapping inside one geom applies only to that layer.
+- `ggplot()` alone, without layers, draws an empty panel.
+- `labs()` sets the title and axis labels. `theme()` changes the non-data elements.
 
 ## The geom Vocabulary
 
 | | | |
 |---|---|---|
-| `geom_abline` line by slope+intercept | `geom_errorbar(h)` error bars | `geom_polygon` polygons |
-| `geom_area` area plot | `geom_freqpoly` frequency polygon | `geom_quantile` quantile-regression lines |
-| `geom_bar` bars | `geom_hex` hexagonal binning | `geom_rect` rectangles |
-| `geom_bin2d` 2-D bin heatmap | `geom_histogram` histogram | `geom_ribbon` ribbons (à la Minard) |
-| `geom_blank` nothing | `geom_hline` / `geom_vline` h/v lines | `geom_rug` rug |
-| `geom_boxplot` box plots | `geom_jitter` jittered points | `geom_segment` segments |
-| `geom_contour` contours | `geom_line` / `geom_path` lines/paths | `geom_smooth` smoothed mean |
-| `geom_crossbar` boxless boxes | `geom_linerange` vertical intervals | `geom_step` steps |
-| `geom_density(2d)` densities | `geom_point` / `geom_pointrange` | `geom_text` text |
-| | | `geom_tile` tiles |
+| `geom_point` points | `geom_line` / `geom_path` lines | `geom_step` steps |
+| `geom_bar` / `geom_col` bars | `geom_histogram` histogram | `geom_freqpoly` frequency polygon |
+| `geom_density` density curve | `geom_boxplot` box plots | `geom_violin` violin plots |
+| `geom_jitter` jittered points | `geom_smooth` trend line | `geom_quantile` quantile regression |
+| `geom_area` area chart | `geom_ribbon` band around a line | `geom_errorbar` error bars |
+| `geom_hline` / `geom_vline` / `geom_abline` reference lines | `geom_segment` line pieces | `geom_rect` / `geom_tile` rectangles |
+| `geom_text` / `geom_label` text | `geom_rug` rug | `geom_polygon` polygons |
+| `geom_bin_2d` / `geom_hex` 2-D counts | `geom_density_2d` 2-D density | `geom_contour` contours |
+| `geom_pointrange` / `geom_linerange` / `geom_crossbar` intervals | `geom_qq` Q-Q plot | `geom_blank` nothing |
+
+The full, current list is at <https://ggplot2.tidyverse.org/reference/>.
 
 ## stats, scales, coords, facets, positions
 
-- **stat_**: `bin`, `bin2d`, `binhex`, `boxplot`, `contour`, `density`, `density2d`, `function`, `identity`, `qq`, `quantile`, `smooth`, `spoke`, `sum`, `summary`, `unique`, plus line helpers `abline`/`hline`/`vline` (modern ggplot2 folds these into geoms).
-- **scale_**: `alpha`, `brewer` (ColorBrewer), `continuous`, `date`/`datetime`, `discrete`, `gradient`/`gradient2`/`gradientn`, `grey`, `hue`, `identity`, `linetype`, `manual`, `shape`, `size` (today spelled e.g. `scale_color_brewer`, `scale_x_continuous`).
-- **coord_**: `cartesian`, `equal`, `flip`, `map`, `polar`, `trans`.
-- **facet_**: `facet_grid` (grid layout) and `facet_wrap` (wrapped 1-D list).
-- **position_**: `dodge`, `fill`, `identity`, `jitter`, `stack`.
+- **stat_**: `stat_bin()` (counts for histograms), `stat_count()`, `stat_boxplot()`, `stat_density()`, `stat_smooth()`, `stat_summary()`, `stat_function()` (draw a function), `stat_qq()`, `stat_identity()` (use the data as is). Each geom has a default stat.
+- **scale_**: names follow `scale_<aesthetic>_<type>`, for example `scale_x_log10()`, `scale_y_continuous()`, `scale_x_date()`, `scale_color_brewer()`, `scale_fill_gradient()`, `scale_color_manual()` and `scale_shape()`.
+- **coord_**: `coord_cartesian()` (zoom without dropping data), `coord_flip()`, `coord_fixed()` (fixed aspect ratio), `coord_polar()`, `coord_map()` and `coord_sf()` (maps).
+- **facet_**: `facet_wrap()` (one variable, wrapped into rows) and `facet_grid()` (a grid from one or two variables).
+- **position_**: `"identity"`, `"stack"`, `"dodge"`, `"fill"` (stack to 100%) and `"jitter"`.
 
 ## Learning More
 
-- Hadley Wickham's book *ggplot2: Elegant Graphics for Data Analysis* — the definitive treatment.
-- The official documentation site (now <https://ggplot2.tidyverse.org>) and the *R Graphics Cookbook*.
+- *ggplot2: Elegant Graphics for Data Analysis* (3rd ed.) by Wickham, Navarro and Pedersen, the course's second textbook, free at <https://ggplot2-book.org>.
+- The reference site <https://ggplot2.tidyverse.org> and the *R Graphics Cookbook* by Winston Chang.
 
 ::: {.callout-tip}
-**Course note on API drift.** Since the book: `opts()` → `theme()`; `qplot` is soft-deprecated in favor of `ggplot() + geom_*()`; scales are written `scale_<aesthetic>_<type>`. The grammar itself — data, mapping, geom, stat, scale, coord, facet, position — is unchanged, which is exactly the point of having a grammar.
+**ggplot2 has changed since the main textbook was written.** `opts()` was replaced by `theme()`, `qplot()` is deprecated in favor of `ggplot() + geom_*()`, and scale functions are named `scale_<aesthetic>_<type>`. The grammar itself (data, mapping, geom, stat, scale, coordinates, facets, position) has stayed the same.
 :::
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 15 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

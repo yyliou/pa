@@ -46,385 +46,370 @@ library(lattice)
 
 ## 歷史與強項
 
-1990 年代初，貝爾實驗室的 Richard Becker 與 William Cleveland 打造了 **Trellis graphics**，立基於 Cleveland 對人類如何感知資訊的研究。**lattice** 套件是它的 R 實作（有些函式名仍留著「trellis」字樣）。
+**Trellis 圖形**是 1990 年代初期由貝爾實驗室的 William Cleveland、Richard Becker 等人開發的，設計建立在 Cleveland 研究「人能準確讀懂哪些圖形」的成果上 [@cleveland1993visualizing]。Deepayan Sarkar 的 **lattice** 套件在 R 中實作了 Trellis 圖形 [@sarkar2008lattice]，所以有些函式名稱裡還帶著「trellis」這個字。
 
-lattice 的真本事：用條件或分組變數把圖**拆成多個面板**（網格排列）或**分組**（不同顏色／符號）——而且預設輸出乾淨易讀。熟面孔（散布、長條、直方）與新朋友（點圖、帶狀圖、Q-Q 圖）一應俱全。
+Lattice 最大的強項是**條件分組**（conditioning）：一個指令就能依某個變數把資料分開，每組畫一個**面板**（panel），所有面板共用座標軸；也可以在同一個面板裡用顏色和符號區分各**群組**。預設的樣式清楚易讀。Lattice 涵蓋常見的圖形種類，還多了點圖、點狀圖和 Q-Q 圖。
 
-## Lattice 怎麼運作
+## Lattice 如何運作
 
-詞彙表：矩形繪圖區叫**面板（panel）**；送進面板的資料叫**封包（packet）**；實際作畫的是**面板函式（panel function）**。生命週期：
+先認識幾個詞：每一塊長方形的繪圖區是一個**面板**，一個面板裡顯示的那部分資料是一個**資料包**（packet），負責畫出一個資料包的是**面板函式**（panel function）。一張 lattice 圖分四個步驟產生：
 
-1. 你呼叫高階 lattice 函式；
-2. 它組裝並*回傳*一個 lattice 物件（class 是 `"trellis"`——所以方法叫 `print.trellis`、`plot.trellis`）；
-3. 列印物件（主控台會自動做）才真正畫圖；
-4. `plot.trellis` 排好面板矩陣、分配封包，再對每個面板呼叫**面板函式**。
+1. 你呼叫一個高階 lattice 函式，例如 `xyplot()`；
+2. 它建立並**傳回**一個類別為 `"trellis"` 的物件，什麼都還沒畫；
+3. **列印**這個物件才會畫出圖形；在主控台上會自動列印；
+4. 列印方法安排各個面板、把資料分成資料包，再對每個資料包呼叫面板函式。
 
 ::: {.callout-warning}
-**在函式或腳本裡，不明確 `print` 物件，lattice 什麼都不畫**——經典陷阱（第三章初次見面）。
+**在函式、迴圈或用 `source()` 執行的程式檔裡，lattice 圖只有在你 `print()` 它時才會出現。** 這是 lattice 最常讓人意外的地方（見第三章）。
 :::
 
-## 簡單範例：公式與條件 {.tight}
+## 簡單的例子：公式與條件分組 {.tight}
 
-lattice 的引數很一致：先放**公式**（用位置傳——它的名字改過！），再放 `data`。同一份玩具資料，先畫原樣、再加條件：
-
-```{r,echo=TRUE}
-d <- data.frame(x=c(0:9), y=c(1:10), z=c(rep(c("a", "b"), times=5)))
-xyplot(y~x, data=d)
-xyplot(y~x|z, data=d)            # 條件：依 z 拆面板
-```
-
-`y~x|z` 唸作「y 對 x，以 z 為條件」。
-
-## 簡單範例：分組 {.tight}
-
-**分組**維持單一面板，改用顏色／符號區分各組——同一份資料的第三種畫法：
+每個高階 lattice 函式的第一個引數都是**公式**，`data` 則是**資料框**。下面是一個虛構的小資料：兩個班級學生的讀書時數和考試成績：
 
 ```{r,echo=TRUE}
-xyplot(y~x, groups=z, data=d)    # 分組：依 z 變色／變符號
+d <- data.frame(hours = 1:10,
+                score = c(52, 55, 61, 60, 68, 70, 74, 79, 80, 86),
+                class = rep(c("A", "B"), times = 5))
+xyplot(score ~ hours, data = d)
+xyplot(score ~ hours | class, data = d)   # 條件分組：每個班級一個面板
 ```
 
-## graphics 對 lattice 字典
+`score ~ hours | class` 讀作「在 class 的條件下，畫 score 對 hours 的圖」。公式請不寫名稱、直接當第一個引數傳入，因為這個引數的名稱在 lattice 的不同版本中改過。
 
-| graphics 函式 | lattice 函式 | 圖型 |
+## 簡單的例子：群組 {.tight}
+
+**分群組**（grouping）只用一個面板，以顏色和符號區分各群組。這是呈現同一份資料的第三種方式：
+
+```{r,echo=TRUE}
+xyplot(score ~ hours, groups = class, data = d, auto.key = TRUE)
+```
+
+`auto.key = TRUE` 加上圖例（**key**）。群組重疊得太厲害時用面板；在同一個面板裡直接比較比較重要時用群組。
+
+## 基本繪圖與 lattice 對照表
+
+| 基本繪圖 | lattice | 圖形 |
 |---|---|---|
-| `barplot` | `barchart` | 長條／直條圖 |
-| `dotchart` | `dotplot` | Cleveland 點圖 |
-| `hist` | `histogram` | 直方圖 |
-| `density`+`plot` | `densityplot` | 核密度圖 |
-| `stripchart` | `stripplot` | 帶狀圖 |
-| `qqnorm`（stats） | `qqmath` | 理論 Q-Q 圖 |
-| `plot` | `xyplot` | 散布圖 |
-| `qqplot`（stats） | `qq` | 雙樣本 Q-Q 圖 |
-| `pairs` | `splom` | 散布圖矩陣 |
-| `image` | `levelplot` | 影像圖 |
-| `contour` | `contourplot` | 等高線圖 |
-| `persp` | `cloud`、`wireframe` | 3D 透視 |
+| `barplot()` | `barchart()` | 長條圖 |
+| `dotchart()` | `dotplot()` | Cleveland 點圖 |
+| `hist()` | `histogram()` | 直方圖 |
+| `plot(density())` | `densityplot()` | 核密度圖 |
+| `stripchart()` | `stripplot()` | 點狀圖（一維散布圖） |
+| `qqnorm()` | `qqmath()` | 對理論分配的 Q-Q 圖 |
+| `qqplot()` | `qq()` | 兩個樣本的 Q-Q 圖 |
+| `plot()` | `xyplot()` | 散布圖 |
+| `pairs()` | `splom()` | 散布圖矩陣 |
+| `boxplot()` | `bwplot()` | 盒形圖 |
+| `image()` | `levelplot()` | 彩色網格圖 |
+| `contour()` | `contourplot()` | 等高線圖 |
+| `persp()` | `wireframe()`、`cloud()` | 三維曲面、三維點雲 |
 
-多數函式接受公式＋資料框；許多也直接吃陣列、矩陣、表格或向量（例如 `barchart` 很樂意吃 `table`）。
+大部分函式接收公式和資料框，許多也能直接接收表格、矩陣或向量，例如 `barchart()` 可以直接畫 `table`。
 
 ## 自訂面板函式
 
-想疊加額外元素，就替換**面板函式**——典型寫法是包一層：先加東西、再委派回原函式：
+要在每個面板上加東西，就提供你自己的**面板函式**。它通常先畫額外的元素，再呼叫標準的面板函式畫出資料：
 
 ```{r,echo=TRUE}
-xyplot(y~x|z, data=d,
-  panel=function(...){
-    panel.abline(a=1, b=1)
-    panel.xyplot(...)
+xyplot(score ~ hours | class, data = d,
+  panel = function(x, y, ...) {
+    panel.grid(h = -1, v = -1)          # 背景格線
+    panel.xyplot(x, y, ...)             # 一般的點
+    panel.lmline(x, y, col = "red")     # 這個面板的迴歸直線
   })
 ```
 
+每個面板只收到自己的資料包，所以每個班級各有一條估計出的直線。
+
 # 單變量 Trellis 圖
 
-## 出生資料
+## 鐵達尼號資料
 
-貫穿範例：2006 年美國的每一筆出生（CDC 出生檔——原始 3.1 GB；書中作者以 Perl `unpack` 腳本預處理、在 R 重編因子，抽 10% 成 `births2006.smpl`）。變數包括 `DOB_MM`／`DOB_WK`（出生月／星期）、`MAGER`（母親年齡）、`WTGAIN`、`SEX`、`APGAR5`、`DMEDUC`、`UPREVIS`、`ESTGEST`、`DMETH_REC`（生產方式）、`DPLURAL`（單胞胎／雙胞胎……）、`DBWT`（出生體重，公克）：
+第一批例子使用內建表格 `Titanic`：依艙等、性別、年齡組和是否生還，統計船上的人數。轉成資料框後，每個組合一列，另加一欄人數 `Freq`：
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/births2006.smpl.rda",
-              temp, mode = "wb")
-load(temp)
-dim(births2006.smpl)
+```{r,echo=TRUE}
+surv <- as.data.frame(Titanic)
+head(surv, 4)
+sum(surv$Freq)          # 船上所有人
 ```
+
+`xtabs()`（第十二章）可以把資料框轉回人數表，`barchart()` 和 `dotplot()` 能直接畫這種表。
 
 ## barchart {.tight .fit-b}
 
-各星期幾的出生數（1＝週日）：
+依艙等統計船上的人數：
 
 ```{r,echo=TRUE}
-births.dow <- table(births2006.smpl$DOB_WK)
-barchart(births.dow)
+by_class <- xtabs(Freq ~ Class, data = surv)
+barchart(by_class)
 ```
 
-平日的寶寶遠多於週末——意外吧！是*生產方式*造成的嗎？按星期×方式列表（剔除未知）：
+船員是人數最多的一群。各艙等的生還情況有什麼不同？把艙等和是否生還做交叉表，再畫一次：
 
 ```{r,echo=TRUE}
-births2006.dm <- transform(
-  births2006.smpl[births2006.smpl$DMETH_REC != "Unknown",],
-  DMETH_REC=as.factor(as.character(DMETH_REC)))
-dob.dm.tbl <- table(WK=births2006.dm$DOB_WK, MM=births2006.dm$DMETH_REC)
-barchart(dob.dm.tbl)            # 預設：堆疊分組、沒有圖例
+class_surv <- xtabs(Freq ~ Class + Survived, data = surv)
+barchart(class_surv)           # 預設：堆疊長條，沒有圖例
 ```
 
-## 迭代逼近正確的呈現 {.tight .fit-a}
+## 反覆嘗試，找出最好的呈現 {.tight .fit-a}
 
-先解開堆疊、加圖例；還是難比較——乾脆放棄顏色分組，改成**兩個面板**的直條：
+把長條拆開並加上圖例；接著改成兩個面板、垂直的長條：
 
 ```{r,echo=TRUE}
-barchart(dob.dm.tbl, stack=FALSE, auto.key=TRUE)
-barchart(dob.dm.tbl, horizontal=FALSE, groups=FALSE)
+barchart(class_surv, stack = FALSE, auto.key = TRUE)
+barchart(class_surv, horizontal = FALSE, groups = FALSE)
 ```
 
-現在一目了然：自然產週末降約 25–30%，**剖腹產掉 50–60%**。lattice 的快速迭代——堆疊／解開、分組／分面板、翻轉——正是逼近真相的方法。
+第二張圖把故事說得很清楚：死亡者大多是船員和三等艙乘客，而頭等艙的生還者比死亡者還多。快速嘗試不同的版本（堆疊或並排、群組或面板、水平或垂直），就是找出最清楚圖形的方法。
 
 ## dotplot
 
-Cleveland **點圖**一個類別一個點——比長條安靜，適合較大的表。週間型態有季節性嗎？按週×月×方式列表再畫：
+**點圖**（dot plot）每個類別畫一個點，類別很多時比長條圖清爽。lattice 的資料集 `barley` 記錄美國明尼蘇達州 6 個地點、10 個品種的大麥在 1931 和 1932 年的產量：
+
+```{r,echo=TRUE,fig.height=5.5}
+dotplot(variety ~ yield | site, data = barley, groups = year,
+        auto.key = list(columns = 2), layout = c(2, 3))
+```
+
+幾乎每個地點 1931 年的產量都高於 1932 年，只有 Morris 例外，兩年的高低正好相反。Cleveland 用這張圖指出，Morris 的兩個年份可能被記反了 [@cleveland1993visualizing]。
+
+## dotplot：比率表
+
+`dotplot()` 也能直接畫矩陣。內建的 `VADeaths` 是 1940 年美國維吉尼亞州每千人的死亡率，依年齡組（列）和人口組別（欄）區分：
 
 ```{r,echo=TRUE}
-dob.dm.tbl.alt <- table(WEEK=births2006.dm$DOB_WK,
-                        MONTH=births2006.dm$DOB_MM,
-                        METHOD=births2006.dm$DMETH_REC)
-dotplot(dob.dm.tbl.alt, stack=FALSE, auto.key=TRUE, groups=TRUE)
+VADeaths
+dotplot(VADeaths, auto.key = list(columns = 2), xlab = "Deaths per 1,000")
 ```
 
-季節間略有起伏；週間型態整年不變。
-
-## dotplot：輪胎失效資料
-
-NHTSA 2003 年的「逐級加速至失效」測試（Firestone 召回案之後，選在炎熱的鳳凰城進行）：輪胎以遞增速度運轉直到失效。六種輪胎（B–L，各種尺寸／品牌）。變數：`Time_To_Failure`、`Speed_At_Failure_km_h`（階梯值——當因子處理！）、`Tire_Type`：
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/tires.sus.rda",
-              temp, mode = "wb")
-load(temp)
-dotplot(as.factor(Speed_At_Failure_km_h)~Time_To_Failure|Tire_Type,
-        data=tires.sus)
-```
-
-D 型胎在 180 km/h 全數速死；某些 H 型胎撐得很久。（第十八章再會。）
+每一組的死亡率都隨年齡急遽上升；在最年長的幾個年齡組中，都市男性的死亡率最高。
 
 ## histogram {.tight .fit-b}
 
-出生體重按胎數分——注意面板按字母序排列（所以水準名前面加了數字），且預設以方形面板填滿空間：
+lattice 的資料集 `singer` 記錄紐約合唱協會 235 位歌手的身高（英吋），依聲部區分。每個聲部一個面板：
 
 ```{r,echo=TRUE}
-histogram(~DBWT|DPLURAL, data=births2006.smpl)
+histogram(~ height | voice.part, data = singer)
 ```
 
-用 `layout` 疊直行，方便比較：
+各面板的排列方式是為了填滿版面。用 `layout` 把它們放進固定的網格，比較起來更容易：
 
 ```{r,echo=TRUE,fig.height=5}
-histogram(~DBWT|DPLURAL, data=births2006.smpl, layout=c(1, 5))
+histogram(~ height | voice.part, data = singer, layout = c(2, 4))
 ```
 
-各組內大致常態；平均體重隨胎數遞減。（其他引數：`type` ＝ `"percent"`／`"count"`／`"density"`，分組距用 `nint`／`breaks`／`endpoints`／`equal.widths`。）
+低音聲部（男低音、男高音）的平均身高高於高音聲部（女低音、女高音）。其他引數：`type`（`"percent"`、`"count"` 或 `"density"`），以及設定區間的 `nint` 或 `breaks`。
 
 ## densityplot {.tight .fit-a}
 
-一條平滑曲線取代長條——而且能疊。42.7 萬筆觀測，關掉逐點帶狀（`plot.points=FALSE`）：
+密度圖用平滑曲線代替區間；預設還會在底部標出每一筆觀察值，`plot.points = FALSE` 可以關掉：
 
 ```{r,echo=TRUE,fig.height=5}
-densityplot(~DBWT|DPLURAL, data=births2006.smpl,
-            layout=c(1,5), plot.points=FALSE)
+densityplot(~ height | voice.part, data = singer, layout = c(2, 4),
+            plot.points = FALSE)
 ```
 
-密度圖*疊加*得很優雅——把條件變數改成分組變數：
+密度曲線也可以疊在一起畫：把變數用來**分群組**，而不是條件分組：
 
 ```{r,echo=TRUE}
-densityplot(~DBWT, groups=DPLURAL, data=births2006.smpl,
-            plot.points=FALSE, auto.key=TRUE)
+densityplot(~ Sepal.Length, groups = Species, data = iris,
+            plot.points = FALSE, auto.key = TRUE)
 ```
 
 ## stripplot
 
-**帶狀圖**是一維散布圖——一個類別許多值（點圖則是一值），最適合*小*資料。四胞胎以上的體重（44 筆），加抖動：
+**點狀圖**（strip plot）是一維的散布圖：每個值都畫出來，每個類別有很多值，適合小型資料集。抖動（jitter）會把重疊的點稍微錯開：
 
 ```{r,echo=TRUE}
-stripplot(~DBWT, data=births2006.smpl,
-          subset=(DPLURAL=="5 Quintuplet or higher" |
-                  DPLURAL=="4 Quadruplet"),
-          jitter.data=TRUE)
+stripplot(voice.part ~ height, data = singer, jitter.data = TRUE)
 ```
+
+身高都是整數英吋，如果不抖動，許多點會完全疊在一起。
 
 ## qqmath {.tight .fit-b}
 
-`qqmath` 把樣本分位數對理論分布作圖（預設常態 `qnorm`；另有 `f.value`、`distribution`、`qtype`）。先用真常態數驗證，再看出生資料：
+`qqmath()` 比較資料的分位數和某個理論分配的分位數（預設是常態分配，透過 `distribution = qnorm`）。先用模擬的常態資料檢查，再看歌手的身高：
 
 ```{r,echo=TRUE}
-qqmath(rnorm(100000))
-qqmath(~DBWT|DPLURAL,
-       data=births2006.smpl[sample(1:nrow(births2006.smpl), 50000), ],
-       pch=19, cex=0.25,
-       subset=(DPLURAL != "5 Quintuplet or higher"))
+qqmath(rnorm(1000))
+qqmath(~ height | voice.part, data = singer, layout = c(4, 2))
 ```
 
-出生體重：不太常態。
+模擬的點排成一條直線。身高大致上也是，只是因為四捨五入到整數英吋而出現階梯狀。
 
-## 舊金山房屋銷售資料
+## 鑽石資料
 
-第二個貫穿範例：3,281 筆舊金山房屋成交，2008-02-13 至 2009-07-14，作者從報紙彙整、地理編碼、再用 `sp`／`maptools` 與 `point.in.polygon` 連結 Zillow 街區圖資。變數（依套件實際打包——書中文字的命名略有出入）：`line`、`county`、`street`、`city`、`zip`、`date`（成交日）、`price`、`bedrooms`、`squarefeet`、`lotsize`、`year`（建造年）、`latitude`／`longitude`、`month`、`neighborhood`。真實資料——不完美、有缺值：
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/sanfrancisco.home.sales.rda",
-              temp, mode = "wb")
-load(temp)
-```
-
-## 房價的 qqmath：發現對數常態 {.tight}
-
-價格從 10 萬到 950 萬美元——直覺上就不會常態：
+接下來的例子使用 ggplot2 套件的 `diamonds`：約 54,000 顆鑽石的價格與特性。變數包括 `price`（美元）、`carat`（重量）、`cut`（切工品質，從 Fair 到 Ideal）、`color` 和 `clarity`：
 
 ```{r,echo=TRUE}
-qqmath(~price, data=sanfrancisco.home.sales)
-qqmath(~log(price), data=sanfrancisco.home.sales)
+data(diamonds, package = "ggplot2")
+dim(diamonds)
+summary(diamonds$price)
 ```
 
-取對數後漂亮地拉直了。
+價格從幾百美元到將近 19,000 美元，大部分鑽石集中在便宜的一端。
 
-## 房價的 qqmath：按房間數分組 {.tight}
+## 價格的 qqmath：找出對數常態 {.tight}
 
-再按房間數分組——以平滑線取代散點（`type="smooth"`，這個引數會流進面板函式），用明確的子集讓圖例乾淨：
+右尾很長的變數不可能是常態分配。那它的對數呢？
 
 ```{r,echo=TRUE}
-qqmath(~log(price), groups=bedrooms,
-       data=subset(sanfrancisco.home.sales,
-                   !is.na(bedrooms) & bedrooms > 0 & bedrooms < 7),
-       auto.key=TRUE, drop.unused.levels=TRUE, type="smooth")
+qqmath(~ price, data = diamonds, pch = ".")
+qqmath(~ log(price), data = diamonds, pch = ".")
 ```
 
-線各自分離、房間越多越高——同一招也適用於坪數六分位（`Hmisc::cut2(squarefeet, g=6)` 當 `groups`）與街區。
+取對數把長長的右尾收了回來，點也更接近一條直線，雖然沒有完全落在線上。價格、所得和公司規模常常都是這個樣子，在對數尺度上分析通常比較容易。
+
+## 價格的 qqmath：依大小分組 {.tight}
+
+依重量等級分群組，每組畫一條分位數曲線；`type = "l"` 把點連成線：
+
+```{r,echo=TRUE}
+diamonds$size <- cut(diamonds$carat, breaks = c(0, 0.5, 1, 1.5, 5),
+                     labels = c("< 0.5 ct", "0.5-1 ct", "1-1.5 ct", "> 1.5 ct"))
+qqmath(~ log(price), groups = size, data = diamonds,
+       auto.key = list(columns = 2), type = "l")
+```
+
+各條曲線明顯分開：較大的鑽石在整個分配上都比較貴，而不只是平均比較貴。
 
 # 雙變量 Trellis 圖
 
-## xyplot {.tight .fit-b}
+## xyplot {.tight .fit-c}
 
-價格 vs. 坪數——先天真地畫，再修剪（價格 < 400 萬、< 6,000 平方英尺）並按郵遞區號分面板、自訂 strip：
-
-```{r,echo=TRUE}
-xyplot(price~squarefeet, data=sanfrancisco.home.sales)
-trellis.par.set(fontsize=list(text=7))
-xyplot(price~squarefeet|zip, data=sanfrancisco.home.sales,
-       subset=(zip!=94100 & zip!=94104 & zip!=94108 &
-               zip!=94111 & zip!=94133 & zip!=94158 &
-               price < 4000000 &
-               ifelse(is.na(squarefeet), FALSE, squarefeet < 6000)),
-       strip=strip.custom(strip.levels=TRUE))
-trellis.par.set(fontsize=list(text=12))
-```
-
-分區之後線性關係鮮明許多——按街區分（`price~squarefeet|neighborhood`，配 `pch=19, cex=.2`）標籤更好讀、故事相同。
-
-## bwplot：按月的盒鬚圖
-
-價格分布隨時間的變化——用 `cut` 把日期取整到月。原始嘗試被離群值淹沒；取對數、轉直、旋轉標籤：
+價格對重量的圖。有 54,000 個點，請用很小的符號（`pch = "."`）。兩軸都取對數，關係就幾乎是直線；再以 `cut` 做條件分組，看看不同切工的關係是否不同：
 
 ```{r,echo=TRUE}
-bwplot(log(price)~cut(date, "month"),
-       data=sanfrancisco.home.sales,
-       scales=list(x=list(rot=90)))
+xyplot(log(price) ~ log(carat), data = diamonds, pch = ".")
+xyplot(log(price) ~ log(carat) | cut, data = diamonds, pch = ".",
+       layout = c(5, 1), strip = strip.custom(strip.names = TRUE),
+       scales = list(cex = 0.6))
 ```
 
-中位數動得不少；四分位距動得較少；高價端明顯萎縮——但分布的基本形狀逐月穩定。（量的提醒：資料始於 2 月中、止於 7 月中——那兩個月別過度解讀。）
+每個面板都出現同樣的直線型態：決定價格的主要是重量，切工的影響小得多。
+
+## bwplot：各月份的盒形圖
+
+`bwplot()` 畫盒形圖，每組一個。紐約每天的臭氧濃度，依月份區分（`airquality`）：
+
+```{r,echo=TRUE}
+bwplot(Ozone ~ factor(Month, labels = month.abb[5:9]), data = airquality,
+       ylab = "Ozone (ppb)")
+```
+
+臭氧在最熱的七月和八月最高，變異也最大；很長的上鬚和離群的點，顯示有少數幾天臭氧特別高。
 
 ## splom 與 qq
 
-- **`splom(x, data, ...)`**——散布圖矩陣（lattice 版 `pairs`）；面板由 `panel.splom` 畫、矩陣由 `superpanel=panel.pairs` 統籌、軸細節用 `pscales`、變數名用 `varnames`。
-- **`qq(x, data, ...)`**——*雙樣本*分位數圖，比較兩個觀測分布（公式寫法 `factor ~ value`）。
+- **`splom(x, data, ...)`**：畫散布圖矩陣，是 lattice 版的 `pairs()`。`panel.splom` 畫每一個小面板，`pscales` 控制座標軸標籤，`varnames` 控制變數名稱。試試 `splom(~ iris[1:4], groups = Species, data = iris)`。
+- **`qq(x, data, ...)`**：畫**兩個樣本**的分位數–分位數圖，比較兩個觀察到的分配。公式寫成 `group ~ value`，`group` 必須剛好有兩個水準。例如 `qq(supp ~ len, data = ToothGrowth)` 比較兩種維生素 C 補充方式下的牙齒生長。
 
 # 三變量圖
 
 ## levelplot {.tight .fit-b}
 
-平面網格、第三維上色（由 `panel.levelplot` 繪製；重點引數 `at`、`cuts=15`、`region`、`colorkey`、`col.regions`、`contour`）。座標太精細不能直接畫——先 `cut` 分箱再 `table`：
+`levelplot()` 依第三個值替網格上色（主要引數：`at` 或 `cuts`、`col.regions`、`colorkey`、`contour`）。矩陣可以直接畫，例如第十三章的火山海拔：
 
 ```{r,echo=TRUE}
-attach(sanfrancisco.home.sales)
-levelplot(table(cut(longitude, breaks=40), cut(latitude, breaks=40)),
-          scales=list(y=list(cex=.5), x=list(rot=90, cex=.5)))
+levelplot(volcano, col.regions = terrain.colors(100), aspect = "iso")
 ```
 
-想看各區平均*價格*？把 `table` 換成 `tapply`：
+彙總表也可以。用 `tapply()` 計算各切工與顏色組合的鑽石平均價格：
 
 ```{r,echo=TRUE}
-levelplot(tapply(price,
-                 INDEX=list(cut(longitude, breaks=40),
-                            cut(latitude, breaks=40)),
-                 FUN=mean),
-          scales=list(draw=FALSE))
+levelplot(tapply(diamonds$price, list(diamonds$cut, diamonds$color), mean),
+          xlab = "Cut", ylab = "Color", scales = list(x = list(rot = 45)))
 ```
 
-## 帶條件的 levelplot；contourplot
+## 有條件分組的 levelplot；contourplot
 
-第三個因子變成面板——按（封頂的）房間數看成交地點：
+使用公式時，`levelplot(z ~ x * y | g)` 會對 `g` 的每個水準各畫一個彩色網格，和其他 lattice 圖形一樣。
+
+**`contourplot()`** 畫等高線，可以取代（或疊在）彩色區域上。主要引數：`cuts`（層級數）、`labels`、`region`（是否為區域上色）和 `contour`：
 
 ```{r,echo=TRUE}
-bedrooms.capped <- ifelse(bedrooms < 5, bedrooms, 5)
-levelplot(table(cut(longitude, breaks=25),
-                cut(latitude, breaks=25),
-                bedrooms.capped),
-          scales=list(draw=FALSE))
-detach(sanfrancisco.home.sales)
+contourplot(volcano, cuts = 10, region = TRUE,
+            col.regions = terrain.colors(100), aspect = "iso")
 ```
-
-**`contourplot`** 是地形圖式的手足（`cuts=7`、`labels`、`contour=TRUE`、`region=FALSE`）。
 
 ## cloud 與 wireframe
 
-- **`cloud`**——3D 點雲（3D 點投影到 2D）；引數含 `aspect=c(1,1)`、`panel.aspect`，繪製交給 `panel.cloud` → `panel.3dscatter`。
-- **`wireframe`**——3D 曲面，lattice 版 `persp`（底層 `panel.3dwire`）。
-- 其他值得認識的 lattice 圖：**`rfs`**（模型的殘差與配適散布圖，可配 `distribution=qnorm`）與 **`parallel`**（平行座標圖）。
+- **`cloud()`** 畫三維點雲。下面以三個測量值呈現鳶尾花，並依品種上色：
+
+```{r,echo=TRUE,fig.height=4}
+cloud(Sepal.Length ~ Petal.Length * Petal.Width, data = iris,
+      groups = Species, auto.key = list(columns = 3))
+```
+
+- **`wireframe()`** 畫三維曲面，是 lattice 版的 `persp()`。試試 `wireframe(volcano, shade = TRUE, aspect = c(61/87, 0.4))`。
+- 另外兩個：**`parallel()`** 畫平行座標圖；**`rfs()`** 呈現模型的配適值與殘差的分散程度。
 
 # 客製化 Lattice 圖形
 
-## 高階函式的共同引數
+## Lattice 函式共通的引數
 
-各高階函式共享：
+高階函式共有的引數：
 
-| 引數 | 說明 |
+| 引數 | 意義 |
 |---|---|
-| `x`（公式）、`data` | 畫什麼、變數在哪 |
-| `allow.multiple`、`outer` | `y1+y2~x` 公式的處理：疊加或分面板 |
-| `groups`／`subset`／`subscripts` | 分組變數；列篩選；把索引交給面板 |
-| `panel` | 面板函式——*最重要的*客製化掛勾 |
-| `aspect` | 面板長寬比（`"fill"`、`"xy"` 45° banking、數值） |
-| `auto.key` | 快速圖例（邏輯值或串列） |
-| `prepanel` | 決定各面板空間／範圍的函式 |
-| `strip` | strip 繪製函式（如 `strip.custom`）；左側用 `strip.left` |
-| `xlab`、`ylab`、`main`、`sub`、`xlim`、`ylim` | 註記與範圍 |
-| `scales` | 座標軸控制（下一張） |
-| `layout`、`between`、`skip` | 面板排列與間距 |
-| `drop.unused.levels`、`default.scales`、`lattice.options` | 長尾（經 `trellis.skeleton` 傳遞） |
+| `x`（公式）、`data` | 要畫什麼，以及到哪裡找變數 |
+| `groups`、`subset` | 分群組的變數，以及選取資料列的條件 |
+| `panel` | 面板函式，自訂圖形的主要切入點 |
+| `layout`、`between`、`skip` | 面板的排列（欄、列）、面板間的間距、留空的位置 |
+| `aspect` | 面板的形狀：`"fill"`、`"iso"`、`"xy"`（依資料中的斜率決定）或一個數字 |
+| `auto.key` | 加上簡單的圖例（`TRUE` 或選項串列） |
+| `strip`、`strip.left` | 每個面板上方（或旁邊）的標籤如何畫，例如 `strip.custom()` |
+| `xlab`、`ylab`、`main`、`sub`、`xlim`、`ylim` | 標題與座標軸範圍 |
+| `scales` | 座標軸設定（下一頁） |
+| `prepanel` | 計算每個面板座標軸範圍的函式 |
+| `allow.multiple`、`outer` | 對 `y1 + y2 ~ x` 這類公式：把序列疊在一起，或用不同的面板 |
+| `subscripts`、`drop.unused.levels` | 把列號交給面板函式，以及去掉沒用到的因子水準 |
 
 ## 控制座標軸：scales
 
-`scales` 是一個串列（可再分 `x`、`y` 子串列）：
+`scales` 是一個串列：最上層的設定同時套用到兩軸，子串列 `x = list(...)`、`y = list(...)` 只套用到其中一軸：
 
-- `relation`——`"same"`（共用範圍）、`"free"`（各自）、`"sliced"`（等長切片）；
-- `draw`、`alternating`、`tick.number`、`at`、`labels`、`cex`、`rot`、`font`、`col`、`log`、`abbreviate`……
+- `relation`：`"same"`（所有面板共用一個範圍）、`"free"`（每個面板各自的範圍）或 `"sliced"`（長度相等的範圍）；
+- 還有 `draw`、`alternating`、`tick.number`、`at`、`labels`、`cex`、`rot`、`log`、`abbreviate` 等。
 
-前面已經用過：`scales=list(x=list(rot=90))` 旋轉月份標籤、`scales=list(draw=FALSE)` 讓地圖閉嘴。
+前面的例子用 `scales = list(x = list(rot = 45))` 轉動座標軸標籤，用 `scales = list(cex = 0.6)` 縮小標籤。
 
 ## 參數：trellis.par.get／set
 
-lattice 不理會 `par`；它的設定住在一個深層參數串列裡：
+Lattice 不使用 `par()`，它的設定存放在另一個多層的串列裡：
 
 ```{r,echo=TRUE}
 trellis.par.get("axis.text")
 ```
 
 ```{r,eval=FALSE,echo=TRUE}
-trellis.par.set(list(axis.text = list(cex = 0.5)))
-show.settings()                    # 目前設定的視覺總覽
-names(trellis.par.get())           # 30 多組、約 380 個參數
+trellis.par.set(axis.text = list(cex = 0.5))   # 修改一項設定
+show.settings()                                # 以圖形顯示目前的設定
+names(trellis.par.get())                       # 所有設定群組
 ```
 
-參數組包括 `superpose.symbol`／`superpose.line`（分組）、`plot.polygon`（長條／直方）、`box.rectangle`／`box.umbrella`（bwplot）、`plot.line`／`plot.symbol`（xyplot 等）、`reference.line`、`regions` 與 `shade.colors`（levelplot／wireframe）、`strip.background`／`strip.shingle`、`fontsize`、`par.main.text` 等。
+常用的群組：`superpose.symbol` 和 `superpose.line`（各群組的顏色）、`plot.symbol` 和 `plot.line`（單一序列）、`plot.polygon`（長條圖與直方圖）、`box.rectangle` 和 `box.umbrella`（盒形圖）、`regions`（levelplot 的顏色）、`strip.background`、`fontsize`、`par.main.text`。
 
 ## plot.trellis、strip.default、simpleKey {.wrap .tight}
 
-- **`plot.trellis`**——控制繪製的引數：`position`／`split`／`more`（同頁畫多個 trellis 物件）、`panel.height`／`panel.width`、`packet.panel`（哪個封包進哪個面板；預設 `packet.panel.default`）、`panel.error`。
-- **`strip.default(which.given, which.panel, var.name, factor.levels, shingle.intervals, strip.names, strip.levels, style, bg, fg, par.strip.text)`**——strip 如何顯示條件水準；用 `strip.custom` 客製。
-- **`simpleKey(text, points=TRUE, rectangles=FALSE, lines=FALSE, col, cex, ...)`**——`auto.key` 背後的圖例建構者。
+- **trellis 物件的 `print()`／`plot()`**：接受 `position`、`split` 和 `more`，把好幾張 lattice 圖放在同一頁，另有 `panel.width` 和 `panel.height`；`packet.panel` 決定哪個資料包放進哪個面板。
+- **`strip.default()`**：畫出每個面板上方的標籤列。用 `strip.custom()` 修改它的引數：`strip.names` 和 `strip.levels`（顯示變數名稱和／或水準）、`style`、`bg`、`fg` 和 `par.strip.text`。
+- **`simpleKey(text, points = TRUE, rectangles = FALSE, lines = FALSE, col, cex, ...)`**：建立 `auto.key` 所要求的圖例。用 `auto.key = list(...)` 傳入選項，例如前面的 `columns = 2`。
 
 ## 低階與面板函式
 
-以 grid 為底的繪圖原語對應 base graphics：`llines`／`panel.lines`、`lpoints`／`panel.points`、`ltext`／`panel.text`、`lsegments`／`panel.segments`、`lpolygon`／`panel.polygon`、`larrows`／`panel.arrows`、`lrect`／`panel.rect`，外加 `panel.axis` 與 `panel.superpose`。
+Lattice 有和基本繪圖對應的低階繪圖函式：`panel.points()`、`panel.lines()`、`panel.text()`、`panel.segments()`、`panel.arrows()`、`panel.rect()`、`panel.polygon()`（也叫 `lpoints()`、`llines()`、`ltext()`……），以及 `panel.axis()`。
 
-現成的面板小幫手，可組進自訂面板：
+可以在自訂面板函式中組合使用的現成工具：
 
-- `panel.abline`、`panel.curve`、`panel.rug`、`panel.grid`、`panel.fill`；
-- `panel.mathdensity`（疊理論密度）、`panel.average`；
-- `panel.loess`（平滑線）、`panel.lmline`（迴歸線）；
-- 以及各高階函式的 `panel.*`（如 `panel.xyplot`、`panel.barchart`、`panel.histogram`）供委派——正是我們第一個自訂面板的寫法。
+- `panel.abline()`、`panel.grid()`、`panel.rug()`、`panel.curve()`、`panel.fill()`；
+- `panel.lmline()`（迴歸直線）和 `panel.loess()`（平滑曲線）；
+- `panel.mathdensity()`（理論密度曲線）和 `panel.average()`；
+- 每種圖形的標準面板函式（`panel.xyplot()`、`panel.barchart()`、`panel.histogram()`……），你的函式可以呼叫它們來畫出資料，就像前面自訂面板的例子。
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 14 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

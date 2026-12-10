@@ -52,34 +52,49 @@ Chapters 20–21 were **supervised** — predict a known response. This chapter 
 
 # Market Basket Analysis
 
-## Association Rules and apriori
+## Association Rules: Support, Confidence, Lift
 
-Given a set of **transactions** (a shopping basket, a listening history), association-rule mining finds **items frequently associated** with each other — "customers who bought X also bought Y." The classic algorithm is **a priori**, in package `arules`:
+**Market basket analysis** looks for items that are often bought together, such as "baskets with bread often contain butter". A rule $X \Rightarrow Y$ is judged by three numbers:
+
+- **support**: share of all baskets that contain both $X$ and $Y$;
+- **confidence**: among baskets with $X$, the share that also contain $Y$;
+- **lift**: confidence divided by the overall share of baskets with $Y$. Lift above 1 means $Y$ is more likely when $X$ is present.
+
+Eight small shopping baskets, coded as a TRUE/FALSE table:
+
+```{r,echo=TRUE}
+baskets <- list(c("bread", "milk"), c("bread", "butter", "milk"), c("beer", "chips"),
+                c("bread", "butter"), c("beer", "chips", "milk"), c("bread", "butter", "milk"),
+                c("chips", "milk"), c("bread", "milk"))
+items <- sort(unique(unlist(baskets)))
+has <- t(sapply(baskets, function(b) items %in% b))   # one row per basket
+colnames(has) <- items
+share <- function(...) mean(apply(has[, c(...), drop = FALSE], 1, all))
+c(support    = share("bread", "butter"),
+  confidence = share("bread", "butter") / share("bread"),
+  lift       = share("bread", "butter") / (share("bread") * share("butter")))
+```
+
+Three of the five bread baskets contain butter (confidence 0.6), and lift is 1.6. The rule bread ⇒ milk has a higher confidence (0.8) but a lift of only 1.07, because milk is in most baskets anyway.
+
+## Mining Rules with arules
+
+With thousands of baskets, the **apriori** algorithm in the `arules` package searches all rules whose support and confidence pass chosen thresholds:
 
 ```{r,eval=FALSE,echo=TRUE}
 library(arules)
-apriori(data, parameter = NULL, appearance = NULL, control = NULL)
+trans <- as(baskets, "transactions")        # the 8 baskets above
+rules <- apriori(trans, parameter = list(support = 0.25, confidence = 0.5, minlen = 2))
+inspect(sort(rules, by = "lift"))           # strongest rules first
+
+data(Groceries)                             # 9,835 real grocery receipts
+big_rules <- apriori(Groceries, parameter = list(support = 0.01, confidence = 0.5))
+inspect(head(sort(big_rules, by = "lift"), 5))
 ```
 
-- `data` — a `transactions` object (or a matrix/data frame coercible to one);
-- `parameter` — thresholds, chiefly **support** (how often items appear together) and **confidence** (how reliable the rule is);
-- `appearance` constrains which items may appear on each side; `control` tunes the algorithm.
-
-`arules` is built on S4 classes (a `transactions` class for the data) and the well-engineered apriori C implementation by Christian Borgelt.
-
-## Example: Audioscrobbler
-
-The book mines Audioscrobbler listening data (now part of Last.fm). Load with `read.transactions`, mine, inspect:
-
-```{r,eval=FALSE,echo=TRUE}
-library(arules)
-playlists <- read.transactions("audioscrobbler.csv", format="basket", sep=",")
-rules <- apriori(playlists,
-                 parameter=list(support=0.01, confidence=0.5))
-inspect(head(sort(rules, by="lift"), 10))   # strongest rules by lift
-```
-
-Resulting rules read like "listeners of Green Day and Nirvana also listen to Red Hot Chili Peppers," each with support, confidence, and **lift** (how much more often than chance). A related, faster algorithm for frequent itemsets is `eclat`.
+- `apriori(data, parameter, appearance, control)`: `data` is a `transactions` object, `parameter` sets the thresholds, and `appearance` can restrict which items appear on each side of a rule. `minlen = 2` drops rules with an empty left-hand side.
+- `read.transactions()` reads baskets from a file, and `eclat()` finds frequent item sets with a different algorithm.
+- A rule shows association, not cause. High lift for {chips} ⇒ {beer} does not mean that chips make people buy beer.
 
 # Clustering
 
@@ -100,40 +115,55 @@ as.matrix(d)[1:4, 1:4]
 
 ## Partitioning: kmeans, pam, clara
 
-**Partitioning** algorithms split data into a chosen number `k` of clusters:
+**Partitioning** methods split the data into a chosen number `k` of clusters:
 
-- **`kmeans(x, centers, ...)`** — fast, minimizes within-cluster sum of squares; sensitive to outliers and starting centers.
-- **`cluster::pam(x, k)`** — partitioning around medoids; uses actual data points as centers, more robust than k-means.
-- **`cluster::clara(x, k)`** — pam scaled to large data via sampling.
+- **`kmeans(x, centers)`**: fast, and minimizes the within-cluster sum of squares. Results depend on outliers and on the random starting centers, so use `nstart` to try several starts.
+- **`cluster::pam(x, k)`**: partitioning around medoids. The cluster centers are actual observations, which makes it less sensitive to outliers.
+- **`cluster::clara(x, k)`**: a version of `pam()` for large data sets that works on samples.
 
 ```{r,echo=TRUE}
 set.seed(1)
-km <- kmeans(scale(iris[, 1:4]), centers=3)
-table(km$cluster, iris$Species)   # clusters vs. true species
-km$centers[, 1:2]
+km <- kmeans(scale(iris[, 1:4]), centers = 3)
+table(km$cluster, iris$Species)   # clusters against the true species
 ```
 
-## Cluster Quality and Hierarchical Clustering {.tight}
+One cluster holds exactly the 50 setosa flowers. Versicolor and virginica overlap, so the other two clusters mix them.
 
-- **`cluster::silhouette`** measures how well each point fits its cluster (−1 to 1); the average silhouette width helps **choose `k`**.
-- **Hierarchical clustering** needs no `k` up front — `hclust(dist_object, method=)` builds a tree (dendrogram), merging closest clusters step by step; `cluster::agnes` (agglomerative) and `diana` (divisive) are richer alternatives.
+## Choosing k with Silhouette Widths
+
+The **silhouette width** of a point compares its average distance to its own cluster with its distance to the nearest other cluster. It ranges from −1 (probably in the wrong cluster) to 1 (well placed). Compare the average width across values of `k`:
+
+```{r,echo=TRUE}
+library(cluster)
+x <- scale(iris[, 1:4]); d <- dist(x)
+avg_width <- sapply(2:5, function(k) {
+  set.seed(1)
+  clusters <- kmeans(x, centers = k, nstart = 10)$cluster
+  mean(silhouette(clusters, d)[, "sil_width"])
+})
+round(setNames(avg_width, 2:5), 2)
+```
+
+The widest average silhouette is at `k = 2`: the measurements alone separate setosa from the other two species, even though there are three species.
+
+## Hierarchical Clustering {.tight}
+
+**Hierarchical clustering** needs no `k` in advance. `hclust(distances, method)` starts with every observation as its own cluster and repeatedly merges the two closest clusters. The result is a tree (**dendrogram**), which can be cut at any number of clusters. `cluster::agnes()` (agglomerative) and `diana()` (divisive) offer more options.
 
 ```{r,echo=TRUE,fig.height=3.6}
-hc <- hclust(dist(scale(iris[, 1:4])), method="ward.D2")
-plot(hc, labels=FALSE, main="Hierarchical clustering of iris")
-rect.hclust(hc, k=3)              # cut into 3 clusters
+hc <- hclust(dist(scale(iris[, 1:4])), method = "ward.D2")
+plot(hc, labels = FALSE, main = "Hierarchical clustering of iris")
+rect.hclust(hc, k = 3)              # cut into 3 clusters
 ```
 
-`method` ranges over `"complete"`, `"average"`, `"single"`, `"ward.D2"`, ... — each defining "distance between clusters" differently, and each producing differently shaped clusters.
+`method` defines the distance between two clusters: `"complete"` (farthest members), `"single"` (closest members), `"average"`, or `"ward.D2"` (smallest increase in within-cluster variance).
 
 ::: {.callout-tip}
-**Unsupervised work has no answer key.** There is no accuracy to optimize — only structure to judge. Vary the distance metric, the algorithm, and `k`; validate with silhouette widths, domain knowledge, and whether the clusters are *useful*, not merely whether they exist.
+**Unsupervised work has no answer key.** No accuracy can be computed, so judge the structure instead. Try other distances, methods and values of `k`, and ask whether the clusters make sense and are useful for the decision at hand.
 :::
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 22 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

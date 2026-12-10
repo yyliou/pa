@@ -43,92 +43,108 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 # **Big Data with R**
 
-## Why Hadoop
+## Why Split the Work?
 
-Some problems are too big for one machine. The fix: **break the work into pieces, solve them in parallel, recombine** — the laundry analogy: ten washers finish ten loads in the time one washer does one. Many statistical methods are naturally parallel — bagging, boosting, and random forests (Chapters 20–21) fit each tree independently.
+When a data set or a computation is too large for one computer, or one processor core, the usual answer is to **split the work into independent pieces, process the pieces at the same time, and combine the results**. Many statistical methods split naturally: each bootstrap replicate, each cross-validation fold, and each tree of a random forest (Chapter 21) can be computed separately.
 
-In the book's era, **Hadoop** was the de facto standard for big data: store enormous data sets, run computations across a cluster, tolerate machine failures. This chapter shows how to drive Hadoop from R.
+**Hadoop**, first released in 2006, made this approach popular for very large data. It stores data across many machines, runs the computation on the machines that hold the data, and carries on when a machine fails. This chapter explains the main ideas and how R connects to them.
 
 ::: {.callout-warning}
-**A snapshot of 2012.** Hadoop's dominance has faded — today's big-data work leans on **Spark** (R interface `sparklyr`), cloud data warehouses, and `arrow`/`duckdb` for larger-than-memory data on one machine. The *concepts* below — Map/Reduce, distributed storage — remain foundational, and several still power modern systems.
+**Tools change, ideas stay.** Much large-scale work has since moved from Hadoop to **Spark** (R interface: `sparklyr`) and to cloud data warehouses. For data that are larger than memory but fit on one disk, `arrow` and `duckdb` often make a cluster unnecessary. The ideas below, Map/Reduce and distributed storage, are still inside these newer systems.
 :::
 
 # How Hadoop Works
 
 ## Map/Reduce
 
-Hadoop's programming model splits every job into two steps:
+Hadoop's programming model divides a job into two steps:
 
-- **Map** — process each record independently, emitting key–value pairs. (Parse each web-log line; emit `(location, 1)`.)
-- **Reduce** — gather all values for each key and combine them. (Sum the counts per location.)
+- **Map**: each machine reads its own part of the data and turns every record into **key–value pairs**, here (city, sales). The map steps do not depend on each other, so more machines make this step faster.
+- **Reduce**: the pairs are grouped by key, and one function combines the values for each key, here by adding them up.
 
-Because every map runs independently, the work spreads across as many machines as you have. Classic examples from the book: a **web-traffic report**, **traffic by location**, and **predicting user behavior** — all expressible as map then reduce.
+The same idea in plain R, with orders stored in three parts:
+
+```{r,echo=TRUE}
+part1 <- data.frame(city = c("Taipei", "Tainan", "Taipei"), amount = c(120, 80, 60))
+part2 <- data.frame(city = c("Taichung", "Taipei"),         amount = c(200, 40))
+part3 <- data.frame(city = c("Tainan", "Taichung"),         amount = c(90, 30))
+parts <- list(part1, part2, part3)              # as if on three machines
+mapped <- lapply(parts, function(p) tapply(p$amount, p$city, sum))   # map
+pairs <- unlist(mapped)                         # keys (cities) and values
+tapply(pairs, names(pairs), sum)                # reduce: total per city
+```
 
 ## The Two Pillars
 
-Beyond Map/Reduce, Hadoop provides:
+Map/Reduce relies on two other parts of Hadoop:
 
-- **Distributed data storage — HDFS** (Hadoop Distributed File System): splits files into blocks, replicates them across machines for fault tolerance, and presents one logical file system.
-- **Cluster management** — schedules jobs across servers, restarts failed tasks, moves computation to where the data lives.
+- **HDFS** (Hadoop Distributed File System) cuts each file into large blocks and spreads them over the machines. Every block is stored on several machines, three by default, so a broken disk loses no data. To the user it still looks like one file system.
+- **YARN**, the cluster manager, decides which machine runs which task, restarts tasks that fail, and sends the computation to the machines that already hold the data. Moving code is cheaper than moving large data.
 
-The framework itself is written in Java, but you need not write Java — R can drive it.
+Hadoop itself is written in Java, but you do not need Java: R can hand its functions to Hadoop, as the next slides show.
 
-# Driving Hadoop from R
+# From One Machine to a Cluster
 
-## Three Routes
+## Parallel Computing on One Computer
 
-The book describes three ways to use Hadoop from R:
+Before renting a cluster, use the cores you already have. The built-in `parallel` package runs pieces of work in several R processes at once:
 
-- **RHadoop** — the most mature, best-integrated set of R packages;
-- **Segue** — runs R `lapply`-style jobs on Amazon Elastic MapReduce;
-- **Hadoop streaming** — feed any R script to Hadoop as a mapper/reducer via standard input and output.
+```{r,echo=TRUE}
+library(parallel)
+boot_median <- function(i) median(sample(faithful$waiting, replace = TRUE))
+cl <- makeCluster(2)                        # start 2 worker R sessions
+clusterSetRNGStream(cl, 1)                  # reproducible random numbers
+medians <- parLapply(cl, 1:1000, boot_median)
+stopCluster(cl)                             # always shut the workers down
+quantile(unlist(medians), c(0.025, 0.975))  # 95% bootstrap interval
+```
 
-## RHadoop
+`parLapply()` works like `lapply()` but sends the pieces to the workers. `detectCores()` reports how many cores your computer has. On macOS and Linux, `mclapply(x, f, mc.cores = 2)` needs less setup, but it cannot run in parallel on Windows. The `future` and `furrr` packages use one interface for cores, clusters and cloud machines.
 
-RHadoop is three packages:
+## Hadoop from R
 
-- **`rmr`** — the core: write Map/Reduce jobs *in R*, move data in and out;
-- **`rhdfs`** — manage files on HDFS from R (most ordinary file operations);
-- **`rhbase`** — interface to HBase, Hadoop's database.
+There are two main ways to run R code on a Hadoop cluster:
 
-Setup, then a job (`rmr` syntax, shown unevaluated — it needs a Hadoop cluster):
+- **RHadoop**: the packages `rmr2` (Map/Reduce jobs written as R functions), `rhdfs` (files on HDFS) and `rhbase` (HBase, Hadoop's database). They are no longer actively developed, but they show the model clearly.
+- **Hadoop streaming**: any R script that reads lines from standard input and writes lines to standard output can serve as the mapper or the reducer.
+
+The sales example as an `rmr2` job (not run here, because it needs a Hadoop installation):
 
 ```{r,eval=FALSE,echo=TRUE}
 library(rmr2)
-# count deaths by sex: a map step and a reduce step, both R functions
-result <- mapreduce(
-  input = "deaths.csv",
-  map    = function(k, v) keyval(v$sex, 1),
-  reduce = function(sex, counts) keyval(sex, sum(counts)))
-from.dfs(result)                 # pull results back into R
+orders <- to.dfs(do.call(rbind, parts))          # copy the data into HDFS
+job <- mapreduce(input  = orders,
+                 map    = function(k, v) keyval(v$city, v$amount),
+                 reduce = function(city, amounts) keyval(city, sum(amounts)))
+from.dfs(job)                                     # bring the result back into R
 ```
 
-The book's four-node example tallies US deaths by sex for 2009 — a job that runs in parallel across the cluster. `to.dfs`/`from.dfs` move data between R and HDFS.
+## Renting a Cluster, and Spark
 
-## Hadoop in the Cloud
+You do not have to own a cluster. Cloud services such as **Amazon EMR** and **Google Cloud Dataproc** start a cluster in minutes, run the job, and charge for the time the machines run. Shut the cluster down when the job is done, because an idle cluster still costs money.
 
-You needn't own a cluster — rent one. The book walks through **Amazon Elastic MapReduce (EMR)**: bootstrap a cluster, configure it from a template, run the job, tear it down — paying only for the minutes used. **Segue** wraps this so an R user can run a parallel `lapply` on EMR with almost no Hadoop knowledge.
+Today the usual route from R is Spark through `sparklyr`. It translates `dplyr` code into Spark jobs, so the R code looks like ordinary data manipulation:
 
 ```{r,eval=FALSE,echo=TRUE}
-# Segue-style: a parallel lapply on a rented cluster (conceptual)
-library(segue)
-cluster <- createCluster(numInstances=4)
-results <- emrlapply(cluster, my.list, my.function)
-stopCluster(cluster)
+library(sparklyr); library(dplyr)
+sc <- spark_connect(master = "local")     # practice on your own computer first
+orders_tbl <- copy_to(sc, do.call(rbind, parts), "orders")
+orders_tbl |> group_by(city) |> summarise(total = sum(amount)) |> collect()
+spark_disconnect(sc)
 ```
+
+`spark_install()` downloads a local copy of Spark for practice. On a real cluster only the `master` argument changes.
 
 ## Putting It in Perspective
 
 ::: {.callout-tip}
-**The enduring lessons.** Hadoop the product is fading, but its ideas are everywhere: (1) **partition** data and computation; (2) express work as **map** (independent, parallel) then **reduce** (combine); (3) **move compute to the data**, not the reverse; (4) **rent** elastic capacity in the cloud. Modern R reaches big data through `sparklyr`, `arrow`, `duckdb`, and `future`/`furrr` for parallelism — but you'll recognize Map/Reduce inside all of them.
+**Lessons that outlast the tools.** (1) **Split** data and computation into independent parts. (2) Write the work as **map** (independent, parallel) followed by **reduce** (combine). (3) **Move the computation to the data**, not the data to the computation. (4) **Rent** capacity when you need it and release it afterwards. You will find these ideas inside `parallel`, `future`, `sparklyr`, `arrow` and `duckdb`.
 :::
 
-This chapter closes *R in a Nutshell* — from installing R (Chapter 1) to running it across a cluster. The throughline: the same language, the same objects, the same functions, scaling from one console to thousands of machines.
+This chapter ends the course: from installing R (Chapter 1) to spreading one computation over many cores or machines, with the same language, objects and functions throughout.
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 26 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

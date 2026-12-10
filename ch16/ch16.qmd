@@ -45,152 +45,143 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 ## Summary Statistics: mean, min, max
 
-The building blocks for everything that follows. With the `dow30` quote data from Chapter 12 (packaged in `nutshell`):
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/dow30.rda",
-              temp, mode = "wb")
-load(temp)
-mean(dow30$Open); min(dow30$Open); max(dow30$Open)
-```
-
-Two arguments worth memorizing:
+Summary statistics are the starting point of every analysis. Daily maximum temperatures from `airquality` (°F):
 
 ```{r,echo=TRUE}
-mean(c(1, 2, 3, 4, 5, NA))                  # any NA poisons the result...
-mean(c(1, 2, 3, 4, 5, NA), na.rm=TRUE)      # ...unless you remove it
-mean(c(-1, 0:100, 2000))                    # outliers drag the mean...
-mean(c(-1, 0:100, 2000), trim=0.1)          # ...trim filters that fraction
+mean(airquality$Temp); min(airquality$Temp); max(airquality$Temp)
+```
+
+Two arguments are worth remembering:
+
+```{r,echo=TRUE}
+mean(airquality$Ozone)                   # one NA makes the result NA ...
+mean(airquality$Ozone, na.rm = TRUE)     # ... unless missing values are removed
+income <- c(32, 35, 38, 40, 41, 45, 47, 50, 52, 900)   # thousand NTD; one outlier
+mean(income)                             # pulled up by the outlier
+mean(income, trim = 0.1)                 # drop the top and bottom 10% first
 ```
 
 ## range, quantile, fivenum, IQR
 
 ```{r,echo=TRUE}
-range(dow30$Open)
-quantile(dow30$Open, probs=c(0, 0.25, 0.5, 0.75, 1.0))
-fivenum(dow30$Open)
-IQR(dow30$Open)
+range(airquality$Temp)
+quantile(airquality$Temp, probs = c(0, 0.25, 0.5, 0.75, 1))
+fivenum(airquality$Temp)     # Tukey's five-number summary
+IQR(airquality$Temp)         # interquartile range: 75th minus 25th percentile
 ```
 
-All of these combine naturally with `apply`/`tapply` for per-group statistics (Chapter 12).
+Combine these with `tapply()` or `aggregate()` (Chapter 12) to compute them by group, for example by month.
 
 ## summary and str
 
-The most convenient overview is generic `summary` — quartiles + mean for numerics, top counts for factors (nothing meaningful for plain character vectors):
+The generic `summary()` gives the quickest overview. Numeric columns get quartiles, the mean and the number of `NA`s, and factors get counts per level:
 
 ```{r,echo=TRUE}
-summary(dow30[, c("Open", "Volume")])
+summary(airquality[, c("Ozone", "Temp")])
 ```
 
-The popular alternative `str` displays an object's *structure*:
+`str()` shows an object's **structure**: its class, size, and the type and first values of every column:
 
 ```{r,echo=TRUE}
-str(dow30)
+str(airquality)
 ```
 
 ## stem: a Text Histogram
 
-`stem(x, scale=1, width=80, atom=1e-08)` draws a stem-and-leaf plot right in the console. Distances of *missed* NFL field goals, 2005:
+`stem(x, scale = 1, width = 80, atom = 1e-08)` prints a **stem-and-leaf plot** in the console. The leading digits form the "stem" on the left, and each observation adds one "leaf" digit on the right. Fuel economy of the 32 cars in `mtcars`:
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/field.goals.rda",
-              temp, mode = "wb")
-load(temp)
-stem(subset(field.goals, play.type=="FG no")$yards)
+```{r,echo=TRUE}
+stem(mtcars$mpg)
 ```
+
+The first line, `10 | 44`, stands for two cars with 10.4 mpg. Unlike a histogram, the display keeps the actual values.
 
 # Correlation and Covariance
 
 ## Three Correlation Measures
 
-Correlation answers "when x rises, does y rise — and how tightly?", measuring **linear dependence** on a −1...1 scale. Three statistics:
+A **correlation** measures how closely two variables move together, on a scale from −1 (perfectly opposite) through 0 (no relationship) to +1 (perfectly together). R offers three measures:
 
-- **Pearson** — Excel's `CORREL`; rooted in normal-distribution theory, best for normal-ish data;
-- **Spearman** — nonparametric, no distributional assumptions (correlates the *ranks*);
-- **Kendall's tau** — compares concordant vs. discordant *pairs of rankings*.
+- **Pearson**: measures linear association. It is the usual default and is sensitive to outliers;
+- **Spearman**: Pearson's correlation computed on the **ranks** of the data. It captures any steadily increasing or decreasing relationship and resists outliers;
+- **Kendall's tau**: also based on ranks. It compares how many pairs of observations are ordered the same way on both variables.
 
 ```{r,eval=FALSE,echo=TRUE}
 cor(x, y = NULL, use = "everything",
     method = c("pearson", "kendall", "spearman"))
 ```
 
-`x`,`y` may be two vectors, or one data frame/matrix (→ a correlation *matrix*). `use` handles `NA`s: `"all.obs"` (error), `"everything"` (NA result), `"complete.obs"` / `"na.or.complete"` (drop incomplete rows), `"pairwise.complete.obs"` (drop per pair).
+Give two vectors, or one matrix or data frame (the result is then a **correlation matrix**). `use` decides what happens with `NA`: `"everything"` returns `NA`, `"complete.obs"` drops incomplete rows, and `"pairwise.complete.obs"` drops them pair by pair.
 
-## Example: Weight Gain and Birth Weight
+## Example: Ozone and Temperature
 
-Does the mother's weight gain correlate with the baby's weight? Clean first (valid values, single births, gestation > 35 weeks), then look — 100k+ points need `smoothScatter`, not `plot`:
+Are hot days also high-ozone days? `Ozone` has missing values, so specify `use`:
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/births2006.smpl.rda",
-              temp, mode = "wb")
-load(temp)
-births2006.cln <- births2006.smpl[
-  !is.na(births2006.smpl$WTGAIN) & !is.na(births2006.smpl$DBWT) &
-  births2006.smpl$DPLURAL == "1 Single" & births2006.smpl$ESTGEST>35,]
-smoothScatter(births2006.cln$WTGAIN, births2006.cln$DBWT)
-cor(births2006.cln$WTGAIN, births2006.cln$DBWT)
-cor(births2006.cln$WTGAIN, births2006.cln$DBWT, method="spearman")
+```{r,echo=TRUE}
+cor(airquality$Ozone, airquality$Temp)                          # NA
+cor(airquality$Ozone, airquality$Temp, use = "complete.obs")
+cor(airquality$Ozone, airquality$Temp, use = "complete.obs",
+    method = "spearman")
 ```
 
-A modest correlation by either measure — the blob is angled, just barely. (The book used the full 3.2M-record file; our 10% sample gives near-identical values.)
+Both measures show a strong positive relationship (about 0.70 and 0.77). A correlation matrix compares several variables at once:
+
+```{r,echo=TRUE}
+round(cor(mtcars[, c("mpg", "wt", "hp", "qsec")]), 2)
+```
+
+Heavier and more powerful cars have lower mpg. Correlation alone does not show which variable affects which.
 
 ## Covariance
 
-**Covariance** is the Pearson numerator — same arguments as `cor`:
+**Covariance** is the unscaled version of Pearson's correlation. Its size depends on the units of the variables, so it is harder to interpret. `cov()` takes the same arguments as `cor()`:
 
 ```{r,echo=TRUE}
-cov(births2006.cln$WTGAIN, births2006.cln$DBWT)
+cov(airquality$Ozone, airquality$Temp, use = "complete.obs")
+cov2cor(cov(mtcars[, c("mpg", "wt", "hp")]))   # covariance matrix -> correlations
 ```
 
-Relatives: `cov2cor` converts a covariance matrix to a correlation matrix; `cov.wt(x, wt=, cor=, center=, method=c("unbiased","ML"))` computes *weighted* covariance.
+`cov.wt(x, wt, cor = FALSE, center = TRUE, method = c("unbiased", "ML"))` computes a **weighted** covariance matrix.
 
 # Principal Components Analysis
 
 ## prcomp and princomp {.tight}
 
-**PCA** rewrites possibly-correlated variables as uncorrelated components. Two implementations: `prcomp` (preferred; formula method `prcomp(~..., data=, subset=, na.action=)`, default method with `retx`, `center=TRUE`, `scale.`, `tol`) and the S-PLUS-compatible `princomp` (eigendecomposition of the correlation/covariance matrix) — the book demonstrates the latter.
+**Principal components analysis (PCA)** replaces several correlated variables with a smaller number of uncorrelated **components** that keep most of the variation. R has two functions: `prcomp()` (recommended; arguments include `center`, `scale.` and `retx`) and `princomp()` (kept for compatibility with S-PLUS).
 
-Data: team batting statistics 2000–2008, extracted from the Baseball Databank by SQL (renamed to readable play names) and packaged as `team.batting.00to08`:
+`USArrests` gives, for each US state in 1973, arrests per 100,000 residents for assault, murder and rape, plus the share of the urban population. The variables have different units, so standardize them with `scale. = TRUE`:
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/team.batting.00to08.rda",
-              temp, mode = "wb")
-load(temp)
-batting.pca <- princomp(~singles+doubles+triples+homeruns+
-                          walks+hitbypitch+sacrificeflies+
-                          stolenbases+caughtstealing,
-                        data=team.batting.00to08)
-summary(batting.pca)
+```{r,echo=TRUE}
+pca <- prcomp(USArrests, scale. = TRUE)
+summary(pca)
 ```
 
-Two components already carry ~78% of the variance; four carry ~92%.
+The first two components together keep about 87% of the total variance.
 
 ## loadings {.tight}
 
-`loadings` shows each variable's contribution to each component:
+The **loadings** (in `prcomp()` output, the `rotation` matrix) show how much each variable contributes to each component:
 
 ```{r,echo=TRUE}
-loadings(batting.pca)
+round(pca$rotation, 2)
 ```
+
+PC1 weights the three crime rates about equally. It measures the overall crime level. PC2 is dominated by `UrbanPop`, so it separates urban states from rural ones. The signs are arbitrary. Flipping all signs of a component does not change its meaning.
 
 ## Scree Plot and Biplot {.tight}
 
 ```{r,echo=TRUE}
-plot(batting.pca)                                      # "scree" plot
-biplot(batting.pca, cex=0.5, col=c("gray50", "black")) # variables + observations
+screeplot(pca, type = "lines")               # variance of each component
+biplot(pca, cex = 0.5, col = c("gray40", "black"))
 ```
 
-The biplot draws variable contributions to components 1–2 *and* the observations on one scale: singles and walks dominate the first two components. (This data returns for linear modeling in Chapter 20.)
+The **scree plot** shows how quickly the components' variances fall, which helps decide how many components to keep. The **biplot** draws the states (points labeled by name) and the variables (arrows) in the plane of the first two components. States far along the crime arrows have high crime rates.
 
 # Factor Analysis
 
 ## factanal
 
-Some quantities are observable (test scores); some are not (intelligence). **Factor analysis** infers hidden factors from observed variables — `factanal` in `stats`:
+Some quantities cannot be observed directly, such as "verbal ability" or "customer satisfaction". **Factor analysis** estimates such hidden **factors** from several observed variables, for example test scores or survey items. In R, use `factanal()` from the stats package:
 
 ```{r,eval=FALSE,echo=TRUE}
 factanal(x, factors, data = NULL, covmat = NULL, n.obs = NA,
@@ -199,54 +190,52 @@ factanal(x, factors, data = NULL, covmat = NULL, n.obs = NA,
          rotation = "varimax", control = NULL, ...)
 ```
 
-| Argument | Description |
+| Argument | Meaning |
 |---|---|
-| `x` / `data` | formula or numeric matrix (+ data frame for the formula) |
-| `factors` | how many factors to fit |
-| `covmat` / `n.obs` | alternatively: a covariance matrix (or `cov.wt` output) + observation count |
-| `subset` / `na.action` / `start` | the usual suspects |
-| `scores` | `"none"`, `"regression"` (Thompson), `"Bartlett"` (weighted least squares) |
-| `rotation` | factor rotation function, default `"varimax"` |
+| `x`, `data` | a formula (with `data`) or a numeric matrix of observed variables |
+| `factors` | the number of factors to estimate |
+| `covmat`, `n.obs` | instead of raw data, a covariance matrix and the number of observations |
+| `subset`, `na.action`, `start` | rows to use, handling of `NA`, starting values |
+| `scores` | compute factor scores for each observation: `"none"`, `"regression"` or `"Bartlett"` |
+| `rotation` | rotation that makes the factors easier to interpret. Default `"varimax"` |
+
+For example, `factanal(factors = 2, covmat = ability.cov)` analyzes six ability tests from R's `ability.cov` data.
 
 # Bootstrap Resampling
 
 ## The Idea, and boot
 
-Is your statistic sensitive to a few outliers? What's its sampling range? **Bootstrapping** answers for *any* statistic: repeatedly resample observations **with replacement**, recompute the statistic, study the spread — formally, an estimate of an estimator's **bias**.
+How precise is a statistic, and is it biased? For the mean there are formulas. For a median, a ratio or a trimmed mean there often are none. **Bootstrapping** answers the question for almost any statistic: draw many new samples from the data **with replacement**, compute the statistic for each, and look at how the results vary. Their spread estimates the **standard error**, and the gap between their average and the original value estimates the **bias**.
 
 ```{r,eval=FALSE,echo=TRUE}
 library(boot)
-boot(data, statistic, R, sim="ordinary", stype="i",
-     strata=rep(1,n), L=NULL, m=0, weights=NULL,
-     ran.gen=function(d, p) d, mle=NULL, simple=FALSE, ...)
+boot(data, statistic, R, sim = "ordinary", stype = "i",
+     strata = rep(1, n), L = NULL, m = 0, weights = NULL,
+     ran.gen = function(d, p) d, mle = NULL, simple = FALSE, ...)
 ```
 
-Key arguments: `data`; `statistic` — a *function of (data, selection)* where `stype` defines the second argument (`"i"` indices, `"f"` frequencies, `"w"` weights); `R` — number of replicates; `sim` — `"ordinary"`, `"parametric"`, `"balanced"`, `"permutation"`, `"antithetic"`; `strata` for multisample problems; `ran.gen`/`mle` for parametric simulation; `simple=TRUE` trades time for memory.
+- `statistic`: a function `function(data, i)` that computes the statistic from the rows `i` of a resample (`stype = "i"`: indices);
+- `R`: number of resamples, for example 1,000 or more;
+- `sim`: `"ordinary"` resampling, or `"parametric"`, `"balanced"`, `"permutation"`, `"antithetic"`;
+- `strata`: resample within groups. `ran.gen` and `mle` are for parametric bootstraps.
 
-## Example: How Biased Is the Median? {.tight}
+## Example: Bootstrapping a Median {.tight}
 
-Media report *median* home prices. Bootstrapping June 2008 San Francisco sale prices:
+Ozone levels are skewed, so the median is a better summary than the mean. How precise is the sample median?
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/sanfrancisco.home.sales.rda",
-              temp, mode = "wb")
-load(temp)
-home.sale.prices.june2008 <- subset(sanfrancisco.home.sales,
-  format(date, "%Y-%m")=="2008-06")$price
+```{r,echo=TRUE}
 library(boot)
-b <- boot(data=home.sale.prices.june2008,
-          statistic=function(d, i) { median(d[i]) },
-          R=1000)
+oz <- na.omit(airquality$Ozone)
+set.seed(2026)
+b <- boot(data = oz, statistic = function(d, i) median(d[i]), R = 1000)
 b
+boot.ci(b, type = "perc")     # 95% percentile confidence interval
 ```
 
-Verdict: the median is a very slightly biased estimator here — and now we also know its standard error, free of any normality assumption.
+`original` is the sample median, `bias` the estimated bias and `std. error` the bootstrap standard error. The confidence interval needs no assumption that the data are normal.
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 16 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

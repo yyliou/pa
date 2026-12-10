@@ -45,384 +45,386 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## 型別與類別
 
-R 的所有物件都建立在一組內建物件之上：
+每個 R 物件都有**型別**（type）和**類別**（class）：
 
-- 物件的**型別（type）**定義它如何被*儲存*；
-- 物件的**類別（class）**定義它*包含*什麼資訊、可以怎麼*使用*。
+- **型別**（`typeof()`）說明 R 在記憶體裡如何儲存這個物件；
+- **類別**（`class()`）說明物件存放的是哪一種資訊，以及哪些函式知道怎麼處理它。
 
-本章談內建物件本身——物件導向機制（類別定義、繼承、方法）留到第十章。注意：「物件導向程式設計」的意思可不只是「用物件寫程式」！
+本章概覽 R 內建的各種物件。自訂類別、繼承和方法（物件導向程式設計）留到第十章。
 
-## 基本型別地圖
+## 基本型別總覽
 
-內建物件型別可分成幾大類：
+R 的內建型別可以分成幾組：
 
-- **基本向量**——單一型別的集合：整數、雙精度、複數、字元、邏輯、原始位元組。
-- **複合物件**——具名物件的容器：串列、pairlist、S4 物件、環境。
-- **特殊物件**——`any`、`NULL`、`...`：各在特定脈絡中有重要意義，但你永遠不會親手建立它們。
-- **R 語言物件**——代表 R 程式碼本身的物件，可求值得到其他物件。
-- **函式**——主力工人：收引數、回傳輸出，有時造成副作用（繪圖、存檔、網路傳輸）。
-- **內部／位元組碼**——R 正式定義、但一般使用者程式碼碰不到的型別。
+- **基本向量**：只放單一型別的值，包括 integer、double、complex、character、logical 和 raw。
+- **複合物件**：裝著其他物件，包括串列、pairlist、S4 物件和環境。
+- **特殊物件**（`NULL`、`...`、`ANY`）：在特定場合有特定意義，你很少需要自己建立。
+- **語言物件**：代表還沒執行的 R 程式碼。
+- **函式**：接收引數、傳回結果；有些還有副作用，例如畫圖或寫檔。
+- **內部型別**：存在於 R 內部，一般的 R 程式碼幾乎碰不到。
 
 ## 基本型別（一）：基本向量
 
-| 型別 | 說明 | 範例 |
+| 型別 | 存放的內容 | 例子 |
 |---|---|---|
-| `integer` | 整數；序列自然產生 | `5:5`、`integer(5)` |
-| `double` | 浮點數（現代平台 8 位元組）；數值的預設表示 | `1`、`-1`、`2^50` |
-| `complex` | 複數；虛部帶 `i` 後綴（單獨的 `3i` 也是合法字面值） | `2+3i`、`exp(0+1i*pi)` |
-| `character` | 文字字串（其他語言的「string」） | `"Hello world."` |
-| `logical` | 布林值 | `TRUE`、`FALSE` |
-| `raw` | 原始位元組；用於編碼 R 之外的物件 | `raw(8)`、`charToRaw("Hello")` |
+| `integer` | 整數 | `10L`、`1:3` |
+| `double` | 以浮點數儲存的小數，也是數字的預設型別 | `3.14`、`1e-3`、`42` |
+| `complex` | 複數 | `1+2i` |
+| `character` | 文字 | `"Taipei"` |
+| `logical` | 真假值 | `TRUE`、`FALSE`、`NA` |
+| `raw` | 單一位元組，用於二進位資料 | `as.raw(255)`、`charToRaw("A")` |
+
+```{r,echo=TRUE}
+typeof(1:3); typeof(42); typeof("Taipei"); typeof(charToRaw("A"))
+```
 
 ## 基本型別（二）：複合物件
 
-| 型別 | 說明 | 範例 |
+| 型別 | 存放的內容 | 例子 |
 |---|---|---|
-| `list` | 可異質、可命名的集合；資料框就建立在串列上 | `list(1, 2, "hat")` |
-| `pairlist` | 名稱–值對的結構，主要供內部使用；使用者程式中已不建議（普通串列同樣有效率且更靈活） | `.Options` |
-| `S4` | 支援現代物件導向（繼承、方法）的物件（第十章） | — |
-| `environment` | 某脈絡下可用符號的集合：符號–值對加上指向外層環境的指標 | `.GlobalEnv`、`new.env()` |
+| `list` | 任意組合的物件，可以命名；資料框就是建立在串列上 | `list(id = 7, tags = c("new", "sale"))` |
+| `pairlist` | R 內部使用的名稱與值的配對（例如函式的引數）；自己寫程式時請用一般串列 | `formals(round)` |
+| `S4` | 具有槽（slot）的正式類別物件（第十章） | 由 `new()` 建立 |
+| `environment` | 名稱與其所指物件的對照表，再加上一個指向上層環境的連結（第八章） | `globalenv()`、`new.env()` |
 
-## 基本型別（三）：特殊與語言物件
+## 基本型別（三）：特殊物件與語言物件 {.tight}
 
-| 型別 | 說明 | 範例 |
+| 型別 | 意義 | 例子 |
 |---|---|---|
-| `any` | 「任何型別皆可」——防止轉型；用於 S4 槽位與泛型簽名 | `representation(data="ANY")` |
-| `NULL` | 「沒有物件」；不能有屬性 | `NULL` |
-| `...` | 可變長度引數列，特別是轉傳給其他函式的引數 | — |
-| `symbol` | 指向其他物件的語言物件 | `as.name("x")`、`quote(x)` |
-| `promise` | 建立時不求值、*第一次使用*才求值；套件的延遲載入靠它 | `delayedAssign("v", c(x,y,z))` |
-| `language` | 代表 R 程式碼本身的物件 | `quote(function(x) {x+1})` |
-| `expression` | 未求值的運算式；以 `expression()` 建立、`eval()` 執行 | `expression(1 + 2)` |
+| `ANY` | 用在 S4 類別定義中：「這個槽可以放任何型別」 | `representation(content = "ANY")` |
+| `NULL` | 完全沒有物件；`NULL` 不能帶有屬性 | `NULL` |
+| `...` | 「其他任何引數」，常會再傳給另一個函式 | `function(x, ...) mean(x, ...)` |
+| `symbol` | 指向某個物件的名稱 | `quote(price)`、`as.name("price")` |
+| `promise` | 第一次被使用時才計算的值；函式的引數就是這樣運作的 | `delayedAssign("v", 1 + 1)` |
+| `language` | 一段被擷取下來、尚未執行的 R 程式碼 | `quote(price * qty)` |
+| `expression` | 一個或多個尚未求值的運算式，之後用 `eval()` 執行 | `expression(price * qty)` |
 
 ## 基本型別（四）：函式與內部型別
 
-| 型別 | 說明 | 範例 |
+| 型別 | 意義 | 例子 |
 |---|---|---|
-| `closure` | 以 R 寫成的函式：使用者自訂、base R 大多數、套件大多數 | `function(x) {x+1}`、`print` |
-| `special` | 引數*不一定求值*的內部函式 | `if`、`[` |
-| `builtin` | 會求值引數的內部函式 | `+`、`^` |
-| `bytecode` | `compiler` 套件編譯出的 R 函式 | `cmpfun(function(x) {x^2})` |
-| `char` | 純量「字串」；字元向量由它組成（使用者碰不到也不需要） | — |
-| `externalptr` | 外部指標，用於 C 程式碼 | — |
-| `weakref` | 弱參照（僅內部使用） | — |
+| `closure` | 用 R 寫成的函式；你自己的函式和大部分套件的函式都是 closure | `function(n) n + 1`、`mean` |
+| `special` | 不一定會計算引數的內建函式 | `if`、`[` |
+| `builtin` | 先計算所有引數的內建函式 | `+`、`sum` |
+| `char`、`externalptr`、`weakref`、`bytecode` | 內部型別：字元向量裡的單一字串、指向 C 程式碼的指標、弱參照、編譯後的程式碼 | （不會直接使用） |
+
+```{r,echo=TRUE}
+typeof(mean); typeof(`if`); typeof(sum)
+```
 
 # 向量
 
-## 建構向量：c 與轉型
+## 建立向量：c 與強制轉換
 
-六種基本向量天天出現。最簡單的建構子是 `c`——**合併**引數，並把它們全部轉成同一型別：
+最常用的建構函式是 `c()`。它把引數合併成一個向量，並把它們轉換成**共同的型別**：
 
 ```{r,echo=TRUE}
-v <- c(.295, .300, .250, .287, .215)
+v <- c(78, 85, 91, 66)
 v
-v <- c(.295, .300, .250, .287, "zilch")   # 混進一個字元值……
-v                                          # ……全體變字元
+v <- c(78, 85, 91, "absent")   # 一個文字值……
+v                              # ……讓每個元素都變成文字
 ```
 
 ## 遞迴合併
 
-`c` 加上 `recursive=TRUE` 能從巢狀結構拼出向量——但小心：不加的話，串列引數會讓你拿回一個串列：
+數字和**串列**合併，得到的是串列而不是向量。`recursive = TRUE` 會把所有內容攤平成一個向量；函式 `unlist()` 有同樣的作用，也更常用：
 
 ```{r,echo=TRUE}
-v <- c(.295, .300, .250, .287, list(.102, .200, .303), recursive=TRUE)
+v <- c(1, 2, list(3, 4))
+typeof(v)
+v <- c(1, 2, list(3, 4), recursive = TRUE)
 v
 typeof(v)
-v <- c(.295, .300, .250, .287, list(1, 2, 3))
-typeof(v)
-class(v)
+unlist(list(3, 4))
 ```
 
-## 序列與 length 屬性
+## 數列與 length 屬性
 
-另外兩個向量建構工具——`:` 運算子和更靈活的 `seq`：
+`:` 產生連續整數；`seq()` 比較有彈性，可以指定間隔，也可以指定要幾個值：
 
 ```{r,echo=TRUE}
-1:10
-seq(from=5, to=25, by=5)
+5:9
+seq(0, 1, by = 0.25)
+seq(10, 50, length.out = 5)
 ```
 
-向量長度可以*直接*操弄——縮短就截斷，加長就補 `NA`：
+向量的長度可以直接設定：縮短會丟掉元素，加長會補上 `NA`：
 
 ```{r,echo=TRUE}
-w <- 1:10
-length(w) <- 5
+w <- 1:6
+length(w) <- 3
 w
-length(w) <- 10
+length(w) <- 5
 w
 ```
 
 # 串列
 
-## 有序、可命名、可異質
+## 有順序、可命名、可混合型別
 
-串列是物件的有序集合，可依位置索引——回想 `[` 與 `[[` 的差別：
-
-```{r,echo=TRUE}
-l <- list(1, 2, 3, 4, 5)
-l[1]      # 子串列
-l[[1]]    # 元素本身
-```
-
-具名元素能自然地描述真實事物。一個實體包裹——寄往紐約、2×6×9 英寸、郵資 12.95 美元——三種型別裝進一個物件：
+**串列**是一組有順序、可以是任何型別的物件。記得 `[` 和 `[[` 的差別：
 
 ```{r,echo=TRUE}
-parcel <- list(destination="New York", dimensions=c(2, 6, 9), price=12.95)
-parcel$price
+l <- list("a", 2, TRUE)
+l[2]      # 只有一個元素的串列
+l[[2]]    # 元素本身
 ```
 
-串列是異質結構*的*基本構件——資料框就蓋在它上面。
+有名稱的成分讓串列很適合記錄一件真實事物。下面這筆飯店訂房紀錄混合了文字、數字和字元向量：
+
+```{r,echo=TRUE}
+booking <- list(guest = "Chen", nights = 3, rate = 2800,
+                extras = c("breakfast", "parking"))
+booking$rate * booking$nights
+```
+
+稍後會看到，資料框就是由串列構成的。
 
 # 其他物件
 
 ## 矩陣
 
-**矩陣**是向量往二維的延伸，存放單一型別的二維資料。乾淨的建構方式是 `matrix`，這裡順便命名列與行：
+**矩陣**把同一型別的值排成列與欄。`matrix()` 用來建立矩陣，`dimnames` 替列和欄命名：
 
 ```{r,echo=TRUE}
-m <- matrix(data=1:12, nrow=4, ncol=3,
-            dimnames=list(c("r1", "r2", "r3", "r4"),
-                          c("c1", "c2", "c3")))
+m <- matrix(c(85, 90, 78, 88, 92, 81), nrow = 3,
+            dimnames = list(c("Ann", "Ben", "Cai"), c("Math", "Stat")))
 m
 ```
 
-- 其他結構可用 `as.matrix` 轉換。
-- **實作備註：** 矩陣存成*一條向量*，不是「向量的向量」——下標只是存取慣例，不反映儲存方式。而且矩陣（不像多數類別）沒有明確的 `class` 屬性（屬性：本章稍後）。
+- `as.matrix()` 可以把其他物件（例如全是數值的資料框）轉成矩陣。
+- 矩陣在底層其實是一個向量，加上記錄列數與欄數的 `dim` 屬性；列和欄的位置只是存取這個向量的方式。
 
 ## 陣列
 
-**陣列**把向量延伸到*任意*維數：
+**陣列**把矩陣推廣到任意多個維度。下面這個陣列有 2 列、3 欄、2 層：
 
 ```{r,echo=TRUE}
-a <- array(data=1:24, dim=c(3, 4, 2))
+a <- array(1:12, dim = c(2, 3, 2))
 a
 ```
 
-跟矩陣一樣，陣列底層存的是普通向量，也沒有明確的 class 屬性。
+和矩陣一樣，陣列也是帶有 `dim` 屬性的向量。
 
-## 因子：類別值
+## 因子：類別資料
 
-類別資料當然可以放進字元向量——但重複存放長字串很浪費。**因子（factor）**是一個項目的有序集合，可取的值稱為**水準（levels）**：
+**因子**（factor）用來儲存類別資料，所有可能的類別稱為它的**水準**（level）：
 
 ```{r,echo=TRUE}
-eye.colors <- factor(c("brown", "blue", "blue", "green",
-                       "brown", "brown", "brown"))
-levels(eye.colors)
-eye.colors
+sizes <- factor(c("M", "L", "S", "M", "M", "XL", "L"))
+levels(sizes)
+sizes
+table(sizes)
 ```
 
-注意列印格式：沒有引號、明確列出水準——一眼就看出*不是*字元向量。
+- 因子印出時沒有引號，還會列出水準，可見它不是字元向量。
+- 水準預設依字母排序：L、M、S、XL。對尺寸來說這個順序沒有意義，這就引出下一頁的主題。
 
 ## 有序因子
 
-有時水準的順序有意義。問卷請受訪者對「哈密瓜配蛋捲很好吃」表態：非常不同意……非常同意。若編碼成 1–5，等於*暗示*間距相等、平均數有意義——「不同意」加「同意」真的平均成「中立」嗎？**有序因子**保住排序、不背負算術的包袱：
+有些類別有自然的順序，例如衣服尺寸、教育程度，或從「非常不滿意」到「非常滿意」的問卷答案。把這類答案編成 1 到 5，等於暗示各類別之間的差距相等、平均數也有意義。**有序因子**（ordered factor）只記錄排序，不做這樣的假設：
 
 ```{r,echo=TRUE}
-survey.results <- factor(
-  c("Disagree", "Neutral", "Strongly Disagree",
-    "Neutral", "Agree", "Strongly Agree",
-    "Disagree", "Strongly Agree", "Neutral",
-    "Strongly Disagree", "Neutral", "Agree"),
-  levels=c("Strongly Disagree", "Disagree", "Neutral",
-           "Agree", "Strongly Agree"),
-  ordered=TRUE)
-survey.results
+sizes_ord <- factor(c("M", "L", "S", "M", "M", "XL", "L"),
+                    levels = c("S", "M", "L", "XL"), ordered = TRUE)
+sizes_ord
+sizes_ord > "M"      # 現在比較大小有意義了
+max(sizes_ord)
 ```
 
-## 因子的內部構造
+## 因子的內部結構
 
-因子內部是**整數向量**加一個把整數對應到標籤的 `levels` 屬性（整數小而定長——省空間）。剝掉 class，實作就現形：
+因子內部是一個**整數向量**，再加上一個把每個整數對應到標籤的 `levels` 屬性。拿掉類別就能看到這些代碼：
 
 ```{r,echo=TRUE}
-eye.colors
-class(eye.colors)
-eye.colors.integer.vector <- unclass(eye.colors)
-eye.colors.integer.vector
-class(eye.colors.integer.vector)
+codes <- unclass(sizes)
+codes
+class(codes)
 ```
 
-把 class 屬性裝回去，它又是因子了：
+把類別加回去，這些代碼又變回因子：
 
 ```{r,echo=TRUE}
-class(eye.colors.integer.vector) <- "factor"
-eye.colors.integer.vector
+class(codes) <- "factor"
+codes
 ```
 
-## 資料框
+存小整數而不是重複的文字可以節省記憶體，這在過去比較重要；現在主要的好處是允許的類別清楚列出。
 
-**資料框**代表一張表：科學實驗的多項測量觀測，或資料庫裡多列多欄的表格。每欄（「變數」）型別可以不同，但長度必須一致：
+## 資料框 {.tight}
+
+**資料框**是一張表。每一欄是一個變數，各欄可以有自己的型別，但所有欄的**長度必須相同**：
 
 ```{r,error=TRUE,echo=TRUE}
-data.frame(a=c(1, 2, 3, 4, 5), b=c(1, 2, 3, 4))
+data.frame(a = 1:3, b = 1:2)
 ```
 
-書中範例——哪些城市的使用者最常搜尋「bacon」（Google Insights，2004–2009）：
+一個用虛構數字做的小例子，五家書店的月銷售額：
 
 ```{r,echo=TRUE}
-top.bacon.searching.cities <- data.frame(
-  city = c("Seattle", "Washington", "Chicago", "New York", "Portland",
-           "St Louis", "Denver", "Boston", "Minneapolis", "Austin",
-           "Philadelphia", "San Francisco", "Atlanta", "Los Angeles",
-           "Richardson"),
-  rank = c(100, 96, 94, 93, 93, 92, 90, 90, 89, 87, 85, 84, 82, 80, 80)
+stores <- data.frame(
+  store = c("A", "B", "C", "D", "E"),
+  city  = c("Taipei", "Taipei", "Taichung", "Tainan", "Kaohsiung"),
+  sales = c(410, 385, 290, 240, 315)    # 單位：千元
 )
-head(top.bacon.searching.cities, 8)
+stores
 ```
 
 ## 資料框就是串列
 
 ```{r,echo=TRUE}
-typeof(top.bacon.searching.cities)
-class(top.bacon.searching.cities)
+typeof(stores)
+class(stores)
+length(stores)     # 欄數
 ```
 
-資料框的實作是**class 為 `data.frame` 的串列**——串列的方法原封不動可用：`top.bacon.searching.cities$rank` 就取出 rank 欄。
+資料框是以**欄位組成的串列**儲存，類別是 `data.frame`。所以串列的工具也能用在資料框上：`stores$sales` 取出一欄，`length()` 計算欄數。
 
 ## 公式
 
-要表達變數間的關係——畫圖或建模都用得上——R 提供 **formula** 類別：
+**公式**（formula）描述變數之間的關係，用於模型或圖表：
 
 ```{r,echo=TRUE}
-sample.formula <- as.formula(y ~ x1 + x2 + x3)
-class(sample.formula)
-typeof(sample.formula)
+f <- y ~ x1 + x2 + x3
+class(f)
+typeof(f)
 ```
 
-讀作「y 是 x1、x2、x3 的函數」。第三章 lattice 的例子 `Amount ~ Year | Food` 讀作「Amount 是 Year 的函數，依 Food 分組」。
+讀作「用 x1、x2 和 x3 來建模 y」。第三章的 lattice 公式 `mpg ~ wt | cyl_f` 讀作「在 cyl_f 的條件下，畫 mpg 對 wt 的圖」。
 
-## 公式詞彙表
+## 公式的符號
 
-| 項目 | 意義 |
-|---|---|
-| 變數名 | 變數本身 |
-| `~` | 分隔反應變數（左）與解釋變數（右） |
-| `+` | 變數間的線性關係 |
-| `0` | 加進公式表示不含截距項，如 `y~u+w+v+0` |
-| `|` | 條件（分組）變數（lattice 公式，第十四章） |
-| `I()` | 括號內按*算術*意義解讀：`a+b` 是兩個變數；`I(a+b)` 是兩者之和 |
-| `*` | 交互作用：`y~(u+v)*w` ≡ `y~u+v+w+u:w+v:w` |
-| `^` | 交叉到指定次數：`y~(u+w)^2` ≡ `y~(u+w)*(u+w)` |
-| `f(x)` | 變數的函數作為一項，如 `y~log(u)+sin(v)+w` |
+| 符號 | 意義 | 例子 |
+|---|---|---|
+| `~` | 分隔反應變數（左）與預測變數（右） | `sales ~ price` |
+| `+` | 加入一個預測變數 | `sales ~ price + ads` |
+| `+ 0` 或 `- 1` | 不要截距 | `sales ~ price + 0` |
+| `:` | 只有交互作用 | `sales ~ price:region` |
+| `*` | 主效果加上交互作用 | `price * region` 等於 `price + region + price:region` |
+| `^` | 到某個階數為止的所有交互作用 | `(a + b + c)^2` 會加入每一對 `a:b`、`a:c`、`b:c` |
+| `I()` | 照字面做算術 | `I(price^2)` 就是價格的平方 |
+| `f(x)` | 轉換後的變數 | `log(sales) ~ log(price)` |
+| `|` | 條件（lattice 圖形，第十四章） | `y ~ x | group` |
 
-有些函式還有自己的詞彙（如 `gam` 公式裡的平滑樣條 `s()`）。公式在第十四、二十章再登場。
+在公式裡，`+`、`*`、`^` 描述的是模型的項，而不是算術；要做算術請用 `I()` 包起來。第十四章和第二十章會再用到公式。
 
-## 時間序列
+## 時間序列 {.tight}
 
-許多問題關注變數**隨時間**的變化；`ts` 類別就是為此而生，供迴歸函式（`ar`、`arima`）與專屬繪圖方法使用。
+在固定時間間隔記錄的資料（每月銷售額、每季 GDP）以 `ts` 類別儲存，時間序列模型（`ar()`、`arima()`）和繪圖函式都認得它。
 
 ```{r,eval=FALSE,echo=TRUE}
-ts(data = NA, start = 1, end = numeric(0), frequency = 1,
+ts(data = NA, start = 1, end = numeric(), frequency = 1,
    deltat = 1, ts.eps = getOption("ts.eps"), class = , names = )
 ```
 
-| 引數 | 說明 |
+| 引數 | 意義 |
 |---|---|
-| `data` | 觀測值（向量或矩陣） |
-| `start`／`end` | 首／末筆觀測的時間：一個數，或（時間單位，位移） |
-| `frequency` | 每單位時間的觀測數 |
-| `deltat` | 觀測間隔佔抽樣週期的比例（`frequency = 1/deltat`） |
-| `ts.eps` | 頻率比較的容差 |
-| `class` | 單一序列為 `"ts"`；多序列為 `c("mts","ts")` |
-| `names` | 多序列物件中各序列的名稱 |
+| `data` | 資料值（向量；多條序列時用矩陣） |
+| `start`、`end` | 第一個和最後一個值的時間，可以是一個數字或 `c(年, 期)` |
+| `frequency` | 每個時間單位有幾個值：月資料是 12，季資料是 4 |
+| `deltat` | 兩個值之間的時間，等於 `1/frequency` |
+| `ts.eps` | 比較頻率時容許的誤差 |
+| `class`、`names` | 結果的類別，以及多序列物件中各序列的名稱 |
 
-從 2008 年第二季起的八個季度——print 方法認得季與月：
-
-```{r,echo=TRUE}
-ts(1:8, start=c(2008, 2), frequency=4)
-```
-
-## 真實的時間序列：火雞價格 {.tight}
-
-美國農業部追蹤肉品零售價（涵蓋約 20% 市場的超市，按月與地區平均）。書中把火雞月價格包成 `turkey.price.ts`：
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/turkey.price.ts.rda",
-              temp, mode = "wb")
-load(temp)
-turkey.price.ts
-```
-
-工具函式直接讀出結構：
+從 2024 年第三季開始的季資料，列印時會自動標上各季：
 
 ```{r,echo=TRUE}
-start(turkey.price.ts)
-end(turkey.price.ts)
-frequency(turkey.price.ts)
-deltat(turkey.price.ts)
+ts(c(12, 15, 14, 18, 21, 19, 17, 23), start = c(2024, 3), frequency = 4)
 ```
 
-## Shingle
+## 真實的時間序列：航空旅客 {.tight}
 
-**Shingle** 是因子向*連續*變數的推廣：一個數值向量加一組區間，而且區間允許**重疊**（像屋頂的瓦片相互交疊，故得名）。它讓連續變數能輕鬆充當條件或分組變數，在 `lattice` 套件中大量使用（第十四章）。
+R 內建的 `AirPassengers` 是 1949 到 1960 年每月的國際航空旅客人數（單位：千人）：
+
+```{r,echo=TRUE}
+class(AirPassengers)
+window(AirPassengers, start = c(1960, 1))   # 只看最後一年
+```
+
+輔助函式可以描述它的時間結構：
+
+```{r,echo=TRUE}
+start(AirPassengers)
+end(AirPassengers)
+frequency(AirPassengers)
+deltat(AirPassengers)
+```
+
+## 瓦片（shingle）
+
+**瓦片**（shingle）把數值變數分成幾個區間，就像因子定義類別一樣；不同的是，這些區間可以像屋頂的瓦片一樣**重疊**。**lattice** 套件（第十四章）用瓦片讓圖形以連續變數作為條件：
+
+```{r,echo=TRUE}
+library(lattice)
+wt_groups <- equal.count(mtcars$wt, number = 3, overlap = 0.1)
+levels(wt_groups)
+```
+
+`equal.count()` 會選出三個區間，每個區間裡的車款數量大致相同，區間之間稍有重疊。
 
 ## 日期與時間
 
-三個類別表示時間點：
+有三種類別表示時間點：
 
-- **`Date`**——只有日期、沒有時間；
-- **`POSIXct`**——以 1970-01-01 00:00 起算的秒數儲存日期時間；
-- **`POSIXlt`**——把日期時間拆成多個向量：`sec`（0–61，能表示閏秒！）、`min`、`hour`、`mday`、`mon`（0–11）、`year`（1900 起算）、`wday`、`yday`、`isdst`。
+- **`Date`**：只有日期，沒有一天中的時刻；
+- **`POSIXct`**：日期與時間，以從 1970-01-01 00:00 UTC 起算的秒數儲存；
+- **`POSIXlt`**：日期與時間，分成各個部分儲存：`sec`、`min`、`hour`、`mday`（當月第幾天）、`mon`（0–11）、`year`（自 1900 年起算的年數）、`wday`、`yday` 和 `isdst`。
 
-請把日期存成日期物件，別存字串或數字——這些類別支援加減運算，許多繪圖函式也要求日期物件：
+日期請存成日期物件，不要存成文字或單純的數字。日期物件可以做運算，繪圖函式也會把它們正確地放在座標軸上：
 
 ```{r,echo=TRUE}
-date.I.started.writing <- as.Date("2/13/2009", "%m/%d/%Y")
-date.I.started.writing
-today <- Sys.Date()
-today - date.I.started.writing
+start_date <- as.Date("09/15/2026", format = "%m/%d/%Y")
+start_date
+as.Date("2027-01-12") - start_date      # 學期長度
+format(start_date, "%A")                # 星期幾
+seq(start_date, by = "week", length.out = 3)
 ```
 
-## 連線（Connections）
+## 連線
 
-**連線**負責在 R 與外界之間搬資料——類似 C 的 file pointer、Perl 的 filehandle。對象包括：檔案、URL、zip/gzip/bzip 壓縮檔、管線、網路 socket、FIFO，甚至系統剪貼簿。
-
-生命週期：建立 → 開啟 → 使用 → 關閉。明確地載入一個（gzip 壓縮的）資料檔：
+**連線**（connection）是 R 通往外部的管道：檔案、網址（URL）、壓縮檔、連到其他程式的管道，或網路 socket。連線要經過建立、開啟、使用，最後關閉。下面讀取一個壓縮文字檔的前幾行：
 
 ```{r,eval=FALSE,echo=TRUE}
-consumption.connection <- gzfile(description="consumption.RData", open="r")
-load(consumption.connection)
-close(consumption.connection)
+con <- gzfile("sales.csv.gz", open = "r")
+first_lines <- readLines(con, n = 3)
+close(con)
 ```
 
-平常你可以全部省略：`save`、`load`、`read.table` 拿到檔名或 URL 時會**隱含**開啟連線。連線的價值在非標準來源上才顯現。見 `?connection`。
+通常你看不到連線：只要給檔名或網址，`read.csv()`、`load()`、`save()` 等函式就會自動幫你開啟和關閉連線。遇到特殊的來源，或要分段讀取很大的檔案時，才需要明確使用連線。見 `?connections`。
 
 # 屬性
 
-## 掛在物件上的性質
+## 附加在物件上的性質
 
-物件可帶具名性質——**屬性（attributes）**——說明物件代表什麼、R 該如何解讀。很多時候，兩個相似物件的差異*只在*屬性。（為什麼用屬性而非串列或 S4？歷史因素：屬性比 R 的現代物件系統更早出現。）
+**屬性**（attribute）是和物件一起儲存的具名附加資訊，告訴 R（和你）該如何解讀這個物件。兩個值相同的物件，可能因為屬性不同而表現得完全不一樣。常見的屬性：
 
-| 屬性 | 說明 |
+| 屬性 | 存放的內容 |
 |---|---|
 | `class` | 物件的類別 |
-| `comment` | 註解，通常描述物件意義 |
-| `dim` | 維度 |
-| `dimnames` | 各維度上的名稱 |
-| `names` | 元素名稱（資料框的欄名等） |
-| `row.names` | 列名（與 `dimnames` 相關） |
-| `tsp` | 起始時間（時間序列用） |
-| `levels` | 因子的水準 |
+| `names` | 元素的名稱（資料框則是欄位名稱） |
+| `dim` | 矩陣或陣列的維度 |
+| `dimnames` | 列名與欄名（各維度的名稱） |
+| `row.names` | 資料框的列名 |
+| `levels` | 因子的類別 |
+| `tsp` | 時間序列的起點、終點與頻率 |
+| `comment` | 一段文字註記 |
 
-物件 `x` 的屬性 `a`：用 `a(x)` 查詢、`a(x) <- value` 設定。（修改只影響目前環境。）
+大部分屬性都有同名的存取函式：`dim(x)` 讀取屬性，`dim(x) <- value` 設定屬性。
 
-## 檢視屬性
+## 查看屬性
 
-`attributes` 一次看全部；各別屬性有對應的存取函式：
+`attributes()` 一次列出所有屬性，存取函式則一次看一個。以前面的成績矩陣 `m` 為例：
 
 ```{r,echo=TRUE}
-m <- matrix(data=1:12, nrow=4, ncol=3,
-            dimnames=list(c("r1", "r2", "r3", "r4"),
-                          c("c1", "c2", "c3")))
 attributes(m)
 dim(m)
-colnames(m)
 rownames(m)
+colnames(m)
 ```
 
-## 屬性定義了物件
+## 屬性決定物件
 
-改變屬性，就改變類別——拿掉 `dim`，矩陣塌縮成向量：
+改變屬性，物件就跟著改變。拿掉 `dim`，矩陣就變回一般向量：
 
 ```{r,echo=TRUE}
 dim(m) <- NULL
@@ -431,18 +433,20 @@ class(m)
 typeof(m)
 ```
 
-## 資料相同、屬性不同
+六個數字本身沒有變，消失的只是排列方式的資訊（名稱也跟著不見了）。
 
-內容一模一樣的陣列與向量：
+## 資料相同，屬性不同
+
+一個陣列和一個向量，存的是相同的值：
 
 ```{r,error=TRUE,echo=TRUE}
-a <- array(1:12, dim=c(3, 4))
-b <- 1:12
+a <- array(1:6, dim = c(2, 3))
+b <- 1:6
 a[2, 2]
 b[2, 2]      # 錯誤：b 沒有維度
 ```
 
-它們「一樣」嗎？`==` 逐格比較（並以 `a` 的形狀回答）：
+它們相等嗎？`==` 會逐一比較值，並以 `a` 的形狀傳回結果：
 
 ```{r,echo=TRUE}
 a == b
@@ -450,58 +454,56 @@ a == b
 
 ## all.equal 與 identical
 
-`all.equal` 同時比資料*與*屬性，並解釋差異何在；`identical` 只回答嚴格的是或否：
+`all.equal()` 比較值**和**屬性，並說明有哪些差異；`identical()` 只回答 `TRUE` 或 `FALSE`：
 
 ```{r,echo=TRUE}
 all.equal(a, b)
 identical(a, b)
 ```
 
-把缺的屬性補給 `b`，差異就煙消雲散：
+替 `b` 補上缺少的 `dim` 屬性，兩者就完全相同了：
 
 ```{r,echo=TRUE}
-dim(b) <- c(3, 4)
+dim(b) <- c(2, 3)
 b[2, 2]
 all.equal(a, b)
 identical(a, b)
 ```
 
-## class 也是屬性
+## 類別也是一種屬性
 
-簡單物件的 class 與 type 大致對齊；複合物件則會分歧。用 `class` 與 `typeof` 查詢（矩陣／陣列的 class 是隱含的）：
+基本向量的類別和型別通常一致，其他物件則不一定。`class()` 和 `typeof()` 分別報告兩者：
 
 ```{r,echo=TRUE}
-x <- c(1, 2, 3)
+x <- c(1.5, 2.5)
 typeof(x)
 class(x)
 ```
 
-正因 class 只是屬性，你可以*徒手*把整數向量組裝成因子：
+因為類別只是一個屬性，你可以手動把整數向量變成因子：
 
 ```{r,echo=TRUE}
-v <- as.integer(c(1, 1, 1, 2, 1, 2, 2, 3, 1))
-levels(v) <- c("what", "who", "why")
+v <- c(2L, 1L, 2L, 3L)
+levels(v) <- c("low", "mid", "high")
 class(v) <- "factor"
 v
 ```
 
-（沒人保證因子的內部實作永不改變——把這招當示範看，別當技術用。）
+這只是為了說明因子的內部運作；實際寫程式時，請用 `factor()` 建立因子。
 
-## quote 與檢視的極限
+## 加引號，以及查看物件的極限
 
-想問*符號本身*（而非它指向的東西）的型別，先 quote 起來：
+想知道的是**名稱本身**，而不是它指向的物件時，要用 quote：
 
 ```{r,echo=TRUE}
-class(quote(x))
-typeof(quote(x))
+class(quote(price))
+typeof(quote(price))
 ```
 
-有些型別完全無法檢視：`any`、`...`、`char`、`promise` 物件在 R 中無法被單獨抓出來——檢查 promise 的型別就得先求值，它也就變成普通物件了。
+有幾種型別無法這樣查看：`ANY`、`...`、`char` 和 `promise` 物件都無法單獨擷取。例如，查看一個 promise 會迫使 R 計算它的值，你看到的就已經是普通物件了。
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 7 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

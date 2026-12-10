@@ -45,594 +45,598 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## How to Use This Chapter
 
-This chapter is a hands-on tour of R, packed with examples. The best way to learn is to **start R and type along**:
+This chapter is a quick tour of R through short examples. You learn most by **typing along**:
 
-- enter exactly what the slides show — or change it slightly and see what happens (the book's suggestion: if the example says `3 + 4`, try `3 - 4`);
-- everything happens at the console, so if terms like *prompt* or *expression* feel foreign, revisit Chapter 2 first.
+- start R (or RStudio) and type each example yourself;
+- then change one number and predict the result before you press Enter;
+- if words like *console* or *prompt* are unclear, review Chapter 2 first.
 
-By the end you will have touched every major idea in the course: vectors, functions, variables, data structures, classes, models, charts, and the help system.
+The tour touches every main idea of the course: vectors, functions, variables, data structures, classes, models, charts and the help system. Later chapters return to each topic in depth.
 
 # Basic Operations in R
 
 ## Expressions and Evaluation
 
-Type an expression at the console, press Enter, and R **evaluates** it and prints the result (if there is one). Simple math works exactly as expected, including operator precedence and parentheses:
+Type an expression at the console and press Enter. R **evaluates** it and prints the result. Arithmetic follows the usual order of operations: multiplication before addition, and parentheses first.
 
 ```{r,echo=TRUE}
-1 + 2 + 3
-1 + 2 * 3
-(1 + 2) * 3
+5 + 4 - 2
+5 + 4 * 2
+(5 + 4) * 2
 ```
 
-The interactive interpreter automatically prints whatever object an expression returns — that is why you see the answers without asking for them.
+You did not ask R to print anything. At the console, R prints the value of each expression automatically.
 
 ## The Mysterious `[1]`: Everything Is a Vector
 
-Why does every answer start with `[1]`? Because **any number you type is a vector** — an ordered collection of numbers. The bracketed number is the *index of the first element shown on that row*. Each result above is a vector with a single element, hence `[1]`.
+Every answer above starts with `[1]`. In R, even a single number is a **vector**, an ordered collection of values that here happens to have one element. The `[1]` marks the position of the first value printed on that line.
 
-Longer vectors are built with the `c(...)` function (*c* for **combine**):
+The function `c()` (short for **combine**) builds a longer vector:
 
 ```{r,echo=TRUE}
-c(0, 1, 1, 2, 3, 5, 8)   # first seven Fibonacci numbers
+c(120, 95, 143, 110)   # monthly sales of a small shop
 ```
 
 ## Indices Across Multiple Lines
 
-The **sequence operator** `:` produces consecutive integers — handy for seeing how row labels work when output wraps:
+When a vector is too long for one line, R wraps it. Each line starts with the position of its first element. `seq()` makes a regular sequence, here the multiples of 5 up to 250:
 
 ```{r,echo=TRUE}
-1:50
+seq(5, 250, by = 5)
 ```
 
-Each row begins with the index of its first element (e.g., `[23]`, `[45]`), so you can locate any element at a glance.
+- The labels in brackets are **positions**, not values. Above, the line starting with `[20]` begins with the 20th element, whose value is 100. Where the lines break depends on the width of your window.
+- The colon operator gives consecutive integers. `1:10` is the same as `seq(1, 10, by = 1)`.
 
 ## Vector Arithmetic Is Pairwise
 
-Operations on two vectors are matched **element by element**, returning a new vector:
+Arithmetic on two vectors of the same length works **element by element**: first with first, second with second, and so on.
 
 ```{r,echo=TRUE}
-c(1, 2, 3, 4) + c(10, 20, 30, 40)
-c(1, 2, 3, 4) * c(10, 20, 30, 40)
-c(1, 2, 3, 4) - c(1, 1, 1, 1)
+c(2, 4, 6) + c(10, 20, 30)
+c(3.5, 4.0, 2.5) * c(10, 6, 8)    # price times quantity, item by item
+c(10, 20, 30) - c(1, 2, 3)
 ```
 
-This is the single most characteristic habit of R: you rarely loop over elements — you operate on whole vectors at once.
+This is typical of R. Instead of writing a loop over the elements, you apply one operation to the whole vector.
 
 ## Recycling: Unequal Lengths
 
-When the vectors differ in length, R **recycles** the shorter one, repeating it as many times as needed:
+If the two vectors have different lengths, R **recycles** the shorter one, reusing its values from the start until the lengths match:
 
 ```{r,echo=TRUE,warning=TRUE}
-c(1, 2, 3, 4) + 1
-1 / c(1, 2, 3, 4, 5)
-c(1, 2, 3, 4) + c(10, 100)
-c(1, 2, 3, 4, 5) + c(10, 100)
+c(100, 250, 80) * 1.05        # one number is reused for every element
+c(10, 20, 30, 40) + c(1, 2)   # adds 1, 2, 1, 2
+c(10, 20, 30) + c(1, 2)       # adds 1, 2, 1: the lengths do not fit
 ```
 
 ::: {.callout-warning}
-**Watch the warning.** If the longer length is not a multiple of the shorter, R still computes an answer but warns you — usually a sign of a mistake in your code.
+**Read the warning.** When the longer length is not a multiple of the shorter one, R still returns a result but prints a warning. This usually means the code has a mistake.
 :::
 
 ## Character Vectors
 
-Expressions can involve text too:
+Values can also be text. Text goes inside quotes:
 
 ```{r,echo=TRUE}
-"Hello world."
-c("Hello world", "Hello R interpreter")
+"Shih Chien University"
+c("Taipei", "Tokyo", "Seoul")
+length(c("Taipei", "Tokyo", "Seoul"))
 ```
 
-- A quoted string is a **character vector** of length 1; combining two gives length 2.
-- Terminology alert for C programmers: in C, a "character" is a single letter and an ordered set is a "string"; in R, what C calls a string is a single **character value**.
+- A piece of text in quotes is a **character value**. Several of them form a **character vector**.
+- Some languages call a single letter a "character" and a piece of text a "string". In R, a whole piece of text is one character value.
+- `length()` counts the elements of a vector (here 3 cities). To count the letters in a text, use `nchar()`.
 
 ## Comments
 
-Anything after a pound sign (`#`) on a line is ignored — even mid-expression:
+R ignores everything from a `#` sign to the end of the line. A comment can start a line or follow code:
 
 ```{r,echo=TRUE}
-# a comment at the beginning of a line
-1 + 2 + # and one in the middle
-  3
+# price of three notebooks and one pen
+3 * 25 +   # three notebooks
+  12       # one pen
 ```
 
-Comment generously: your future self is the most frequent reader of your code.
+Write comments that explain *why* the code does something. The person who reads your code most often is you, a few weeks later.
 
 # Functions
 
 ## Calling Functions
 
-In R, the operations that do the work are **functions** — just like math class. Most calls take the form `f(argument1, argument2, ...)`:
+In R, almost everything happens through **functions**. A function takes inputs, called **arguments**, inside parentheses and returns a result:
 
 ```{r,echo=TRUE}
-exp(1)
-cos(3.141593)
-log2(1)
+sqrt(144)            # square root
+abs(-7.5)            # absolute value
+nchar("Shih Chien")  # number of characters, the space included
 ```
 
-Each of these takes a single argument. Many functions take several.
+Each of these functions takes one argument. Many functions take several, as the next slide shows.
 
 ## Named and Positional Arguments
 
-Arguments can be supplied **by name**, or **by position** when given in the default order:
+Arguments can be given **by name** or **by position**. The help page `?round` shows the order: `round(x, digits = 0)`.
 
 ```{r,echo=TRUE}
-log(x = 64, base = 4)
-log(64, 4)
+round(x = 3.14159, digits = 2)   # by name
+round(3.14159, 2)                # by position
+round(digits = 2, x = 3.14159)   # with names, any order works
+round(3.14159)                   # digits left out: default 0 is used
 ```
 
-Both calls are identical. Named arguments shine when a function has many parameters and you want to set only a few.
+- Positional arguments must follow the order on the help page.
+- Named arguments can come in any order. They also make long calls easier to read.
 
 ## Operators Are Functions Too
 
-Not every function looks like `f(...)`. Some appear as **operators**:
+Some functions are written as **operators** between their arguments:
 
 ```{r,echo=TRUE}
-17 + 2
-2 ^ 10
-3 == 4
+7 * 6
+2 ^ 8          # power
+17 %% 5        # remainder of 17 divided by 5
+10 > 3
+5 == 6         # "is equal to?"
 ```
 
-- `+` is ordinary addition; `^` is exponentiation (note: *not* commutative); `==` tests equality and returns a **Boolean** (`TRUE`/`FALSE`) — yes, R has a logical data type.
-- Under the hood, the interpreter translates every operator into an equivalent function call — a fact we exploit in Chapter 5.
+- Comparisons such as `>` and `==` return `TRUE` or `FALSE`. These are **logical** values.
+- Each operator is a function in disguise. `"+"(2, 3)` gives the same result as `2 + 3`. Chapter 5 returns to this idea.
 
 # Variables
 
 ## Assignment: `x <- 1`, Read "x gets 1"
 
-R lets you attach names to values. The assignment operator is `<-`, pronounced **"gets"** — pleasingly close to algorithm pseudocode:
+You can store a value under a name and use the name later. The **assignment operator** is `<-`, and many R users read it as "gets":
 
 ```{r,echo=TRUE}
-x <- 1
-y <- 2
-z <- c(x, y)
-z
+price <- 120
+qty <- 3
+total <- price * qty
+total
 ```
+
+The stored value is called a **variable** (R calls it an object). Typing its name shows the value.
 
 ## Substitution Happens at Assignment Time
 
-The value is substituted **when the assignment is made**, not when the variable is later evaluated. Change `y` after building `z`, and `z` is unmoved:
+`total` stores the **number** 360, not the formula `price * qty`. Changing `price` afterwards does not change `total`:
 
 ```{r,echo=TRUE}
-y <- 4
-z
+price <- 150
+total
 ```
 
-The subtleties of how variables are evaluated (environments, lazy evaluation) wait until Chapter 8.
+To update `total`, run `total <- price * qty` again. Chapter 8 explains how R looks up names in more detail.
 
 ## Indexing a Vector by Position
 
-R offers several ways to refer to members of a vector:
+Square brackets pick elements out of a vector by their positions:
 
 ```{r,echo=TRUE}
-b <- c(1,2,3,4,5,6,7,8,9,10,11,12)
-b[7]          # the 7th item
-b[1:6]        # items 1 through 6
-b[c(1,6,11)]  # items 1, 6, and 11
-b[c(8,4,9)]   # out of order: returned in the order referenced
+sales <- c(120, 95, 143, 110, 87, 160)   # sales in six months
+sales[3]          # the 3rd month
+sales[1:3]        # months 1 to 3
+sales[c(2, 5)]    # months 2 and 5
+sales[c(6, 1)]    # any order you like
+sales[-1]         # all months except the 1st
 ```
 
-The index vector can be any integer vector — contiguous, scattered, even shuffled.
+The index can be any vector of positions. A negative position means "leave this one out".
 
 ## Indexing with a Logical Vector
 
-You can also select elements with a vector of `TRUE`/`FALSE` values. Example: keep only multiples of 3, i.e., elements congruent to 0 (mod 3):
+You can also select with a vector of `TRUE`/`FALSE` values. R keeps the elements marked `TRUE`:
 
 ```{r,echo=TRUE}
-b %% 3 == 0          # the logical mask
-b[b %% 3 == 0]       # apply it
+sales > 100           # TRUE or FALSE for each month
+sales[sales > 100]    # keep the months with sales above 100
+which(sales > 100)    # positions of those months
 ```
 
-This *filter by condition* idiom is the workhorse of data analysis in R — you will use it constantly.
+Selecting by a condition is one of the most used steps in data analysis. You will meet it again in almost every chapter.
 
 ## Two More Assignment Operators
 
-- **`=` also assigns**, left to right, like most languages. Use it if you prefer — but the book (and these slides) stick with `<-` for readability. Never confuse `=` (assign) with `==` (test equality):
+- **`=` also assigns.** It works like `<-` at the console. These slides use `<-` for assignment and keep `=` for naming arguments. Do not confuse `=` (assign) with `==` (compare):
 
 ```{r,echo=TRUE}
-one <- 1; two <- 2
-one = two    # assigns! one is now 2
-one
-one <- 1; two <- 2
-one == two   # compares
+rate = 0.05     # assigns
+rate
+rate == 0.05    # compares, gives TRUE
 ```
 
 ---
 
-- **`->` assigns to the right** — occasionally handy when you typed a long expression and only then remembered to save it:
+- **`->` assigns to the right.** It is handy when you have typed a calculation and then decide to keep the result:
 
 ```{r,echo=TRUE}
-3 -> three
-three
+1000 * (1 + rate) -> new_price
+new_price
 ```
 
 ::: {.callout-warning}
-Inside a function call, `f(x <- 3)` assigns `x` in your workspace *and then* passes the value — almost never what you intend. Use `=` to bind arguments: `f(x = 3)`.
+Inside a function call, use `=` for arguments. `round(x <- 2.567, 1)` quietly creates a variable `x` in your workspace, while `round(x = 2.567, digits = 1)` does not.
 :::
 
 ## Functions Are Objects with Names
 
-A function is just another object bound to a symbol. Define your own and call it like a built-in:
+You can write your own functions. A function is stored under a name like any other object:
 
 ```{r,echo=TRUE}
-f <- function(x, y) { c(x + 1, y + 1) }
-f(1, 2)
+add_tax <- function(price, rate = 0.05) {
+  price * (1 + rate)
+}
+add_tax(100)                 # rate not given: default 0.05
+add_tax(100, rate = 0.10)
 ```
 
-A useful trick follows: typing the *name alone* (no parentheses) prints the function's source code:
+Typing the name **without** parentheses prints the function's code:
 
 ```{r,echo=TRUE}
-f
+add_tax
 ```
 
-This works on most built-in functions too — R is open source all the way down.
+The `<bytecode>` line, if it appears, only means that R has compiled the function to run faster. Printing the code also works for many built-in functions. Try typing `sd` to see how R computes a standard deviation.
 
 # Introduction to Data Structures
 
 ## Arrays
 
-An **array** is a multidimensional vector. Internally, vectors and arrays are stored identically — an array is simply a vector wearing a dimension attribute — but arrays display and index differently:
+An **array** arranges the values of a vector in rows and columns (or more dimensions). It is stored as the same vector plus a record of its dimensions:
 
 ```{r,echo=TRUE}
-a <- array(c(1,2,3,4,5,6,7,8,9,10,11,12), dim = c(3, 4))
+v <- 1:12
+a <- array(v, dim = c(3, 4))   # 3 rows, 4 columns
 a
-a[2, 2]      # row 2, column 2
+a[2, 3]                        # row 2, column 3
 ```
 
-Compare the same contents as a plain vector:
-
-```{r,echo=TRUE}
-v <- c(1,2,3,4,5,6,7,8,9,10,11,12)
-v
-```
+Look at the order of the numbers. R fills an array **column by column**: down the first column, then down the second, and so on.
 
 ## Matrices and Higher Dimensions
 
-A **matrix** is just a two-dimensional array:
+A **matrix** is a two-dimensional array. `byrow = TRUE` fills it row by row, and rows and columns can have names:
 
 ```{r,echo=TRUE}
-m <- matrix(data = c(1,2,3,4,5,6,7,8,9,10,11,12), nrow = 3, ncol = 4)
+m <- matrix(c(120, 95, 143,
+              110, 87, 160), nrow = 2, byrow = TRUE)
+rownames(m) <- c("North", "South")
+colnames(m) <- c("Jan", "Feb", "Mar")
 m
+m["South", "Feb"]
 ```
 
-Arrays may have more than two dimensions:
+An array is like a matrix with extra dimensions. This one has 2 rows, 3 columns and 4 layers:
 
 ```{r,echo=TRUE}
-w <- array(1:18, dim = c(3, 3, 2))
-w[1, 1, 1]
+cube <- array(1:24, dim = c(2, 3, 4))
+cube[2, 3, 4]    # row 2, column 3, layer 4
+dim(cube)
 ```
-
-(Printed in full, `w` appears as two 3×3 slices labeled `, , 1` and `, , 2`.)
 
 ## Slicing Arrays
 
-R's indexing syntax for parts of an array is clean: one index per dimension, separated by commas — and **omitting an index selects everything** in that dimension:
+Give one index per dimension, separated by a comma. **Leave an index empty** to take everything along that dimension:
 
 ```{r,echo=TRUE}
-a[1, 2]        # single cell
-a[1:2, 1:2]    # submatrix
-a[1, ]         # first row only
-a[, 1]         # first column only
-a[1:2, ]       # a range of rows
-a[c(1, 3), ]   # even a noncontiguous set of rows
+m[1, ]                # row 1 (North), all months
+m[, "Mar"]            # all regions, March only
+m[, c("Jan", "Mar")]  # two columns
+m[2, 2:3]             # South, February and March
 ```
 
 ## Lists: Mixing Types
 
-Everything so far held a single data type. **Lists** hold a heterogeneous collection of objects, with optionally named components — subtly different from "lists" in other languages:
+A vector holds values of one type only. A **list** can hold objects of different types and lengths, and each component can have a name:
 
 ```{r,echo=TRUE}
-e <- list(thing = "hat", size = "8.25")
-e
+student <- list(name = "Mia", year = 2, scores = c(88, 92, 79))
+student
 ```
 
-Items are accessible by name or by position — note the three distinct forms:
+There are three ways to reach a component. Note the difference between single and double brackets:
 
 ```{r,echo=TRUE}
-e$thing    # by name: the element itself
-e[1]       # single bracket: a sublist
-e[[1]]     # double bracket: the element itself
+student$name        # by name: the component itself
+student[3]          # single brackets: a shorter list
+student[[3]]        # double brackets: the component itself
+student$scores[2]   # the second score
 ```
 
 ## Lists Inside Lists
 
-A list can even contain other lists:
+A component of a list can itself be a list:
 
 ```{r,echo=TRUE}
-g <- list("this list references another list", e)
-g
+course <- list(code = "EIB-302", student = student)
+course$student$scores
+str(course)
 ```
 
-This nesting ability is what lets R represent arbitrarily complex objects — fitted models, for instance, are big nested lists.
+- `str()` shows the structure of any object in compact form.
+- Nested lists let R store complicated results. The output of a model fit, such as `lm()` later in this chapter, is a list with many components.
 
 ## Data Frames
 
-A **data frame** is a list of named vectors, all the same length — think *spreadsheet* or *database table*. It is the natural container for experimental data. The book's example: 2008 win/loss records of the National League East:
+A **data frame** is R's table. Each column is a vector, all columns have the same length, and different columns may hold different types. Here are four branches of a coffee chain:
 
 ```{r,echo=TRUE}
-teams <- c("PHI","NYM","FLA","ATL","WSN")
-w <- c(92, 89, 84, 72, 59)
-l <- c(70, 73, 77, 90, 102)
-nleast <- data.frame(teams, w, l)
-nleast
+branch  <- c("Taipei", "Taichung", "Kaohsiung", "Tainan")
+revenue <- c(820, 540, 610, 430)   # monthly revenue, thousand NTD
+staff   <- c(12, 8, 9, 6)
+shops <- data.frame(branch, revenue, staff)
+shops
 ```
 
 ## Picking Values Out of a Data Frame
 
-Columns are reached with the `$` operator (just like list components):
+`$` extracts a column, just as it extracts a list component:
 
 ```{r,echo=TRUE}
-nleast$w
+shops$revenue
 ```
 
-To find a specific value — say, losses by the Florida Marlins — build a logical vector and use it as a filter:
+To find one value, such as Tainan's revenue, build a logical vector and use it as a filter:
 
 ```{r,echo=TRUE}
-nleast$teams == "FLA"
-nleast$l[nleast$teams == "FLA"]
+shops$branch == "Tainan"
+shops$revenue[shops$branch == "Tainan"]
+shops[shops$revenue > 600, ]    # rows with revenue above 600, all columns
 ```
 
-Chapter 11 shows how to import data frames from files and databases; beyond lists, R also offers formal class definitions via **S4 objects** for heterogeneous data.
+Chapter 11 shows how to read data frames from files, and Chapter 12 how to reshape and combine them.
 
 # Objects and Classes
 
 ## Every Object Has a Class
 
-R is an object-oriented language: every object has a type and belongs to a **class**. We have met several classes already — query them with `class()`:
+Everything you create in R is an **object**, and every object has a **class** that tells R what kind of thing it is. `class()` reports it:
 
 ```{r,echo=TRUE}
-class(teams)
-class(w)
-class(nleast)
-class(class)
+class(branch)
+class(revenue)
+class(shops)
+class(TRUE)
+class(sum)
 ```
 
-Note the last line: a *function* is an object of class `function`.
+The last line shows that a function is an object too. Its class is `function`.
 
 ## Methods and Generic Functions
 
-- Functions tied to a specific class are called **methods**. (R's class system is far less formal than Java's — not every function belongs to a class.)
-- Methods for different classes may share one name: such names are **generic functions**. They buy you two things:
-  1. easy guessing — the function name you know probably works on the new class;
-  2. code reuse — one piece of code can handle many types.
-
-Example: `+` is generic. It adds numbers, but also knows what to do with a date and a number:
+A **generic function** does different things depending on the class of its argument. The version written for one class is called a **method**. `summary()` is generic:
 
 ```{r,echo=TRUE}
-17 + 6
-as.Date("2009-09-08") + 7
+summary(revenue)        # numbers: minimum, quartiles, mean, maximum
+summary(shops$branch)   # text: length and type only
+as.Date("2026-09-15") + 30   # date plus number: the date 30 days later
 ```
+
+Generic functions keep R easy to learn. You remember one name (`summary`, `print`, `plot`), and it works sensibly for many kinds of objects.
 
 ## The Hidden `print` Call
 
-When you evaluate an expression at the console, the interpreter silently calls the generic function `print` on the result:
+When you type an object's name at the console, R quietly calls the generic function `print()` on it:
 
 ```{r,echo=TRUE}
-x <- 1 + 2 + 3 + 4
-x          # actually runs print(x)
+total_revenue <- sum(revenue)
+total_revenue        # the same as print(total_revenue)
 ```
 
-- Define a new class, define a `print` method for it, and you control how its objects display.
-- Some packages exploit this: **lattice** plotting functions *return* objects without drawing; the console's automatic `print` is what plots them. Call a lattice function inside another function or script and nothing appears unless you `print` it explicitly — a classic gotcha.
+- This automatic printing happens only at the top level of the console. Inside a function, a loop or a script run with `source()`, call `print()` yourself.
+- This matters for charts made with **lattice** and **ggplot2** (Chapters 14 and 15). Those functions return a chart object, and the chart is drawn when the object is printed. Inside a loop or function, write `print(p)` or nothing appears.
 
-Objects return in depth in Chapter 7; classes in Chapter 10.
+Chapter 7 covers objects and Chapter 10 covers classes.
 
 # Models and Formulas
 
 ## What Is a Model?
 
-To statisticians, a **model** concisely describes a set of data, usually via a mathematical formula. Two typical goals:
+A statistical **model** describes, in simplified form, how one variable relates to others, usually as an equation. Models serve two purposes:
 
-- **predictive** — train on data, predict new values;
-- **descriptive** — understand the data better.
+- **explanation**: which factors matter, and by how much;
+- **prediction**: what value to expect for a new case.
 
-For a linear model predicting $y$ from $x_1, x_2, \ldots, x_n$ (the **dependent** and **independent** variables):
+A linear model writes the response $y$ as a weighted sum of predictors $x_1, \ldots, x_n$ plus an error term:
 
 $$y = c_0 + c_1 x_1 + c_2 x_2 + \cdots + c_n x_n + \varepsilon$$
 
-R expresses the relationship as `y ~ x1 + x2 + ... + xn` — a **formula object**.
+R writes this relationship as the **formula** `y ~ x1 + x2 + ... + xn`, read "y is modeled by x1, x2, ..., xn".
 
 ## Fitting a Linear Model: `lm`
 
-The `cars` data set (in the base distribution, collected in the 1920s) records car speeds and stopping distances. Assume stopping distance is a linear function of speed; the formula is `dist ~ speed`, and `lm` estimates the parameters:
+The built-in data set `mtcars` describes 32 car models from a 1974 issue of *Motor Trend* magazine. Does fuel economy (`mpg`, miles per gallon) fall as weight (`wt`, in 1,000 lbs) rises? `lm()` fits a linear model:
 
 ```{r,echo=TRUE}
-cars.lm <- lm(formula = dist ~ speed, data = cars)
-cars.lm
+fit <- lm(mpg ~ wt, data = mtcars)
+fit
 ```
 
-Printing an `lm` object shows the original call (so you can see data and formula) and the estimated coefficients.
+The output repeats the call and lists two coefficients. The slope is about −5.3, so each extra 1,000 lbs of weight goes with about 5.3 fewer miles per gallon.
 
 ## More Detail: `summary`
 
 ```{r,echo=TRUE}
-summary(cars.lm)
+summary(fit)
 ```
 
-The summary reports the call, the residual distribution, the coefficient table (estimates, standard errors, $t$-values, $p$-values), and fit statistics ($R^2$, $F$-statistic).
+- **Estimate**: the fitted coefficients. **Std. Error**: how precisely each one is estimated.
+- **t value** and **Pr(>|t|)**: a test of whether the coefficient is zero. A tiny p-value, as for `wt`, means a zero slope is very unlikely.
+- **Multiple R-squared**: the share of the variation in `mpg` explained by `wt` (about 0.75 here).
 
 ## To Name or Not to Name?
 
-You may also fit-and-inspect in one breath, without saving the model:
+You can fit and inspect a model without saving it:
 
 ```{r,eval=FALSE,echo=TRUE}
-lm(dist ~ speed, data = cars)
-summary(lm(dist ~ speed, data = cars))
+lm(mpg ~ wt, data = mtcars)            # fit and print, nothing is kept
+summary(lm(mpg ~ wt, data = mtcars))   # fit again, only to summarize
 ```
 
-Convenient — but naming the model is usually wiser:
+Saving the model under a name, as with `fit` above, is usually better:
 
-- follow-up analyses (residual plots, extra statistics, adding/dropping variables) need the object;
-- refitting a complex model on big data is slow; a saved object spares you;
-- named objects make code easier to read and modify.
+- later steps (plots, predictions, comparisons) can reuse the object without refitting;
+- large models can take a long time to fit;
+- the code is easier to read.
+
+```{r,echo=TRUE}
+coef(fit)                                     # just the coefficients
+predict(fit, newdata = data.frame(wt = 3))    # predicted mpg at 3,000 lbs
+```
 
 # Charts and Graphics
 
 ## The Graphics Toolbox
 
-R ships several visualization systems: **graphics** (the classic base system), **grid**, and **lattice** — with `graphics` and `lattice` the most used in the book's era (and **ggplot2**, Chapter 15, dominating today).
+R has several graphics systems. This course uses three of them:
 
-- Everything Excel can draw — column, bar, line, pie, scatter — R draws too, with far better automation and customization.
-- And then hundreds of chart types Excel never dreamed of.
+- **base graphics** (the `graphics` package, Chapter 13), quick and flexible;
+- **lattice** (Chapter 14), strong at comparing groups;
+- **ggplot2** (Chapter 15), the most widely used system today.
 
-To make this concrete, the book uses real data: every field goal attempted in the NFL in 2005. (A field goal: kicking the ball between the goalposts for 3 points; a miss hands possession to the other team at the spot of the kick.)
+R draws the usual business charts (bar, line, pie, scatter) and many statistical ones (histograms, box plots, density plots, maps). A chart made by code can be redrawn for new data with one command. The next slides give a first taste using data sets that come with R.
 
 ## Loading the Example Data
 
-The book loads data with `library(nutshell)`; that package has left CRAN, so this course fetches the same data sets from the CRAN GitHub mirror:
+R ships with dozens of small data sets for practice (`data()` lists them). The next slides use two of them:
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/field.goals.rda",
-              temp, mode = "wb")
-load(temp)
-names(field.goals)
+```{r,echo=TRUE}
+head(airquality)    # daily air quality in New York, May to September 1973
+dim(airquality)     # 153 days (rows), 6 variables (columns)
 ```
 
-`names()` lists the columns: home and away team, week, quarter, offense, defense, play type, yards, stadium type, player.
+- `airquality` records ozone, solar radiation, wind and the daily maximum temperature (`Temp`, in °F). `NA` marks a missing value.
+- `mtcars`, used for the model above, describes 32 car models.
 
 ## A First Histogram
 
-The `hist` function shows a distribution in one line:
+A **histogram** groups values into intervals (bins) and shows how many observations fall in each:
 
 ```{r,echo=TRUE}
-hist(field.goals$yards)
+hist(airquality$Temp)
 ```
 
-(Your colors may differ from the book's — the author tweaked graphical parameters for print.)
+Most days had maximum temperatures between 70 and 90 °F.
 
 ## Tuning the Histogram: `breaks`
 
-Wanting more detail at different distances, increase the number of bins via the `breaks` argument:
+The `breaks` argument asks for more (or fewer) bins, and `main` and `xlab` set the titles:
 
 ```{r,echo=TRUE}
-hist(field.goals$yards, breaks = 35)
+hist(airquality$Temp, breaks = 20,
+     main = "Daily maximum temperature", xlab = "Temperature (deg F)")
 ```
 
-A single argument transforms the picture — typical of base graphics: sensible defaults, endless knobs.
+R treats `breaks = 20` as a suggestion and picks nearby round numbers for the bin edges. Base graphics work this way throughout: sensible defaults, plus many arguments for adjusting the result.
 
 ## Tabulating and Strip Charts
 
-How many kicks were blocked? The `table` function tabulates a categorical variable:
+`table()` counts how often each value occurs. How many cars have 4, 6 or 8 cylinders?
 
 ```{r,echo=TRUE}
-table(field.goals$play.type)
+table(mtcars$cyl)
 ```
 
-A **strip chart** plots one point per observation along an axis. Select only blocked kicks, jitter the points so they don't overprint, and restyle them with `pch`:
+A **strip chart** draws one dot per observation. Here each dot is a car, grouped by cylinders. `method = "jitter"` moves overlapping dots slightly apart, and `pch = 19` draws solid dots:
 
 ```{r,echo=TRUE}
-stripchart(field.goals[field.goals$play.type == "FG blocked", ]$yards,
-           pch = 19, method = "jitter")
+stripchart(mpg ~ cyl, data = mtcars, method = "jitter", pch = 19,
+           xlab = "Miles per gallon", ylab = "Cylinders")
 ```
 
-## Scatterplots: the `cars` Data Again
+## Scatterplots: the `mtcars` Data Again
 
-The `cars` data set has 50 observations of speed and stopping distance:
+A **scatterplot** shows the relationship between two numeric variables. `abline()` adds the line fitted by `lm()` earlier:
 
 ```{r,echo=TRUE}
-dim(cars)
-names(cars)
-summary(cars)
+plot(mtcars$wt, mtcars$mpg, las = 1,
+     xlab = "Weight (1000 lbs)", ylab = "Miles per gallon")
+abline(fit, col = "red")
 ```
 
----
-
-Plot the relationship, with labeled axes:
-
-```{r,echo=TRUE}
-plot(cars, xlab = "Speed (mph)", ylab = "Stopping distance (ft)",
-     las = 1, xlim = c(0, 25))
-```
-
-At a glance: stopping distance grows roughly in proportion to speed.
+Heavier cars travel fewer miles per gallon, and the straight line describes the pattern fairly well. `las = 1` turns the axis labels horizontal.
 
 ## Lattice Graphics and Factors
 
-**Lattice** excels at comparing groups. It is not loaded by default — calling a lattice function first requires:
+The **lattice** package is installed with R but must be loaded before use:
 
 ```{r,echo=TRUE}
 library(lattice)
 ```
 
-The example data: American food consumption, 1980–2005, in the `consumption` data set (48 observations: `Amount` consumed, `Food` type, `Year`, in 5-year steps).
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/consumption.rda",
-              temp, mode = "wb")
-load(temp)
-```
-
-Two columns are numeric (`Amount`, `Year`); `Food` is a new type: a **factor** — R's compact representation of categorical values, created with `factor()` and central to modeling functions.
-
-## A Conditioned Dot Plot
-
-We want `Amount` against `Year`, drawn *separately for each* `Food` — lattice expresses this with the formula `Amount ~ Year | Food`:
-
-```{r,eval=FALSE,echo=TRUE}
-dotplot(Amount ~ Year | Food, consumption)   # default settings
-```
-
-The book's author found the defaults hard to read (labels too big, shared scales, awkward stacking) and tuned two options:
+Lattice draws one panel per group. Groups are usually stored as a **factor**, R's type for categorical data with a fixed set of categories (**levels**). Cylinders (4, 6, 8) are better treated as categories than as quantities:
 
 ```{r,echo=TRUE}
-dotplot(Amount ~ Year | Food, data = consumption,
-        aspect = "xy", scales = list(relation = "sliced", cex = .4))
+mtcars$cyl_f <- factor(mtcars$cyl)
+levels(mtcars$cyl_f)
+```
+
+## A Conditioned Scatterplot
+
+The formula `mpg ~ wt | cyl_f` means "plot `mpg` against `wt`, with a separate panel for each level of `cyl_f`". The bar `|` reads "conditioned on":
+
+```{r,echo=TRUE}
+xyplot(mpg ~ wt | cyl_f, data = mtcars)
 ```
 
 ---
 
-- `aspect` adjusts panel aspect ratios so changes bank toward 45° (easiest to perceive);
-- `scales` controls axis drawing — `"sliced"` gives each panel its own slice of the range.
+Arguments adjust the layout and labels. `layout = c(3, 1)` puts the three panels in one row:
 
-Chapter 14 treats lattice in full.
+```{r,echo=TRUE}
+xyplot(mpg ~ wt | cyl_f, data = mtcars, layout = c(3, 1),
+       xlab = "Weight (1000 lbs)", ylab = "Miles per gallon")
+```
+
+Within each group, heavier cars still tend to use more fuel. Chapter 14 covers lattice in full.
 
 # Getting Help
 
 ## The Help System
 
-R documents every function in every installed package:
+Every function in every installed package has a help page:
 
 ```{r,eval=FALSE,echo=TRUE}
-help(glm)      # full help page for glm
-?glm           # exactly equivalent shorthand
-?`+`           # operators need backquotes
-example(glm)   # auto-run the examples from a help file
+help(mean)      # the help page for mean
+?mean           # the same, shorter
+?`%in%`         # operators need backquotes
+example(mean)   # run the examples at the bottom of the help page
 ```
+
+A help page lists the arguments and their defaults, explains the result and ends with runnable examples.
 
 ## Searching for Help
 
-Can't remember the function's name? Search by topic:
+If you do not know the function's name, search the help pages by topic:
 
 ```{r,eval=FALSE,echo=TRUE}
-help.search("regression")   # list relevant topics
-??regression                # shorthand for the same
+help.search("median")    # topics that mention "median"
+??"time series"          # shorter form of help.search()
 ```
 
-For a whole package's documentation, the `help` option of `library` is more complete than a single page:
+To see everything a package contains, open its index:
 
 ```{r,eval=FALSE,echo=TRUE}
-library(help = "grDevices")
+library(help = "stats")
 ```
 
 ## Vignettes
 
-Some packages — especially from Bioconductor — include **vignettes**: short documents that walk through using the package, examples included.
+Many packages also include **vignettes**: longer tutorials that show how to use the package with worked examples.
 
 ```{r,eval=FALSE,echo=TRUE}
-vignette("affy")        # view a specific vignette (if installed)
-vignette(all = FALSE)   # vignettes in attached packages
-vignette(all = TRUE)    # vignettes in all installed packages
+vignette()                         # vignettes in the attached packages
+vignette("grid", package = "grid") # open one vignette
+browseVignettes()                  # browse all vignettes in a web browser
 ```
 
 ::: {.callout-tip}
-**Habit to build now:** when a function surprises you, read `?fun` *before* searching the web — R's built-in documentation is unusually good, and the examples actually run.
+**A habit worth building:** when a function surprises you, read `?function_name` before searching the web. R's help pages are reliable, and their examples run as written.
 :::
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 3 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

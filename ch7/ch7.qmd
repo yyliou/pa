@@ -45,110 +45,116 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## Types and Classes
 
-All objects in R rest on a basic set of built-in objects:
+Every R object has a **type** and a **class**:
 
-- an object's **type** defines how it is *stored*;
-- its **class** defines what information it *contains* and how it may be *used*.
+- the **type** (`typeof()`) says how R stores the object in memory;
+- the **class** (`class()`) says what kind of information the object holds and which functions know how to handle it.
 
-This chapter covers the built-in objects themselves — the object-oriented machinery (class definitions, inheritance, methods) waits until Chapter 10. Note that "object-oriented programming" means more than "programming with objects"!
+This chapter surveys the built-in kinds of objects. Defining your own classes, inheritance and methods (object-oriented programming) follows in Chapter 10.
 
 ## A Map of the Primitive Types
 
-The built-in object types sort into a few categories:
+R's built-in types fall into a few groups:
 
-- **Basic vectors** — single-type collections: integers, doubles, complex, character, logical, raw.
-- **Compound objects** — containers of named objects: lists, pairlists, S4 objects, environments.
-- **Special objects** — `any`, `NULL`, `...`: each means something important in context, but you never create one yourself.
-- **R language objects** — objects representing R code, evaluable to other objects.
-- **Functions** — the workhorses: take arguments, return outputs, sometimes cause side effects (plots, files, network).
-- **Internal / bytecode** — types defined by R but normally invisible to user-level code.
+- **Basic vectors** hold values of a single type: integer, double, complex, character, logical or raw.
+- **Compound objects** hold other objects: lists, pairlists, S4 objects and environments.
+- **Special objects** (`NULL`, `...`, `ANY`) have a particular meaning in certain places. You rarely create them yourself.
+- **Language objects** represent R code that has not been run yet.
+- **Functions** take arguments and return a result. Some also have side effects, such as drawing a plot or writing a file.
+- **Internal types** exist inside R, but ordinary R code almost never sees them.
 
 ## Primitive Types (1): Basic Vectors
 
-| Type | Description | Example |
+| Type | Holds | Examples |
 |---|---|---|
-| `integer` | Whole numbers; produced naturally by sequences | `5:5`, `integer(5)` |
-| `double` | Floating-point (8 bytes on modern platforms); the default for numeric values | `1`, `-1`, `2^50` |
-| `complex` | Complex numbers; the imaginary part carries an `i` suffix (a bare `3i` is valid) | `2+3i`, `exp(0+1i*pi)` |
-| `character` | Text strings (a "string" in other languages) | `"Hello world."` |
-| `logical` | Boolean values | `TRUE`, `FALSE` |
-| `raw` | Raw bytes; for encoding objects from outside R | `raw(8)`, `charToRaw("Hello")` |
+| `integer` | whole numbers | `10L`, `1:3` |
+| `double` | decimal numbers, stored as floating point. This is the default for numbers | `3.14`, `1e-3`, `42` |
+| `complex` | complex numbers | `1+2i` |
+| `character` | text | `"Taipei"` |
+| `logical` | truth values | `TRUE`, `FALSE`, `NA` |
+| `raw` | single bytes, for binary data | `as.raw(255)`, `charToRaw("A")` |
+
+```{r,echo=TRUE}
+typeof(1:3); typeof(42); typeof("Taipei"); typeof(charToRaw("A"))
+```
 
 ## Primitive Types (2): Compound Objects
 
-| Type | Description | Example |
+| Type | Holds | Examples |
 |---|---|---|
-| `list` | A possibly heterogeneous, optionally named collection; data frames are built on lists | `list(1, 2, "hat")` |
-| `pairlist` | Name–value pairs, mainly internal; deprecated in user code (plain lists are as efficient and more flexible) | `.Options` |
-| `S4` | Objects supporting modern OO: inheritance, methods (Chapter 10) | — |
-| `environment` | The set of symbol–value pairs in a context, plus a pointer to an enclosing environment | `.GlobalEnv`, `new.env()` |
+| `list` | any mix of objects, optionally named. Data frames are built on lists | `list(id = 7, tags = c("new", "sale"))` |
+| `pairlist` | name–value pairs used inside R (for example, a function's arguments). Use ordinary lists in your own code | `formals(round)` |
+| `S4` | objects of formal classes with slots (Chapter 10) | created by `new()` |
+| `environment` | a table of names and the objects they point to, plus a link to a parent environment (Chapter 8) | `globalenv()`, `new.env()` |
 
 ## Primitive Types (3): Special and Language {.tight}
 
-| Type | Description | Example |
+| Type | Meaning | Examples |
 |---|---|---|
-| `any` | "Any type is OK" — prevents coercion; used in S4 slots and generic signatures | `representation(data="ANY")` |
-| `NULL` | "There is no object"; can have no attributes | `NULL` |
-| `...` | Variable-length argument lists, especially arguments passed through to other functions | — |
-| `symbol` | A language object referring to another object | `as.name("x")`, `quote(x)` |
-| `promise` | Evaluated on *first use*, not creation; implements delayed loading in packages | `delayedAssign("v", c(x,y,z))` |
-| `language` | Objects representing R code itself | `quote(function(x) {x+1})` |
-| `expression` | An unevaluated expression; create with `expression()`, run with `eval()` | `expression(1 + 2)` |
+| `ANY` | in S4 class definitions: "this slot may hold any type" | `representation(content = "ANY")` |
+| `NULL` | no object at all. `NULL` cannot carry attributes | `NULL` |
+| `...` | "any further arguments", often passed on to another function | `function(x, ...) mean(x, ...)` |
+| `symbol` | a name that refers to an object | `quote(price)`, `as.name("price")` |
+| `promise` | a value that is computed only when first used. Function arguments work this way | `delayedAssign("v", 1 + 1)` |
+| `language` | a piece of R code, captured without running it | `quote(price * qty)` |
+| `expression` | one or more unevaluated expressions, run later with `eval()` | `expression(price * qty)` |
 
 ## Primitive Types (4): Functions and Internal
 
-| Type | Description | Example |
+| Type | Meaning | Examples |
 |---|---|---|
-| `closure` | Functions written in R: user-defined, most of base R, most packages | `function(x) {x+1}`, `print` |
-| `special` | Internal functions whose arguments are *not necessarily evaluated* | `if`, `[` |
-| `builtin` | Internal functions that evaluate their arguments | `+`, `^` |
-| `bytecode` | Compiled R functions from the `compiler` package | `cmpfun(function(x) {x^2})` |
-| `char` | Scalar "string"; character vectors are made of these (users never touch them) | — |
-| `externalptr` | External pointer, used in C code | — |
-| `weakref` | Weak reference (internal only) | — |
+| `closure` | a function written in R. Your own functions and most package functions are closures | `function(n) n + 1`, `mean` |
+| `special` | a built-in function that does not necessarily evaluate its arguments | `if`, `[` |
+| `builtin` | a built-in function that evaluates all its arguments first | `+`, `sum` |
+| `char`, `externalptr`, `weakref`, `bytecode` | internal types: single strings inside character vectors, pointers into C code, weak references, compiled code | (not used directly) |
+
+```{r,echo=TRUE}
+typeof(mean); typeof(`if`); typeof(sum)
+```
 
 # Vectors
 
 ## Building Vectors: c and Coercion
 
-The six basic vector types appear constantly. The simplest constructor is `c`, which **combines** its arguments — and coerces them all to a single type:
+The most common constructor is `c()`. It combines its arguments into one vector and converts them to a **common type**:
 
 ```{r,echo=TRUE}
-v <- c(.295, .300, .250, .287, .215)
+v <- c(78, 85, 91, 66)
 v
-v <- c(.295, .300, .250, .287, "zilch")   # one character value...
-v                                          # ...and everything is character
+v <- c(78, 85, 91, "absent")   # one text value...
+v                              # ...turns every element into text
 ```
 
 ## Recursive Combination
 
-`c` can assemble a vector from nested structures with `recursive=TRUE` — but beware: a *list* argument without it gives you back a list:
+Combining numbers with a **list** produces a list, not a vector. `recursive = TRUE` flattens everything into one vector. The function `unlist()` does the same and is used more often:
 
 ```{r,echo=TRUE}
-v <- c(.295, .300, .250, .287, list(.102, .200, .303), recursive=TRUE)
+v <- c(1, 2, list(3, 4))
+typeof(v)
+v <- c(1, 2, list(3, 4), recursive = TRUE)
 v
 typeof(v)
-v <- c(.295, .300, .250, .287, list(1, 2, 3))
-typeof(v)
-class(v)
+unlist(list(3, 4))
 ```
 
 ## Sequences and the length Attribute
 
-Two more vector builders — the `:` operator and the more flexible `seq`:
+`:` gives consecutive integers. `seq()` is more flexible, taking either a step size or the number of values wanted:
 
 ```{r,echo=TRUE}
-1:10
-seq(from=5, to=25, by=5)
+5:9
+seq(0, 1, by = 0.25)
+seq(10, 50, length.out = 5)
 ```
 
-A vector's length can be manipulated *directly* — shrinking discards, expanding fills with `NA`:
+The length of a vector can be set directly. Shortening drops elements, and lengthening adds `NA`:
 
 ```{r,echo=TRUE}
-w <- 1:10
-length(w) <- 5
+w <- 1:6
+length(w) <- 3
 w
-length(w) <- 10
+length(w) <- 5
 w
 ```
 
@@ -156,273 +162,269 @@ w
 
 ## Ordered, Optionally Named, Heterogeneous
 
-A list is an ordered collection of objects, indexable by position — recall the `[` vs. `[[` distinction:
+A **list** holds any number of objects, of any types, in a fixed order. Remember the difference between `[` and `[[`:
 
 ```{r,echo=TRUE}
-l <- list(1, 2, 3, 4, 5)
-l[1]      # a sublist
-l[[1]]    # the element
+l <- list("a", 2, TRUE)
+l[2]      # a list with one element
+l[[2]]    # the element itself
 ```
 
-Named elements model real things naturally. A physical parcel — destination New York, 2×6×9 inches, $12.95 postage — mixes three data types in one object:
+Named components make a list a natural record of one real-world thing. This hotel booking mixes text, numbers and a character vector:
 
 ```{r,echo=TRUE}
-parcel <- list(destination="New York", dimensions=c(2, 6, 9), price=12.95)
-parcel$price
+booking <- list(guest = "Chen", nights = 3, rate = 2800,
+                extras = c("breakfast", "parking"))
+booking$rate * booking$nights
 ```
 
-Lists are *the* building block for heterogeneous structures — data frames are built on them.
+A data frame is itself a list of columns (see the data-frame slides).
 
 # Other Objects
 
 ## Matrices
 
-A **matrix** extends a vector to two dimensions, holding two-dimensional data of one type. The clean constructor is `matrix`, here with named rows and columns:
+A **matrix** stores values of one type in rows and columns. `matrix()` builds one, and `dimnames` names the rows and columns:
 
 ```{r,echo=TRUE}
-m <- matrix(data=1:12, nrow=4, ncol=3,
-            dimnames=list(c("r1", "r2", "r3", "r4"),
-                          c("c1", "c2", "c3")))
+m <- matrix(c(85, 90, 78, 88, 92, 81), nrow = 3,
+            dimnames = list(c("Ann", "Ben", "Cai"), c("Math", "Stat")))
 m
 ```
 
-- Other structures convert via `as.matrix`.
-- **Implementation note:** a matrix is stored as a *vector*, not as a vector of vectors — subscripts are an access convention, not the storage layout. And unlike most classes, matrices carry no explicit `class` attribute (attributes: later this chapter).
+- `as.matrix()` converts other objects, such as a numeric data frame, to a matrix.
+- Underneath, a matrix is a single vector plus a `dim` attribute giving the number of rows and columns. The row and column positions are only a way of addressing that vector.
 
 ## Arrays
 
-An **array** extends a vector to *any* number of dimensions:
+An **array** generalizes a matrix to any number of dimensions. This one has 2 rows, 3 columns and 2 layers:
 
 ```{r,echo=TRUE}
-a <- array(data=1:24, dim=c(3, 4, 2))
+a <- array(1:12, dim = c(2, 3, 2))
 a
 ```
 
-Like matrices, arrays are stored as plain vectors underneath, and have no explicit class attribute.
+Like a matrix, an array is a vector with a `dim` attribute.
 
 ## Factors: Categorical Values
 
-Categorical data could live in a character vector — but repeating long strings is wasteful. A **factor** is an ordered collection of items whose possible values are called **levels**:
+A **factor** stores categorical data. The possible categories are its **levels**:
 
 ```{r,echo=TRUE}
-eye.colors <- factor(c("brown", "blue", "blue", "green",
-                       "brown", "brown", "brown"))
-levels(eye.colors)
-eye.colors
+sizes <- factor(c("M", "L", "S", "M", "M", "XL", "L"))
+levels(sizes)
+sizes
+table(sizes)
 ```
 
-Note the print format: no quotes, and the levels listed explicitly — visibly *not* a character vector.
+- A factor prints without quotes and lists its levels, which shows that it is not a character vector.
+- By default the levels are sorted alphabetically: L, M, S, XL. For sizes that order makes no sense, which leads to the next slide.
 
 ## Ordered Factors
 
-Sometimes level order matters. A survey asks for reactions to "melon is delicious with an omelet": Strongly Disagree ... Strongly Agree. Coding these 1–5 *implies* equal spacing and meaningful averages — is Disagree + Agree really = Neutral? An **ordered factor** captures the ranking without the arithmetic claims:
+Some categories have a natural order: clothing sizes, education levels, or survey answers from "very dissatisfied" to "very satisfied". Coding such answers as 1 to 5 would suggest that the gaps between categories are equal and that averages are meaningful. An **ordered factor** records the ranking without that claim:
 
 ```{r,echo=TRUE}
-survey.results <- factor(
-  c("Disagree", "Neutral", "Strongly Disagree",
-    "Neutral", "Agree", "Strongly Agree",
-    "Disagree", "Strongly Agree", "Neutral",
-    "Strongly Disagree", "Neutral", "Agree"),
-  levels=c("Strongly Disagree", "Disagree", "Neutral",
-           "Agree", "Strongly Agree"),
-  ordered=TRUE)
-survey.results
+sizes_ord <- factor(c("M", "L", "S", "M", "M", "XL", "L"),
+                    levels = c("S", "M", "L", "XL"), ordered = TRUE)
+sizes_ord
+sizes_ord > "M"      # comparisons now make sense
+max(sizes_ord)
 ```
 
 ## Factors Under the Hood
 
-Internally a factor is an **integer vector** plus a `levels` attribute mapping integers to labels (integers are small and fixed-size — efficient). Strip the class and the implementation shows:
+Inside, a factor is an **integer vector** plus a `levels` attribute that maps each integer to a label. Removing the class shows the codes:
 
 ```{r,echo=TRUE}
-eye.colors
-class(eye.colors)
-eye.colors.integer.vector <- unclass(eye.colors)
-eye.colors.integer.vector
-class(eye.colors.integer.vector)
+codes <- unclass(sizes)
+codes
+class(codes)
 ```
 
-Restore the class attribute, and it's a factor again:
+Putting the class back turns the codes into a factor again:
 
 ```{r,echo=TRUE}
-class(eye.colors.integer.vector) <- "factor"
-eye.colors.integer.vector
+class(codes) <- "factor"
+codes
 ```
+
+Storing small integers instead of repeated text saves memory, which mattered more in the past. Today the main benefit is that the set of allowed categories is explicit.
 
 ## Data Frames {.tight}
 
-A **data frame** represents a table: scientific observations with several measurements each, or a database table of rows and typed columns. Each column ("variable") may have a different type, but all must have the same length:
+A **data frame** is a table. Each column is a variable and may have its own type, and all columns must have the **same length**:
 
 ```{r,error=TRUE,echo=TRUE}
-data.frame(a=c(1, 2, 3, 4, 5), b=c(1, 2, 3, 4))
+data.frame(a = 1:3, b = 1:2)
 ```
 
-The book's example — where users search most for the word "bacon" (Google Insights, 2004–2009):
+A small example with made-up numbers, the monthly sales of five bookshops:
 
 ```{r,echo=TRUE}
-top.bacon.searching.cities <- data.frame(
-  city = c("Seattle", "Washington", "Chicago", "New York", "Portland",
-           "St Louis", "Denver", "Boston", "Minneapolis", "Austin",
-           "Philadelphia", "San Francisco", "Atlanta", "Los Angeles",
-           "Richardson"),
-  rank = c(100, 96, 94, 93, 93, 92, 90, 90, 89, 87, 85, 84, 82, 80, 80)
+stores <- data.frame(
+  store = c("A", "B", "C", "D", "E"),
+  city  = c("Taipei", "Taipei", "Taichung", "Tainan", "Kaohsiung"),
+  sales = c(410, 385, 290, 240, 315)    # thousand NTD
 )
-head(top.bacon.searching.cities, 8)
+stores
 ```
 
 ## Data Frames Are Lists
 
 ```{r,echo=TRUE}
-typeof(top.bacon.searching.cities)
-class(top.bacon.searching.cities)
+typeof(stores)
+class(stores)
+length(stores)     # number of columns
 ```
 
-A data frame is implemented as a **list with class `data.frame`** — so list methods work unchanged: `top.bacon.searching.cities$rank` extracts the rank column.
+A data frame is stored as a **list of columns** with the class `data.frame`. That is why list tools work on it: `stores$sales` extracts a column, and `length()` counts the columns.
 
 ## Formulas
 
-To express a relationship between variables — for a plot or a model — R provides the **formula** class:
+A **formula** describes a relationship between variables, for a model or a chart:
 
 ```{r,echo=TRUE}
-sample.formula <- as.formula(y ~ x1 + x2 + x3)
-class(sample.formula)
-typeof(sample.formula)
+f <- y ~ x1 + x2 + x3
+class(f)
+typeof(f)
 ```
 
-This reads "y is a function of x1, x2, and x3." Chapter 3's lattice example, `Amount ~ Year | Food`, reads "Amount as a function of Year, conditioned on Food."
+Read it as "y is modeled by x1, x2 and x3". The lattice formula from Chapter 3, `mpg ~ wt | cyl_f`, reads "mpg against wt, conditioned on cyl_f".
 
 ## Formula Vocabulary
 
-| Item | Meaning |
-|---|---|
-| variable names | the variables themselves |
-| `~` | separates response (left) from stimulus variables (right) |
-| `+` | a linear relationship between variables |
-| `0` | added to a formula: omit the intercept, e.g. `y~u+w+v+0` |
-| `|` | conditioning variables (lattice formulas, Chapter 14) |
-| `I()` | interpret the enclosed expression *arithmetically*: `a+b` means both variables; `I(a+b)` means their sum |
-| `*` | interactions: `y~(u+v)*w` ≡ `y~u+v+w+u:w+v:w` |
-| `^` | crossing to a degree: `y~(u+w)^2` ≡ `y~(u+w)*(u+w)` |
-| `f(x)` | a function of variables as a term, e.g. `y~log(u)+sin(v)+w` |
+| Symbol | Meaning | Example |
+|---|---|---|
+| `~` | separates the response (left) from the predictors (right) | `sales ~ price` |
+| `+` | add a predictor | `sales ~ price + ads` |
+| `+ 0` or `- 1` | leave out the intercept | `sales ~ price + 0` |
+| `:` | interaction only | `sales ~ price:region` |
+| `*` | main effects plus interaction | `price * region` means `price + region + price:region` |
+| `^` | all interactions up to a given order | `(a + b + c)^2` adds every pair `a:b`, `a:c`, `b:c` |
+| `I()` | use arithmetic literally | `I(price^2)` is price squared |
+| `f(x)` | a transformed variable | `log(sales) ~ log(price)` |
+| `|` | conditioning (lattice charts, Chapter 14) | `y ~ x | group` |
 
-Some functions add their own vocabulary (e.g., `s()` for smoothing splines in `gam`). Formulas return in Chapters 14 and 20.
+Inside a formula, `+`, `*` and `^` describe model terms rather than arithmetic. Wrap arithmetic in `I()`. Formulas return in Chapters 14 and 20.
 
 ## Time Series {.tight}
 
-Many problems track a variable **over time**; class `ts` represents this, feeding regression functions (`ar`, `arima`) and specialized plot methods.
+Data recorded at regular times (monthly sales, quarterly GDP) are stored in the class `ts`. Time-series models (`ar()`, `arima()`) and plotting functions understand it.
 
 ```{r,eval=FALSE,echo=TRUE}
-ts(data = NA, start = 1, end = numeric(0), frequency = 1,
+ts(data = NA, start = 1, end = numeric(), frequency = 1,
    deltat = 1, ts.eps = getOption("ts.eps"), class = , names = )
 ```
 
-| Argument | Description |
+| Argument | Meaning |
 |---|---|
-| `data` | the observations (vector or matrix) |
-| `start` / `end` | time of first/last observation: one number, or (unit, offset) |
-| `frequency` | observations per unit of time |
-| `deltat` | sampling fraction between observations (`frequency = 1/deltat`) |
-| `ts.eps` | comparison tolerance for frequencies |
-| `class` | `"ts"` for one series; `c("mts","ts")` for several |
-| `names` | names of each series in a multiseries object |
+| `data` | the values (a vector, or a matrix for several series) |
+| `start`, `end` | time of the first and last value, as one number or as `c(year, period)` |
+| `frequency` | number of values per time unit: 12 for monthly, 4 for quarterly data |
+| `deltat` | time between values, the same as `1/frequency` |
+| `ts.eps` | tolerance used when comparing frequencies |
+| `class`, `names` | class of the result, and names of the series in a multi-series object |
 
-Eight quarters starting Q2 2008 — the print method knows about quarters and months:
-
-```{r,echo=TRUE}
-ts(1:8, start=c(2008, 2), frequency=4)
-```
-
-## A Real Time Series: Turkey Prices {.tight}
-
-The USDA tracks retail meat prices (supermarkets covering ~20% of the US market, averaged by month). The book packages monthly turkey prices as `turkey.price.ts`:
-
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/turkey.price.ts.rda",
-              temp, mode = "wb")
-load(temp)
-turkey.price.ts
-```
-
-Utility functions read off the structure:
+Quarterly values starting in the third quarter of 2024. The print method labels the quarters:
 
 ```{r,echo=TRUE}
-start(turkey.price.ts)
-end(turkey.price.ts)
-frequency(turkey.price.ts)
-deltat(turkey.price.ts)
+ts(c(12, 15, 14, 18, 21, 19, 17, 23), start = c(2024, 3), frequency = 4)
+```
+
+## A Real Time Series: Air Passengers {.tight}
+
+R includes `AirPassengers`, the monthly number of international airline passengers (in thousands) from 1949 to 1960:
+
+```{r,echo=TRUE}
+class(AirPassengers)
+window(AirPassengers, start = c(1960, 1))   # the last year only
+```
+
+Helper functions describe the time structure:
+
+```{r,echo=TRUE}
+start(AirPassengers)
+end(AirPassengers)
+frequency(AirPassengers)
+deltat(AirPassengers)
 ```
 
 ## Shingles
 
-A **shingle** generalizes a factor to a *continuous* variable: a numeric vector plus a set of intervals which — like roof shingles — may **overlap**. They let a continuous variable serve as a conditioning or grouping variable, and are used extensively in the `lattice` package (Chapter 14).
+A **shingle** turns a numeric variable into a set of intervals, much as a factor defines categories. Unlike factor levels, the intervals may **overlap**, like roof shingles. The **lattice** package (Chapter 14) uses shingles to condition a chart on a continuous variable:
+
+```{r,echo=TRUE}
+library(lattice)
+wt_groups <- equal.count(mtcars$wt, number = 3, overlap = 0.1)
+levels(wt_groups)
+```
+
+`equal.count()` chooses three intervals with about the same number of cars in each, overlapping slightly.
 
 ## Dates and Times
 
-Three classes represent moments in time:
+Three classes represent points in time:
 
-- **`Date`** — dates without times;
-- **`POSIXct`** — date-times as seconds since 1970-01-01 00:00;
-- **`POSIXlt`** — date-times as separate vectors: `sec` (0–61, allowing leap seconds!), `min`, `hour`, `mday`, `mon` (0–11), `year` (since 1900), `wday`, `yday`, `isdst`.
+- **`Date`**: a calendar date without a time of day;
+- **`POSIXct`**: a date and time, stored as seconds since 1970-01-01 00:00 UTC;
+- **`POSIXlt`**: a date and time stored as separate parts: `sec`, `min`, `hour`, `mday` (day of month), `mon` (0–11), `year` (years since 1900), `wday`, `yday` and `isdst`.
 
-Store dates as date objects, not strings or numbers — the classes support arithmetic, and many plot functions require them:
+Store dates as date objects, not as text or plain numbers. Date objects support arithmetic, and charting functions place them correctly on an axis:
 
 ```{r,echo=TRUE}
-date.I.started.writing <- as.Date("2/13/2009", "%m/%d/%Y")
-date.I.started.writing
-today <- Sys.Date()
-today - date.I.started.writing
+start_date <- as.Date("09/15/2026", format = "%m/%d/%Y")
+start_date
+as.Date("2027-01-12") - start_date      # length of the semester
+format(start_date, "%A")                # day of the week
+seq(start_date, by = "week", length.out = 3)
 ```
 
 ## Connections
 
-**Connections** move data between R and the outside world — like file pointers in C or filehandles in Perl. Targets include files, URLs, zip/gzip/bzip-compressed files, pipes, network sockets, FIFOs, even the system clipboard.
-
-The lifecycle: create → open → use → close. Loading a saved (gzip-compressed) data file explicitly:
+A **connection** is R's channel to something outside R: a file, a web address (URL), a compressed file, a pipe to another program or a network socket. A connection is created, opened, used and finally closed. Here R reads the first lines of a compressed text file:
 
 ```{r,eval=FALSE,echo=TRUE}
-consumption.connection <- gzfile(description="consumption.RData", open="r")
-load(consumption.connection)
-close(consumption.connection)
+con <- gzfile("sales.csv.gz", open = "r")
+first_lines <- readLines(con, n = 3)
+close(con)
 ```
 
-Usually you skip all this: `save`, `load`, `read.table` open connections **implicitly** when handed a filename or URL. Explicit connections earn their keep with nonstandard sources. See `?connection`.
+Usually you never see connections. Functions such as `read.csv()`, `load()` and `save()` open and close them for you when you give a file name or URL. Explicit connections help with unusual sources or very large files read piece by piece. See `?connections`.
 
 # Attributes
 
 ## Properties Attached to Objects
 
-Objects carry named properties — **attributes** — explaining what the object represents and how to interpret it. Often, two similar objects differ *only* in their attributes. (Why attributes rather than lists or S4? History: attributes predate R's modern object systems.)
+An **attribute** is a named piece of extra information stored with an object. It tells R (and you) how to interpret the object. Two objects with the same values can behave quite differently because of their attributes. Common ones:
 
-| Attribute | Description |
+| Attribute | Stores |
 |---|---|
 | `class` | the class of the object |
-| `comment` | a comment, often a description |
-| `dim` | dimensions |
-| `dimnames` | names along each dimension |
-| `names` | names of elements (columns of a data frame, etc.) |
-| `row.names` | names of rows (related to `dimnames`) |
-| `tsp` | start time (time series) |
-| `levels` | levels of a factor |
+| `names` | names of the elements (for a data frame: the column names) |
+| `dim` | the dimensions of a matrix or array |
+| `dimnames` | row and column names (names along each dimension) |
+| `row.names` | row names of a data frame |
+| `levels` | the categories of a factor |
+| `tsp` | start, end and frequency of a time series |
+| `comment` | a free-text note |
 
-For attribute `a` of object `x`: query with `a(x)`, set with `a(x) <- value`. (Changes affect the current environment only.)
+Most attributes have an accessor function of the same name: `dim(x)` reads the attribute, and `dim(x) <- value` sets it.
 
 ## Inspecting Attributes
 
-All attributes at once via `attributes`; individually via accessor functions:
+`attributes()` lists all attributes at once. Accessor functions show one at a time. Using the score matrix `m` from earlier:
 
 ```{r,echo=TRUE}
-m <- matrix(data=1:12, nrow=4, ncol=3,
-            dimnames=list(c("r1", "r2", "r3", "r4"),
-                          c("c1", "c2", "c3")))
 attributes(m)
 dim(m)
-colnames(m)
 rownames(m)
+colnames(m)
 ```
 
 ## Attributes Define the Object
 
-Change the attributes, change the class — remove `dim` and a matrix collapses to a vector:
+Change the attributes and the object changes. Removing `dim` turns the matrix back into a plain vector:
 
 ```{r,echo=TRUE}
 dim(m) <- NULL
@@ -431,18 +433,20 @@ class(m)
 typeof(m)
 ```
 
+The six numbers are untouched. Only the information about how to arrange them has gone (and the names went with it).
+
 ## Same Data, Different Attributes
 
-An array and a vector with identical contents:
+An array and a vector holding the same values:
 
 ```{r,error=TRUE,echo=TRUE}
-a <- array(1:12, dim=c(3, 4))
-b <- 1:12
+a <- array(1:6, dim = c(2, 3))
+b <- 1:6
 a[2, 2]
 b[2, 2]      # error: b has no dimensions
 ```
 
-Are they "the same"? `==` compares cell-wise (and answers in the shape of `a`):
+Are they equal? `==` compares the values one by one and returns the result in the shape of `a`:
 
 ```{r,echo=TRUE}
 a == b
@@ -450,17 +454,17 @@ a == b
 
 ## all.equal and identical
 
-`all.equal` compares data *and* attributes, explaining any differences; `identical` answers strictly yes or no:
+`all.equal()` compares values **and** attributes and describes any difference. `identical()` answers only `TRUE` or `FALSE`:
 
 ```{r,echo=TRUE}
 all.equal(a, b)
 identical(a, b)
 ```
 
-Give `b` the missing attribute and the difference evaporates:
+Give `b` the missing `dim` attribute and the two become identical:
 
 ```{r,echo=TRUE}
-dim(b) <- c(3, 4)
+dim(b) <- c(2, 3)
 b[2, 2]
 all.equal(a, b)
 identical(a, b)
@@ -468,40 +472,38 @@ identical(a, b)
 
 ## Class Is an Attribute
 
-For simple objects, class and type align; for compound objects they diverge. Query with `class` and `typeof` (for matrices/arrays the class is implicit):
+For basic vectors, class and type usually match. For other objects they differ. `class()` and `typeof()` report each:
 
 ```{r,echo=TRUE}
-x <- c(1, 2, 3)
+x <- c(1.5, 2.5)
 typeof(x)
 class(x)
 ```
 
-Because class is just an attribute, you can build a factor *by hand* from an integer vector:
+Because the class is just an attribute, you can turn an integer vector into a factor by hand:
 
 ```{r,echo=TRUE}
-v <- as.integer(c(1, 1, 1, 2, 1, 2, 2, 3, 1))
-levels(v) <- c("what", "who", "why")
+v <- c(2L, 1L, 2L, 3L)
+levels(v) <- c("low", "mid", "high")
 class(v) <- "factor"
 v
 ```
 
-(No guarantee the internal implementation of factors never changes — treat this trick as a demonstration, not a technique.)
+This only shows how factors work inside. In real code, create factors with `factor()`.
 
 ## Quoting and the Limits of Inspection
 
-To ask about a *symbol itself* rather than what it points to, quote it:
+To ask about a **name itself** rather than the object it points to, quote it:
 
 ```{r,echo=TRUE}
-class(quote(x))
-typeof(quote(x))
+class(quote(price))
+typeof(quote(price))
 ```
 
-Some types resist inspection entirely: there is no way to isolate an `any`, `...`, `char`, or `promise` object — checking a promise's type would force its evaluation, converting it into an ordinary object.
+A few types cannot be inspected this way. You cannot capture `ANY`, `...`, `char` or `promise` objects on their own. Looking at a promise, for example, forces R to compute its value, and what you see is then an ordinary object.
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 7 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.

@@ -43,95 +43,102 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 # **隨時間變動的資料**
 
-## 時間序列為何特別
+## 時間序列有什麼不同
 
-時間序列帶有**長期趨勢**與**週期型態**，是一般摘要統計量看不見的。分析它需要尊重*順序*與*落後（lag）*的工具。我們重訪第七章的火雞價格序列：
+在**時間序列**中，觀察值的先後順序本身就帶有資訊：這個月的值和上個月的值有關，許多序列還會重複季節性的型態。把觀察值當成彼此獨立的方法會忽略這一點，所以時間序列方法使用**落後期**（lag）：也就是 $k$ 期之前的值。
 
-```{r,echo=TRUE,cache=TRUE}
-temp <- tempfile(fileext = ".rda")
-download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/turkey.price.ts.rda",
-              temp, mode = "wb")
-load(temp)
+例子：內建資料 `nottem`，英國諾丁漢城堡 1920 到 1939 年的每月平均氣溫（°F）。它沒有趨勢，但有很強的年循環。第七章的 `AirPassengers` 則多了向上的趨勢，我們在 ARIMA 那一頁再回來看它。
+
+```{r,echo=TRUE,fig.height=3}
+plot(nottem, ylab = "Temperature (deg F)")
 ```
 
 # 自我相關
 
 ## acf 與 pacf
 
-**自我相關函數**度量序列與自身過去（按落後）的相關——是季節性與循環的指紋：
+**自我相關函數**（autocorrelation function，ACF）給出序列和它自己 $k$ 期之前的值之間的相關係數，每個落後期 $k$ 各一個。季節循環會呈現規律的波動：
 
 ```{r,eval=FALSE,echo=TRUE}
 acf(x, lag.max = NULL, type = c("correlation", "covariance", "partial"),
-    plot = TRUE, na.action, demean = TRUE, ...)
-pacf(x, lag.max, plot, na.action, ...)   # 別名：type = "partial"
+    plot = TRUE, na.action = na.fail, demean = TRUE, ...)
+pacf(x, lag.max, plot, na.action, ...)   # 等同 type = "partial"
 ```
 
-```{r,echo=TRUE,fig.height=3.6}
-acf(turkey.price.ts, plot=FALSE)
+```{r,echo=TRUE,fig.height=3}
+acf(nottem, lag.max = 36)    # 落後期以年為單位：0.5 = 6 個月
 ```
 
-- `acf` 預設畫圖；`plot=FALSE` 回傳數值。
-- **`pacf`**（偏自我相關）——*扣除*較短落後影響後、某個落後的相關；有助於辨識 AR 模型的階數。
-
-火雞序列在 12 個月落後呈強正自我相關、6 個月呈負——清楚的年度季節性。
+- 相隔 6 個月的氣溫，相關係數為 −0.88；相隔 12 個月的則為 +0.88。這就是年循環。
+- **偏**自我相關（`pacf()`）是排除較短落後期的影響之後，落後 $k$ 期的相關係數，可以幫助選擇 AR 模型的階數。
+- `plot = FALSE` 會傳回數字而不畫圖。
 
 # 時間序列模型
 
 ## 自我迴歸模型：ar
 
-時間序列模型用過去值預測未來值。**自我迴歸（AR）**模型把每個值對其前值做迴歸——`ar` 甚至依 AIC 自動選階：
+$p$ 階的**自我迴歸**（autoregressive，AR）模型用前 $p$ 個值預測每一個值：$x_t-\mu=a_1(x_{t-1}-\mu)+\cdots+a_p(x_{t-p}-\mu)+\varepsilon_t$。`ar()` 估計這些係數，並預設以 AIC 選擇 $p$：
 
 ```{r,eval=FALSE,echo=TRUE}
-ar(x, aic = TRUE, order.max = NULL, method = c("yule-walker","burg",
-   "ols","mle","yw"), ...)
+ar(x, aic = TRUE, order.max = NULL,
+   method = c("yule-walker", "burg", "ols", "mle", "yw"), ...)
 ```
 
 ```{r,echo=TRUE}
-turkey.price.ts.ar <- ar(turkey.price.ts)
-turkey.price.ts.ar$order      # 依 AIC 選出的階數
+temp_ar <- ar(nottem)
+temp_ar$order          # 依 AIC 選出的階數
+round(temp_ar$ar, 2)   # AR 係數
 ```
 
-- `aic=TRUE` 選階；`order.max` 設上限；`method` 選估計演算法。
-- 配適好的物件會報告選定的階數與 AR 係數。
+AIC 選了 13 期，比一年的月數多一點，讓模型能重現年循環。`order.max` 設定嘗試的最大階數，`method` 設定估計方法（預設為 Yule–Walker）。
 
 ## 用 predict 預測
 
-對 `ar` 物件呼叫 `predict` 投射未來值，附標準誤：
+對估計好的 `ar` 模型使用 `predict()`，會得到預測值（`pred`）和它們的標準誤（`se`）：
 
 ```{r,echo=TRUE}
-turkey.forecast <- predict(turkey.price.ts.ar, n.ahead=12)
-turkey.forecast$pred
+temp_forecast <- predict(temp_ar, n.ahead = 12)
+round(temp_forecast$pred, 1)   # 1940 年的預測值
 ```
 
-```{r,echo=TRUE,fig.height=3.4}
-ts.plot(turkey.price.ts, turkey.forecast$pred, col=c("black","blue"), lty=c(1,2))
+```{r,echo=TRUE,fig.height=3}
+ts.plot(window(nottem, start = 1935), temp_forecast$pred,
+        temp_forecast$pred + 2 * temp_forecast$se,
+        temp_forecast$pred - 2 * temp_forecast$se,
+        col = c("black", "blue", "grey", "grey"), lty = c(1, 1, 2, 2))
 ```
 
-## ARIMA 及其延伸 {.tight}
+預測值（藍線）重複了季節型態；虛線帶（±2 個標準誤）隨著預測期數拉長而變寬。
 
-要更豐富的動態，**`arima`** 配適自我迴歸整合移動平均模型——階數 `(p, d, q)` 分別捕捉 AR 項、差分、MA 項；加上季節項即延伸為 **SARIMA**：
+## ARIMA 及其他 {.tight}
+
+許多序列帶有趨勢，例如 `AirPassengers` 的每月航空旅客人數。**ARIMA(p, d, q)** 模型的處理方式是先把序列**差分** $d$ 次（改用每一期相對於前一期的變化），再估計 $p$ 個自我迴歸項和 $q$ 個移動平均項；加上季節項就成為 **SARIMA** [@shumway2011time]。Box 與 Jenkins 經典的「航空模型」（airline model），以旅客人數取對數後估計：
 
 ```{r,echo=TRUE}
-turkey.arima <- arima(turkey.price.ts, order=c(1,0,0),
-                      seasonal=list(order=c(1,0,0), period=12))
-turkey.arima
-predict(turkey.arima, n.ahead=6)$pred
+air_fit <- arima(log(AirPassengers), order = c(0, 1, 1),
+                 seasonal = list(order = c(0, 1, 1), period = 12))
+air_fit
+round(exp(predict(air_fit, n.ahead = 6)$pred))   # 轉回旅客人數
 ```
 
-輔助工具：`diff`（差分去趨勢）、`Box.test`（檢驗殘差自我相關）、`HoltWinters`（指數平滑）、`StructTS`（結構模型）、`decompose`／`stl`（把序列拆成趨勢、季節、餘項）。
+相關工具：`diff()`（差分）、`Box.test()`（殘差是否仍有自我相關？）、`HoltWinters()`（指數平滑）、`StructTS()`（結構模型），以及 `decompose()` 或 `stl()`（把序列拆成趨勢、季節和剩餘三部分）。
 
 ::: {.callout-tip}
-**Box-Jenkins 的節奏。** 畫出序列；看 `acf`／`pacf`；差分到定態；配 `arima`；確認*殘差*像白噪音（`acf`、`Box.test`）；再預測。現代的 `forecast` 與 `fable` 套件把這套大半自動化（`auto.arima`）。
+**標準流程（Box–Jenkins）。** 先畫出序列，再差分到趨勢消失；用 `acf()` 和 `pacf()` 選擇階數，然後估計 `arima()`。預測之前，先確認殘差看起來像白雜訊（`acf()`、`Box.test()`）。`forecast` 和 `fable` 套件能自動完成大部分步驟，例如 `auto.arima()`。
 :::
 
-## 其他主題
+## 延伸方向
 
-書末指向前路：時間序列匯入更廣的分析——含落後預測變數的迴歸、波動度模型（GARCH，套件 `tseries`）、多變量序列（VAR）。`ts` 類別（第七章）是共同基礎；`zoo`、`xts` 等專門類別處理不規則間距與更豐富的日期索引。
+時間序列方法和其他幾個主題相連：
+
+- 含落後預測變數的迴歸：一個序列的過去值幫助預測另一個序列；
+- 波動模型，例如金融報酬率的 GARCH（`tseries` 和 `rugarch` 套件）；
+- 向量自我迴歸（VAR，`vars` 套件），處理彼此互相影響的多個序列。
+
+第七章的 `ts` 類別假設觀察值的間隔相等；`zoo` 和 `xts` 套件可以處理不規則的日期，以及每日或日內的資料。
 
 ## 版權聲明
 
-- **版權。** 本講義改編自 Joseph Adler 著、O'Reilly Media 出版之 *R in a Nutshell: A Desktop Quick Reference*（第二版）。原著作者與出版社保留一切權利。
-
-- **僅限非商業用途。** 本教材僅供教學使用，不得用於商業營利。
-
-- **標示出處。** 任何重製、散布或使用本教材，皆須妥善標註原始出處。
+- **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 23 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
+- **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
+- **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。

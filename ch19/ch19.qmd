@@ -45,28 +45,28 @@ knitr::opts_chunk$set(fig.align = "center")
 
 ## How Much Data Do You Need?
 
-Before collecting data, two questions decide an experiment's fate:
+Two questions should be answered **before** any data are collected:
 
-- how much data is needed for a statistically significant result?
-- given the data you *can* collect, how strong a result is even detectable?
+- how many observations are needed to detect an effect of a given size?
+- with the data you can afford to collect, how small an effect can you detect?
 
-R's `power.*` family answers both. The vocabulary: **significance level** = Type I error probability (false positive); **power** = 1 − Type II error probability (1 − false negative). Each function computes whichever parameter you leave as `NULL`.
+R's `power.*` functions answer both. The vocabulary: the **significance level** is the probability of a Type I error (declaring an effect that is not there). The **power** is 1 minus the probability of a Type II error, that is, the probability of detecting an effect that really exists. Each function computes the one quantity that you leave as `NULL`.
 
-## A Worked Example: Designing a Drug Trial {.tight}
+## A Worked Example: Planning an A/B Test {.tight}
 
-Testing an antidepressant, with depression measured on the HAMD scale (0–48). Assume sd = 8.9 (from FDA materials), significance 0.05, desired power 0.95. With 25 subjects per arm, what group difference would be detectable?
-
-```{r,echo=TRUE}
-power.t.test(power=.95, sig.level=.05, sd=8.9, n=25)
-```
-
-A difference of at least **9.26** HAMD points. Double the subjects:
+An online shop wants to compare the average order value under two checkout designs. From past data the standard deviation of order values is about 400 NTD. The test uses a 5% significance level and should have 90% power. With 100 customers per design, what difference could be detected?
 
 ```{r,echo=TRUE}
-power.t.test(power=.95, sig.level=.05, sd=8.9, n=50)
+power.t.test(n = 100, sd = 400, sig.level = 0.05, power = 0.90)
 ```
 
-Now **6.48** suffices. This is experiment design in action: trade sample size against detectable effect *before* spending a dollar on data collection.
+Only a difference of about **184 NTD** or more. The shop cares about a difference of 100 NTD, so how many customers are needed?
+
+```{r,echo=TRUE}
+power.t.test(delta = 100, sd = 400, sig.level = 0.05, power = 0.90)
+```
+
+About **338 customers per design**. Such a calculation shows before the test starts whether it is worth running.
 
 # t-Test Design
 
@@ -80,24 +80,24 @@ power.t.test(n = NULL, delta = NULL, sd = 1, sig.level = 0.05,
              strict = FALSE)
 ```
 
-| Argument | Description |
+| Argument | Meaning |
 |---|---|
-| `n` | observations *per group* |
-| `delta` | true difference in means |
-| `sd` | true standard deviation |
-| `sig.level` | significance level (Type I error probability) |
-| `power` | 1 − Type II error probability |
-| `type` | two-sample / one-sample / paired |
-| `alternative` | two-sided or one-sided |
-| `strict` | strict interpretation in the two-sided case |
+| `n` | number of observations **per group** |
+| `delta` | the true difference in means you want to detect |
+| `sd` | the standard deviation within groups |
+| `sig.level` | significance level, the risk of a false positive |
+| `power` | probability of detecting a true difference of size `delta` |
+| `type` | two independent samples, one sample, or paired data |
+| `alternative` | two-sided or one-sided test |
+| `strict` | in a two-sided test, also count rejections in the "wrong" direction |
 
-Supply **four** of `n`, `delta`, `sd`, `sig.level`, `power`; leave the fifth `NULL` — that's what gets computed.
+Give values for four of `n`, `delta`, `sd`, `sig.level` and `power`, and set the fifth to `NULL`. That fifth one is computed.
 
 # Proportion Test Design
 
 ## power.prop.test
 
-For experiments measured with `prop.test`:
+The same idea for experiments analyzed with `prop.test()`:
 
 ```{r,eval=FALSE,echo=TRUE}
 power.prop.test(n = NULL, p1 = NULL, p2 = NULL, sig.level = 0.05,
@@ -106,33 +106,29 @@ power.prop.test(n = NULL, p1 = NULL, p2 = NULL, sig.level = 0.05,
                 strict = FALSE)
 ```
 
-`p1`/`p2` are the success probabilities in the two groups; the rest as before. Again: four of `n`, `p1`, `p2`, `sig.level`, `power` given, the `NULL` one computed.
+`p1` and `p2` are the success probabilities in the two groups. The other arguments work as before: give four of `n`, `p1`, `p2`, `sig.level` and `power`, and the one left `NULL` is computed.
 
-## Are Situational Baseball Stats Nonsense? {.tight}
+## Small Differences in Rates Need Big Samples {.tight}
 
-ESPN flashes stats like "3-for-10 with two on and two out." Suppose a batter hits .300 in some situation but .260 otherwise — how many situational at-bats make .300 significant (α = 0.05, power 0.95, one-sided)?
-
-```{r,echo=TRUE}
-power.prop.test(p1=.260, p2=.300, sig.level=0.05,
-                power=.95, alternative="one.sided")
-```
-
-**Over 2,724 at-bats** — per group. Flip the question: with n = 10, what's achievable?
+A shop's conversion rate is 5%. A new design might raise it to 6%. How many visitors per design does a test with 80% power need?
 
 ```{r,echo=TRUE}
-power.prop.test(n=10, p1=.260, p2=.300, power=.95,
-                sig.level=NULL, alternative="one.sided")$sig.level
-power.prop.test(n=10, p1=.260, p2=.300, power=NULL,
-                sig.level=.05, alternative="one.sided")$power
+power.prop.test(p1 = 0.05, p2 = 0.06, sig.level = 0.05, power = 0.80)
 ```
 
-Significance level 0.93, or power 0.07. The book's verdict: most situational statistics are nonsense — now you can prove it.
+About **8,160 visitors per design**. Turn the question around: with 1,000 visitors per design, how likely is the test to detect the improvement?
+
+```{r,echo=TRUE}
+power.prop.test(n = 1000, p1 = 0.05, p2 = 0.06, sig.level = 0.05)$power
+```
+
+Only about 16%. Most such tests would miss a real one-point improvement. Many small A/B tests in practice are too small to give a reliable answer.
 
 # ANOVA Test Design
 
 ## power.anova.test {.tight}
 
-For multi-group designs analyzed with ANOVA:
+For designs with several groups that will be analyzed with ANOVA:
 
 ```{r,eval=FALSE,echo=TRUE}
 power.anova.test(groups = NULL, n = NULL,
@@ -140,27 +136,29 @@ power.anova.test(groups = NULL, n = NULL,
                  sig.level = 0.05, power = NULL)
 ```
 
-| Argument | Description |
+| Argument | Meaning |
 |---|---|
 | `groups` | number of groups |
 | `n` | observations per group |
-| `between.var` / `within.var` | variance between / within groups |
-| `sig.level` / `power` | as before |
+| `between.var` | variance of the true group means |
+| `within.var` | variance within each group |
+| `sig.level`, `power` | as before |
 
-Here **five** of the six parameters are specified; the one left `NULL` is calculated.
+Specify **five** of the six and leave one `NULL`. Three store layouts are expected to produce mean daily sales of 100, 110 and 120 (thousand NTD), with a within-group standard deviation of 30:
 
 ```{r,echo=TRUE}
-power.anova.test(groups=4, between.var=1, within.var=3, power=.80)
+power.anova.test(groups = 3, between.var = var(c(100, 110, 120)),
+                 within.var = 30^2, power = 0.80)
 ```
 
+About 45 days per layout are needed.
+
 ::: {.callout-tip}
-**Habit for every empirical project:** run the power calculation *before* the experiment. It converts wishful thinking ("we'll see if it's significant") into design ("we need n per group to detect the effect we care about").
+**A habit for every empirical project:** run the power calculation before the experiment. It turns "let's see whether it comes out significant" into a plan: "we need this many observations per group to detect the effect that matters to us".
 :::
 
 ## Copyright Notice
 
-- **Copyright.** These slides are adapted from *R in a Nutshell: A Desktop Quick Reference* (2nd ed.) by Joseph Adler, O'Reilly Media. All rights reserved by the original author and publisher.
-
-- **Non-commercial use only.** These materials are strictly for educational purposes and may not be used for commercial gain.
-
-- **Attribution.** Any reproduction, distribution, or use of these materials must properly credit the original source.
+- **Source.** The topics of this chapter follow Chapter 19 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
+- **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
+- **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
