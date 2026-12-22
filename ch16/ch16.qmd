@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 16: Analyzing Data"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -179,7 +179,7 @@ The **scree plot** shows how quickly the components' variances fall, which helps
 
 # Factor Analysis
 
-## factanal
+## factanal {.tight}
 
 Some quantities cannot be observed directly, such as "verbal ability" or "customer satisfaction". **Factor analysis** estimates such hidden **factors** from several observed variables, for example test scores or survey items. In R, use `factanal()` from the stats package:
 
@@ -234,8 +234,52 @@ boot.ci(b, type = "perc")     # 95% percentile confidence interval
 
 `original` is the sample median, `bias` the estimated bias and `std. error` the bootstrap standard error. The confidence interval needs no assumption that the data are normal.
 
+# AI Lab
+
+## Ask: Compare Four Small Data Sets
+
+**Task.** `anscombe` holds four small data sets, published by the statistician Francis Anscombe in 1973. Describe how `x` and `y` are related in each one.
+
+**Prompt**
+
+> `anscombe` in R holds four data sets (`x1`–`x4` and `y1`–`y4`). Compare the relationship between x and y in the four sets. Use **both** numbers and charts, and point out unusual values.
+
+**Why this prompt works.** It asks for charts and for unusual values. A request for a "summary" often gives only numbers.
+
+## Check: Draw the Data {.fit-b}
+
+A typical AI answer: *"All four correlations are 0.82, so the four data sets show the same relationship."*
+
+```{r,echo=TRUE}
+round(mapply(cor, anscombe[, 1:4], anscombe[, 5:8]), 2)
+```
+
+```{r,echo=TRUE,fig.width=10,fig.height=2.8}
+par(mfrow = c(1, 4), mar = c(4, 4, 1, 1))
+for (k in 1:4) {
+  plot(anscombe[[k]], anscombe[[k + 4]], pch = 19,
+       xlab = paste0("x", k), ylab = paste0("y", k))
+}
+```
+
+## Fix and Explain: Describe What You See
+
+The correlations are equal, but the charts are not:
+
+- **Set 1** looks like an ordinary linear relationship with some noise.
+- **Set 2** follows a curve.
+- **Set 3** is a straight line with one unusual value.
+- **Set 4** has the same `x` for every point except one. That single point creates the whole correlation.
+
+**Explain.** A correlation of 0.82 describes only Set 1 well. We need a chart before we trust a single number.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool to describe `airquality$Ozone` and `airquality$Temp` in one sentence. Draw the scatter plot. What does the sentence leave out?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 16 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 26: R and Hadoop"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -143,8 +143,50 @@ spark_disconnect(sc)
 
 This chapter ends the course: from installing R (Chapter 1) to spreading one computation over many cores or machines, with the same language, objects and functions throughout.
 
+# AI Lab
+
+## Ask: An Average from Several Computers
+
+**Task.** The data are split into chunks. Find the average of all values with map/reduce.
+
+**Prompt**
+
+> Compute the average of `amount` with map/reduce in R. The data are split into chunks of **different sizes**. Show that your result equals `mean(amount)`.
+
+**Why this prompt works.** It mentions the unequal sizes and asks for a comparison with the known result.
+
+## Check: Compare with the Full Data
+
+A typical AI answer to a shorter prompt: *"Take the average of each chunk, then average the averages."*
+
+```{r,echo=TRUE}
+amount <- c(10, 20, 30, 40, 500)
+chunks <- list(amount[1:4], amount[5])
+chunk_means <- sapply(chunks, mean)
+mean(chunk_means)
+mean(amount)
+```
+
+The results differ. The second chunk has only one value, but it counts as much as the first chunk with four values.
+
+## Fix and Explain: Send Sums and Counts
+
+```{r,echo=TRUE}
+map_chunk <- function(chunk) c(sum = sum(chunk), count = length(chunk))
+totals <- Reduce(`+`, lapply(chunks, map_chunk))
+totals
+totals[["sum"]] / totals[["count"]]
+```
+
+**Explain.** Sums and counts can be added across chunks, but averages cannot. We divide only once, at the end.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool to find the **median** with the same method. Test its code on `chunks`. Can the median be computed from the medians of the chunks?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 26 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

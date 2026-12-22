@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 9: Functions"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -307,8 +307,54 @@ Two more families of side effects round out the picture:
 **Design habit:** keep most functions *pure* (no side effects) and concentrate the side effects in a few clearly named places. Pure functions are easier to test, reuse, and parallelize.
 :::
 
+# AI Lab
+
+## Ask: Describe the Function with Examples
+
+**Task.** Write a function for a shop's delivery fee.
+
+**Prompt**
+
+> Write an R function `shipping_fee(amount)`. Orders of NT$1,000 **or more** ship free. Smaller orders pay NT$80. Examples: 999 gives 80, 1000 gives 0, 1500 gives 0.
+
+**Why this prompt works.** The examples include the value right at the limit. "Free shipping over 1,000" would leave that case open.
+
+## Check: Turn Your Examples into Tests
+
+A typical AI answer to a shorter prompt:
+
+```{r,echo=TRUE}
+shipping_fee <- function(amount) if (amount > 1000) 0 else 80
+```
+
+`stopifnot()` stays silent when a test passes and stops when it fails:
+
+```{r,echo=TRUE,error=TRUE}
+stopifnot(shipping_fee(1500) == 0)
+stopifnot(shipping_fee(999) == 80)
+stopifnot(shipping_fee(1000) == 0)
+```
+
+The third test fails. The code uses `>`, but the rule says "or more".
+
+## Fix and Explain: Correct the Limit
+
+```{r,echo=TRUE}
+shipping_fee <- function(amount) if (amount >= 1000) 0 else 80
+stopifnot(shipping_fee(1500) == 0,
+          shipping_fee(999) == 80,
+          shipping_fee(1000) == 0)
+```
+
+**Explain.** `>=` includes exactly 1,000. All three tests pass, so nothing is printed.
+
+::: {.callout-tip}
+**Your turn.** `shipping_fee(c(999, 1000))` gives an error. Ask an AI tool to make the function work for several orders at once. Write two tests of your own before you run its code.
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 9 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

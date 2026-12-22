@@ -1,5 +1,5 @@
 ---
-title: "程式設計與應用"
+title: "程式思維與AI應用"
 subtitle: "第二十一章：分類模型"
 author: "劉昱佑"
 institute: "實踐大學"
@@ -53,7 +53,7 @@ knitr::opts_chunk$set(fig.align = "center", fig.height = 4.2)
 
 # 線性分類模型
 
-## 邏輯斯迴歸
+## 邏輯斯迴歸 {.tight}
 
 對**二元**反應變數，標準的模型是 `family = binomial` 的 `glm()`。它把「Yes」的對數勝算（log-odds）建模成預測變數的線性函數：
 
@@ -184,8 +184,54 @@ mean(knn(train_x, test_x, cl = Pima.tr$type, k = 15) == Pima.te$type)
 **沒有永遠最好的方法。** 在這 200 筆訓練資料上，邏輯斯迴歸和 LDA（正確率 80%）勝過分類樹（73%）和 kNN（77%）；資料量較大時，隨機森林等集成方法常常勝出。一定要用模型**沒有**訓練過的資料（測試集或交叉驗證）來比較，而且要看混淆矩陣，不能只看整體正確率：在這個例子裡，漏掉一位糖尿病患比誤判一位健康的人更嚴重。
 :::
 
+# AI 實作
+
+## 提問：這個分類器有多好？
+
+**任務。** 用最近鄰法對 `Pima.tr` 裡的女性分類，並判斷結果好不好。
+
+**提示詞**
+
+> 請用 class 套件的 `knn()`，以及 MASS 套件的 `Pima.tr` 和 `Pima.te` 來預測 `type`。請報告模型在**沒看過**的資料上的準確率，並和「一律猜最常見的類別」比較。
+
+**這個提示詞好在哪裡。** 它指定了用來評估的資料，也給了一個簡單的比較標準。
+
+## 檢查：用的是哪一份資料？
+
+AI 常見的答案：*「模型的準確率是 100%。」*
+
+```{r,echo=TRUE}
+library(class); library(MASS)
+train <- Pima.tr[, 1:7]
+test  <- Pima.te[, 1:7]
+set.seed(2027)
+mean(knn(train, train, cl = Pima.tr$type, k = 1) == Pima.tr$type)
+```
+
+測試時用的，正是模型學過的同一批人。`k = 1` 時，每個人最近的鄰居就是自己。看到 100% 就該起疑。改用新的資料：
+
+```{r,echo=TRUE}
+mean(knn(train, test, cl = Pima.tr$type, k = 1) == Pima.te$type)
+mean(Pima.te$type == "No")     # 一律猜「No」
+```
+
+## 修正與說明：標準化，並使用更多鄰居
+
+```{r,echo=TRUE}
+train_z <- scale(train)
+test_z  <- scale(test, attr(train_z, "scaled:center"), attr(train_z, "scaled:scale"))
+mean(knn(train_z, test_z, cl = Pima.tr$type, k = 15) == Pima.te$type)
+```
+
+**說明。** 在新的資料上，第一個模型答對 68%，一律猜「No」則答對 67%，所以這個模型幾乎沒有用處。把欄位標準化並改用 15 個鄰居後，答對的比例是 77%。
+
+::: {.callout-tip}
+**換你試試。** 請 AI 選出最好的 `k`。它用哪一份資料來選？說明為什麼不能用 `Pima.te` 選擇 `k`，**又**用它報告最後的準確率。
+:::
+
 ## 版權聲明
 
 - **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 21 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
 - **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
 - **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。
+- **AI 實作。** 文中的 AI 答案是為本課程撰寫的示範，用來說明常見的錯誤，並非引用自任何 AI 工具。

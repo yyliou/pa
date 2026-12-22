@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 10: Object-Oriented Programming"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -290,7 +290,7 @@ Functions for inspecting objects and classes:
 | `replace` | a function used when `as(obj, "Class") <- value` is assigned |
 | `where` | environment that will hold the method |
 
-## setGeneric and setMethod: Full Signatures
+## setGeneric and setMethod: Full Signatures {.tight}
 
 `setGeneric(name, def = , group = list(), valueClass = character(), where = , package = , signature = , useAsDefault = , ...)`:
 
@@ -405,7 +405,7 @@ Main arguments of `setOldClass(Classes, prototype, where, test = FALSE, S4Class)
 - `test`: whether to test the inheritance of each object, for S3 classes whose class vectors vary;
 - `S4Class`: an S4 class definition to use as the basis.
 
-## Finding Hidden S3 Methods
+## Finding Hidden S3 Methods {.tight}
 
 Packages often keep their S3 methods **unexported**: R can dispatch to them, but you cannot call them by name. `methods()` lists what is available for a class:
 
@@ -427,8 +427,57 @@ getAnywhere("print.lm")
 **Other object systems.** Packages add more: **R6** for objects that can be changed in place (as in Python or Java), and **S7**, designed as a successor that combines the strengths of S3 and S4. The ideas from this chapter (classes, methods, dispatch, inheritance) carry over to all of them.
 :::
 
+# AI Lab
+
+## Ask: Withdraw Money from an Account
+
+**Task.** Write a function that takes money out of an S3 `account` object.
+
+**Prompt**
+
+> In R, `acc` is an S3 object of class `account` with elements `owner` and `balance`. Write `withdraw(account, amount)`. Stop with an error if the balance is too small. Show how to call it so that `acc` is updated.
+
+**Why this prompt works.** It names the language and the object system. It also states the rule and asks how to use the function.
+
+## Check: Did the Object Change?
+
+A typical AI answer. It treats `acc` as if it changed in place, as objects do in Python:
+
+```{r,echo=TRUE}
+acc <- structure(list(owner = "Mia", balance = 1000), class = "account")
+withdraw <- function(account, amount) {
+  account$balance <- account$balance - amount
+  account
+}
+result <- withdraw(acc, 200)
+acc$balance                       # expected: 800
+withdraw(acc, 5000)$balance       # expected: an error
+```
+
+Both checks fail. `acc` still has 1000, and the function allows a negative balance.
+
+## Fix and Explain: Check, Then Assign
+
+```{r,echo=TRUE,error=TRUE}
+withdraw <- function(account, amount) {
+  if (amount > account$balance) stop("The balance is too small.")
+  account$balance <- account$balance - amount
+  account
+}
+acc <- withdraw(acc, 200)
+acc$balance
+withdraw(acc, 5000)
+```
+
+**Explain.** An R function works on a copy (Chapter 5). The new balance is kept only when we assign the result to `acc`.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool for a `print` method that shows the owner and the balance in one line. Check that typing `acc` uses it.
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 10 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

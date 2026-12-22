@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 15: ggplot2"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -58,7 +58,7 @@ ggplot(d, aes(x = hours, y = score)) + geom_point()
 
 We named the data, mapped `hours` to x and `score` to y, and asked for points (`geom_point()`). The word "scatter plot" never appears. (The textbook also uses `qplot()`, a shortcut that recent ggplot2 versions mark as deprecated. These slides use `ggplot()`.)
 
-## Plot Objects
+## Plot Objects {.tight}
 
 Like lattice, ggplot2 **returns an object**, and printing the object draws the chart. Inside functions and scripts, call `print()` yourself.
 
@@ -278,8 +278,47 @@ The full, current list is at <https://ggplot2.tidyverse.org/reference/>.
 **ggplot2 has changed since the main textbook was written.** `opts()` was replaced by `theme()`, `qplot()` is deprecated in favor of `ggplot() + geom_*()`, and scale functions are named `scale_<aesthetic>_<type>`. The grammar itself (data, mapping, geom, stat, scale, coordinates, facets, position) has stayed the same.
 :::
 
+# AI Lab
+
+## Ask: Blue Points
+
+**Task.** Draw a scatter plot with blue points.
+
+**Prompt**
+
+> With ggplot2, plot `mpg` against `wt` from `mtcars`. Make all points blue. The chart needs no legend. Label both axes and include the units.
+
+**Why this prompt works.** It says what the chart should look like and what it should **not** contain.
+
+## Check: Look at the Chart Itself {.fit-a}
+
+A typical AI answer:
+
+```{r,echo=TRUE,fig.width=7,fig.height=3.2}
+library(ggplot2)
+ggplot(mtcars, aes(wt, mpg, color = "blue")) +
+  geom_point()
+```
+
+The code says blue, but the points are red. There is also a legend that nobody needs. Inside `aes()`, `"blue"` is treated as **data**, a group with the name "blue". ggplot2 then picks its own first color for that group.
+
+## Fix and Explain: Set the Color Outside `aes()` {.fit-a}
+
+```{r,echo=TRUE,fig.width=7,fig.height=3.2}
+ggplot(mtcars, aes(wt, mpg)) +
+  geom_point(color = "blue") +
+  labs(x = "Weight (1,000 lbs)", y = "Miles per gallon")
+```
+
+**Explain.** `aes()` connects a column of the data to a visual property. A fixed color is not data, so it belongs outside.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool to color the points by `cyl`. Does the legend show three separate colors or one continuous scale? Which is better here, and what must change in the code?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 15 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

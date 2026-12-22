@@ -1,0 +1,68 @@
+---
+title: "Programming Mindset and Applied AI"
+subtitle: "Exercise 11: Chapters 20–21"
+author: "Yu-You Liou"
+date: today
+institute: "Shih Chien University"
+format: revealjs
+smaller: true
+theme: [serif, custom.scss]
+footer: "R in a Nutshell: A Desktop Quick Reference"
+editor: source
+slide-number: true
+scrollable: false
+transition: "none"
+menu:
+  useTextContentForMissingTitles: false
+  hideMissingTitles: true
+  side: 'left'
+  titleSelector: 'h1'
+---
+
+## Question 1: Apartment Prices
+
+```r
+set.seed(my_seed)
+size  <- round(runif(60, min = 15, max = 60))
+price <- round(2 + 0.6 * size + rnorm(60, sd = 4), 1)
+apartments <- data.frame(size, price)
+```
+
+`size` is in ping and `price` is in NT$ million. The data are made up. Fit a regression of `price` on `size` with `lm()`, and draw the data with the fitted line.
+
+Explain the slope in one sentence that includes the units.
+
+## Question 2: Which Prediction Can You Trust?
+
+Use your model to predict the price of an apartment of
+
+(a) 40 ping;
+(b) 150 ping.
+
+Which prediction do you trust more? Use `range(apartments$size)` in your explanation.
+
+## Question 3: AI Lab
+
+```r
+library(MASS)
+set.seed(my_seed + 1)
+train <- Pima.tr[sample(nrow(Pima.tr), 150), ]
+```
+
+Ask an AI tool for a logistic regression that predicts `type` from the other columns of `train`, and for the accuracy of the model.
+
+- Which data did the AI use for the accuracy?
+- Compute the accuracy on `Pima.te`, which the model has not seen.
+- Compare it with always guessing `"No"`.
+
+Is the model useful? Fill in the AI Log.
+
+## Hand In
+
+1. Write your answers in the [template](https://yyliou.github.io/pa/pa-ps/template.Rmd). Change the title to `Exercise 11` and type your student ID in line 6.
+2. Knit the file to PDF.
+3. Upload the `.Rmd` file and the PDF on the [Exercises page](https://yyliou.github.io/pa/prob.html). Type your student ID in the **Your name** box.
+
+- The data code of each question uses `my_seed`, which the template creates from your student ID.
+- Use AI only in Question 3, and record it in the AI Log.
+- The deadline is 23:59 on the day before next week's class.

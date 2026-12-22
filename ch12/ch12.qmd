@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 12: Preparing Data"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -149,7 +149,7 @@ merge(visits, stores)[1:4, ]
 
 By default `merge()` matches rows on **all columns with the same name**, here only `store`. Hsinchu has no visits, so it does not appear in the result (see `all` on the next slide).
 
-## merge: Arguments and Join Semantics
+## merge: Arguments and Join Semantics {.tight}
 
 ```{r,eval=FALSE,echo=TRUE}
 merge(x, y, by =, by.x =, by.y =, all =, all.x =, all.y =,
@@ -513,7 +513,7 @@ reshape(two_values, idvar = "store", timevar = "month",
         direction = "wide")[, 1:5]
 ```
 
-## reshape: Arguments
+## reshape: Arguments {.tight}
 
 `reshape()` is two functions in one. `direction = "wide"` needs `idvar` and `timevar`. `direction = "long"` needs `varying`:
 
@@ -552,7 +552,7 @@ cast(molten, variable ~ store, fun.aggregate = sum)
 
 The formula says what goes in the rows (left) and in the columns (right). If several values fall into one cell, `fun.aggregate` combines them, here by summing over the three months. A `|` in the formula, as in `month ~ variable | store`, returns a list with one table per store.
 
-## melt and cast: Arguments
+## melt and cast: Arguments {.tight}
 
 `melt.data.frame(data, id.vars, measure.vars, variable_name = "variable", na.rm = !preserve.na, preserve.na = TRUE, ...)`:
 
@@ -637,8 +637,51 @@ do.call(order, visits)
 visits[do.call(order, visits), c("store", "month", "revenue")][1:4, ]
 ```
 
+# AI Lab
+
+## Ask: Total Spending per Customer
+
+**Task.** Combine a customer list with an order list.
+
+**Prompt**
+
+> `customers` has one row per customer (`id`, `name`). `orders` has one row per order (`id`, `amount`). Some customers have no orders. Give me one row per customer with the total amount, and 0 for customers without orders.
+
+**Why this prompt works.** It says what one row means in each table and in the result. It also says what to do with customers who have no orders.
+
+## Check: Count the Rows
+
+A typical AI answer to a shorter prompt:
+
+```{r,echo=TRUE}
+customers <- data.frame(id = 1:4, name = c("Mia", "Ben", "Cai", "Dan"))
+orders    <- data.frame(id = c(1, 1, 3), amount = c(300, 150, 500))
+totals <- aggregate(amount ~ name, data = merge(customers, orders), FUN = sum)
+totals
+nrow(customers) == nrow(totals)
+```
+
+There are four customers but only two rows. `merge()` keeps only the ids found in **both** tables, so Ben and Dan disappeared without a warning.
+
+## Fix and Explain: Keep Every Customer
+
+```{r,echo=TRUE}
+combined <- merge(customers, orders, all.x = TRUE)
+combined$amount[is.na(combined$amount)] <- 0
+totals <- aggregate(amount ~ name, data = combined, FUN = sum)
+totals
+sum(totals$amount) == sum(orders$amount)
+```
+
+**Explain.** `all.x = TRUE` keeps all customers. Ben and Dan get 0 because they bought nothing. The total still equals the total in `orders`.
+
+::: {.callout-tip}
+**Your turn.** Add an order with `id = 9`, which is not in `customers`. Which check finds the problem? Ask an AI tool what it would do with this order.
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 12 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 8: Symbols and Environments"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -94,7 +94,7 @@ total          # computed now, with the current price
 
 # Working with Environments
 
-## The Environment Toolbox
+## The Environment Toolbox {.tight}
 
 An environment is an object, and R provides functions for working with it:
 
@@ -352,8 +352,54 @@ safe_log(-1)
 safe_log("ten")
 ```
 
+# AI Lab
+
+## Ask: Code That Works in a New Session
+
+**Task.** Write a function that adds tax to a price.
+
+**Prompt**
+
+> Write an R function that adds 5% tax to a price. It must work in a new R session, so do not use any variable that is not an argument of the function.
+
+**Why this prompt works.** It rules out a common hidden problem. Code can depend on a variable that exists only in your own workspace.
+
+## Check: Does It Still Work Without Your Workspace?
+
+A typical AI answer to a shorter prompt:
+
+```{r,echo=TRUE}
+rate <- 0.05
+add_tax <- function(price) price * (1 + rate)
+add_tax(100)
+```
+
+Now remove `rate`, as if you had started a new session:
+
+```{r,echo=TRUE,error=TRUE}
+rm(rate)
+add_tax(100)
+```
+
+R did not find `rate` inside the function, so it looked in the global environment. The function worked only as long as `rate` was there.
+
+## Fix and Explain: Pass Everything as an Argument
+
+```{r,echo=TRUE}
+add_tax <- function(price, rate = 0.05) price * (1 + rate)
+add_tax(100)
+add_tax(100, rate = 0.10)
+```
+
+**Explain.** `rate` is now an argument with a default value. The function has everything it needs.
+
+::: {.callout-tip}
+**Your turn.** Before you hand in any work, restart R (*Session* → *Restart R* in RStudio) and run your file from the top. Try it with your last exercise. Does everything still work?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 8 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

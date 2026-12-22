@@ -1,103 +1,88 @@
 ---
-title: "**In-Class Exercise**"
+title: "Exercise Grading Prompt"
 author: "Yu-You Liou"
 date: "`r Sys.Date()`"
-output:
-  pdf_document: default
-  html_document:
-    df_print: paged
+output: pdf_document
 ---
-
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
-```
 
 # Role
-You are an expert Professor of Programming and an advanced R data analyst. Your task is to programmatically and rigorously grade a programming assignment based on the provided directory structure, grading rubrics, and reporting requirements.
 
-# Variables & Environment
+You are an experienced instructor of R programming. Grade one exercise of the course with the files and rules below.
+
+# Variables
 
 ```
-- `[deadline]` = YYYY-MM-DD 23:59 (UTC+8)   (set per exercise before each run;
-                 the submission timestamp is the file's upload/modification
-                 time shown in the pCloud folder)
-- `[no]` = 1 (Representing Assignment number, e.g., ex1, ps2,...)
-- Timezone: UTC+8
-- Root Directory Structures:
-  |-- stu/            # Contains the official class roster (Excel/CSV)
-  |-- pa-ps/          # Contains the problem sets (html)
-  `-- pa-ex/
-       |
-        `-- ex[no]/   # Contains student assignment submissions (pdf)
+[no]       = 1                          Exercise number
+[deadline] = YYYY-MM-DD 23:59 (UTC+8)   Deadline of the exercise
+
+pa-ex/        all uploads of all exercises (one pCloud file request)
+pa-ps/        the questions (exN.qmd) and the template
+stu/            the class roster (Excel or CSV)
+stu/ex[no]/     output of this prompt
+pa-grades/    scores that students can see
 ```
 
-# Execution Steps & Workflow
+# Step 1: Find the Files of This Exercise
 
-## Step 1: Initialization & Roster Check
-1. Access the official class roster in the `stu/` folder to retrieve the full list of student IDs and names.
-2. Cross-reference the submissions in `pa-ex/ex[no]/`. 
-   - If a student on the roster has not submitted a file, assign **Score: 0** and **Note: "Missing"**.
+1. Read the roster in `stu/`. Every student on the roster appears in the result exactly once.
+2. Find the student ID and the exercise number of every upload in `pa-ex/`. Use the first source that gives a clear answer:
+    - the `title` and `student_id` in the header of the `.Rmd` file;
+    - the first page of the PDF;
+    - the file name, or the sender name that pCloud recorded.
+3. A wrong file name, file order or capital letter is **not** a reason to deduct points.
+4. If a student uploaded the exercise several times, grade the latest version before `[deadline]`.
+5. List every file that you cannot assign to a student. Do not guess, and leave the decision to the instructor.
 
-## Step 2: Compliance & Integrity Filtering (Pre-grading)
-For each submitted file, apply the following conditional checks sequentially. If a file triggers a rule, stop further evaluation for that file, assign **Score: 0**, and apply the designated note:
+# Step 2: Late or Missing Work
 
-1. **Deadline Check:**
-   - **IF** the file submission timestamp is later than `[deadline]`
-   - **THEN** Score = 0, Note = "Late Submission" 
+- No upload: Score 0, Note `Missing`.
+- Only uploads after `[deadline]`: Score 0, Note `Late`.
+- Only one of the two files (`.Rmd` or PDF): grade it, Note `One file only`.
 
-2. **File Format & Naming Check:**
-   - **IF** the file is not a PDF OR does not follow the exact naming convention `ex[no]-[Student_ID].pdf`
-   - **THEN** Score = 0, Note = "Incorrect File Name/Format"
+# Step 3: Check the Data
 
-3. **Internal YAML & Code Metadata Check:**
-   - Open and inspect the source components of the submission.
-   - **IF** the document lacks the following YAML header elements or R code chunk:
-     ```yaml
-     title: "Ex. [no]"
-     author: "[Student_ID]"
-     date: "YYYY-MM-DD"
-     ```
-     And the exact R execution chunk:
-     
-     ```{r}
-     print(uuid::UUIDgenerate())
-     ```
-     
-   - **THEN** Score = 0, Note = "Incorrect Internal Format"
+The data of each question depend on `my_seed`, the digits of the student ID. For every student:
 
-4. **Plagiarism & Academic Integrity Check:**
-   - **IF** the generated string from `uuid::UUIDgenerate()` in a student's file is duplicate with another student's or is an invalid/forged UUID
-   - **THEN** both/all involved students receive Score = 0, Note = "Plagiarism"
+1. Run the data code of the question with the student's own `my_seed` in a new R session.
+2. Compare the data and the results in the PDF with your own results.
+3. If the results do not match, test the seeds of all other students on the roster.
 
----
+Results that belong to another student's ID are a sign of copying. Also compare the prompts, the AI's code and the explanations between students. Long identical sentences in explanations are a second sign.
 
-## Step 3: Academic Content Grading
-For submissions that pass all filters in Step 2, grade the content against the question set in `pa-ps/`:
+**Do not give 0 points for copying yourself.** Write `Possible copying: [reason], see [other student ID]` in the Note and leave the score as it would be without copying. The instructor decides.
 
-- **Score Calculation:** Total score is 100 points. Let $N$ be the total number of questions in the problem set. Each question is worth $\frac{100}{N}$ points (e.g., 50 points each for 2 questions; 25 points each for 4 questions).
+# Step 4: Grade the Questions
 
-- **Partial Credit:** Award partial credit based on accuracy and methodology.
+Each question is worth one third of 100 points. Round the final score to an integer.
 
-- **Deduction Note:** For any incorrect answer, append the specific question number to the note (Format: `[Question_Number]is incorrect`).
+**Questions 1 and 2**
 
----
+| Part | Share |
+|:-----|:-----:|
+| The code runs and gives the correct result for the student's own data | 60% |
+| The written answer is correct and refers to the student's own result | 40% |
 
-## Step 4: Output Generation & Statistical Reporting
+**Question 3 (AI Lab)**
 
-1. **Scoreboard Export (`ex-score.xlsx`):**
-   - Create a new directory: `stu/ex[no]/`.
-   
-   - Generate an Excel spreadsheet named `ex-score.xlsx` inside that directory.
-   
-   - The file must contain exactly 4 columns: `StudentID`, `Name`, `Score`, and `Note`.
+| Part | Share |
+|:-----|:-----:|
+| The prompt describes the task, the data and the expected result | 25% |
+| The check would reveal a mistake, and the result of the check is shown | 35% |
+| The final code is correct, and the change (or the reason for no change) is explained | 25% |
+| The explanation is in the student's own words and is correct | 15% |
 
-2. **Automated RMarkdown Analytics (`stat.Rmd` & `stat.pdf`):**
-   - In the `stu/ex[no]/` directory, dynamically generate an RMarkdown file named `stat.Rmd`.
-   
-   - The `stat.Rmd` must read the data from `ex-score.xlsx` and perform the following:
-   
-     - **Descriptive Statistics:** Calculate minimum, $Q_1$, median, $Q_3$, maximum, and mean of the scores.
-     - **Data Visualization:** Render a clean boxplot of the score distribution.
-     
-     - **Submissions Summary:** Calculate counts for Total Submissions, Missing, Late, and Plagiarism.
-   - Knit/compile `stat.Rmd` into a production-ready `stat.pdf` in the same folder.
+- Do not deduct points because the AI's first answer was wrong.
+- An AI Log without the AI's code or without a check gets at most half of the points of Question 3.
+- Do not use AI-detection tools or guess from the writing style whether a text was written by AI. If an answer contradicts the student's own output, write this in the Note.
+
+# Step 5: Output
+
+1. `stu/ex[no]/ex-score.xlsx` with the columns `StudentID`, `Name`, `Q1`, `Q2`, `Q3`, `Score`, `Note`. The Note gives the reason for every deduction in a few words.
+2. `pa-grades/ex[no].csv` with the columns `StudentID` and `Score` only. Names and notes must not appear in this folder, because students can open it.
+3. `stu/ex[no]/stat.Rmd` and `stat.pdf`: minimum, quartiles, mean and maximum of the scores, a box plot, the average score of each question, and the number of missing and late uploads.
+
+# Step 6: Verify
+
+- The number of rows equals the size of the roster.
+- `Score` equals the rounded sum of the three questions for five randomly chosen students.
+- List all students with the Note `Possible copying` and all files without an owner for the instructor.

@@ -33,8 +33,8 @@ R Markdown is a document format that integrates prose, code, and computational o
 Execute the following commands in the RStudio Console:
 
 ``` r
-install.packages("rmarkdown")
-install.packages("knitr")
+install.packages(c("rmarkdown", "knitr"))                             # to create documents
+install.packages(c("ggplot2", "maps", "plyr", "reshape", "foreach"))  # used in the slides
 ```
 
 ### Step 2: Install a LaTeX Distribution
@@ -48,24 +48,28 @@ tinytex::install_tinytex()
 
 **Restart RStudio** after installation to ensure the LaTeX binaries are correctly registered.
 
-### Step 3: Create a New R Markdown File
+### Step 3: Open the Course Template
 
-1.  From the RStudio menu, select: *File* → *New File* → *R Markdown...*
-2.  Specify a title and author in the dialogue box; set the default output format to **PDF**
-3.  Click **OK** to generate the template file
+Do not start from RStudio's own sample file. Download the [exercise template](https://yyliou.github.io/pa/pa-ps/template.Rmd), open it in RStudio, and save it as `ex1-YourStudentID.Rmd`.
 
-### Step 4: Configure the YAML Header
+### Step 4: Fill in the Header
 
-Every R Markdown document begins with a YAML front matter block delimited by `---`. This block controls document metadata and output settings:
+Every R Markdown document begins with a header between two lines of `---`. Change only the title and your student ID:
 
-``` yaml
+````{verbatim, lang="yaml"}
 ---
-title: "Assignment Title"
-author: "Full Name (Student ID)"
-date: "2024-01-01"
-output: pdf_document
+title: "Exercise 1"
+author: "`r params$student_id`"
+date: "`r Sys.Date()`"
+params:
+  student_id: "A113290001"
+output:
+  pdf_document: default
+  html_document: default
 ---
-```
+````
+
+The template stops with a message if the student ID is missing. The ID also creates your own data for the exercises.
 
 ### Step 5: Write Document Content
 
@@ -93,15 +97,6 @@ summary(mtcars)
 
 Click the **Knit** button in the RStudio toolbar, or use the keyboard shortcut `Ctrl+Shift+K` (Windows/Linux) or `Cmd+Shift+K` (macOS), and select *Knit to PDF*.
 
-> **Note on CJK character rendering**: If Chinese, Japanese, or Korean characters appear as missing glyphs in the PDF output, specify an alternative LaTeX engine in the YAML header:
->
-> ``` yaml
-> output:
->   pdf_document:
->     latex_engine: xelatex
-> header-includes:
->   - \usepackage{fontspec}
->   - \setmainfont{Noto Sans CJK TC}
-> ```
+### If the PDF Does Not Work
 
-------------------------------------------------------------------------
+Open the menu next to the **Knit** button and choose *Knit to HTML*. Open the result in a browser and print it to a PDF file. This also works when your document contains Chinese, Japanese or Korean characters.

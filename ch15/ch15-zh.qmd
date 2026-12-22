@@ -1,5 +1,5 @@
 ---
-title: "程式設計與應用"
+title: "程式思維與AI應用"
 subtitle: "第十五章：ggplot2"
 author: "劉昱佑"
 institute: "實踐大學"
@@ -58,7 +58,7 @@ ggplot(d, aes(x = hours, y = score)) + geom_point()
 
 我們指定了資料、把 `hours` 對應到 x、把 `score` 對應到 y，再要求畫點（`geom_point()`），從頭到尾都沒有出現「散布圖」這個詞。（教科書也使用 `qplot()`，這是一個捷徑函式，在近期的 ggplot2 版本中已被標示為不建議使用。本講義使用 `ggplot()`。）
 
-## 圖形物件
+## 圖形物件 {.tight}
 
 和 lattice 一樣，ggplot2 **傳回一個物件**，列印這個物件才會畫出圖形。在函式和程式檔裡，請自己呼叫 `print()`。
 
@@ -278,8 +278,47 @@ plt
 **主要教科書出版後，ggplot2 已有不少變化。** `opts()` 被 `theme()` 取代，`qplot()` 不再建議使用、改用 `ggplot() + geom_*()`，尺度函式則命名為 `scale_<美學>_<類型>`。文法本身（資料、對應、geom、stat、尺度、座標、分面、位置）始終沒有改變。
 :::
 
+# AI 實作
+
+## 提問：藍色的點
+
+**任務。** 畫一張點是藍色的散佈圖。
+
+**提示詞**
+
+> 用 ggplot2 畫 `mtcars` 的 `mpg` 對 `wt`。所有的點都是藍色，不需要圖例。兩個座標軸都要有名稱和單位。
+
+**這個提示詞好在哪裡。** 它說明了圖該長什麼樣子，也說明圖上**不要**有什麼。
+
+## 檢查：看圖，不要只看程式碼 {.fit-a}
+
+AI 常見的答案：
+
+```{r,echo=TRUE,fig.width=7,fig.height=3.2}
+library(ggplot2)
+ggplot(mtcars, aes(wt, mpg, color = "blue")) +
+  geom_point()
+```
+
+程式碼寫的是 blue，點卻是紅色的，還多了一個沒有用的圖例。寫在 `aes()` 裡面的 `"blue"` 會被當成**資料**，也就是一個名叫「blue」的組別，ggplot2 再替這個組別挑選自己的第一個顏色。
+
+## 修正與說明：把顏色寫在 `aes()` 外面 {.fit-a}
+
+```{r,echo=TRUE,fig.width=7,fig.height=3.2}
+ggplot(mtcars, aes(wt, mpg)) +
+  geom_point(color = "blue") +
+  labs(x = "Weight (1,000 lbs)", y = "Miles per gallon")
+```
+
+**說明。** `aes()` 把資料的欄位對應到圖形的外觀。固定的顏色不是資料，所以要寫在外面。
+
+::: {.callout-tip}
+**換你試試。** 請 AI 依 `cyl` 替點上色。圖例顯示的是三個分開的顏色，還是一條連續的色階？這裡哪一種比較好？程式碼要改哪裡？
+:::
+
 ## 版權聲明
 
 - **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 15 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
 - **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
 - **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。
+- **AI 實作。** 文中的 AI 答案是為本課程撰寫的示範，用來說明常見的錯誤，並非引用自任何 AI 工具。

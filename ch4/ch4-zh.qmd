@@ -1,5 +1,5 @@
 ---
-title: "程式設計與應用"
+title: "程式思維與AI應用"
 subtitle: "第四章：R 套件"
 author: "劉昱佑"
 institute: "實踐大學"
@@ -83,7 +83,7 @@ library()                          # 同一份清單，顯示在另一個視窗
 - 第一份清單沒有 `base`，因為它包含語言的核心，永遠都會附加。
 - `(.packages())` 外層的括號是為了讓結果印出來。
 
-## 內附套件（一）：基礎建設
+## 內附套件（一）：基礎建設 {.tight}
 
 每一份 R 都包含**基本套件**（base packages），標 ✓ 的會在 R 啟動時附加：
 
@@ -336,8 +336,54 @@ $ R CMD check mytools_1.0.tar.gz      # 執行標準的品質檢查
 - `R CMD check` 會執行範例、檢查說明文件，並以 ERROR、WARNING 或 NOTE 回報問題。CRAN 只接受通過檢查的套件。
 - 兩個指令都可以用 `--help` 列出選項。官方指南是手冊 *Writing R Extensions*：<https://cran.r-project.org/doc/manuals/r-release/R-exts.html>。
 
+# AI 實作
+
+## 提問：我需要的函式在哪個套件？
+
+**任務。** 限制向量中的極端值，避免一個很大的數字主導平均。這個做法稱為*縮尾*（winsorize）。
+
+**提示詞**
+
+> 我用 R 4.3，想把一個數值向量在 5% 和 95% 分位數的地方做縮尾（winsorize）。可以用哪個函式？請寫出套件名稱，並說明它是 R 內附的，還是要從 CRAN 安裝。
+
+**這個提示詞好在哪裡。** 它要求寫出套件名稱與來源，這兩項你都能自己查證。
+
+## 檢查：這個函式存在嗎？
+
+常見的錯誤答案：*「請用 `stats` 套件的 `winsorize()`。」* 直接問 R：
+
+```{r,echo=TRUE}
+"winsorize" %in% getNamespaceExports("stats")   # AI 的說法
+"fractions" %in% getNamespaceExports("MASS")    # 我們用過的函式
+```
+
+AI 有時會編造函式和套件，名稱聽起來還很合理。安裝之前，先確認 CRAN 上有這個套件：
+
+```{r,eval=FALSE,echo=TRUE}
+"DescTools" %in% rownames(available.packages())
+```
+
+::: {.callout-warning}
+不要只因為 AI 提到某個套件就安裝它。有人可能用 AI 常編造的名稱發布惡意程式。請先打開它在 CRAN 的頁面確認。
+:::
+
+## 修正與說明：使用你能查證的函式
+
+```{r,echo=TRUE}
+x <- c(12, 15, 14, 13, 95)
+limits <- quantile(x, c(0.05, 0.95))
+pmin(pmax(x, limits[1]), limits[2])
+```
+
+**說明。** `quantile()` 找出上下兩個界限。`pmax()` 把低於下限的值拉高到下限，`pmin()` 把高於上限的值降到上限。這三個函式都是 R 內附的。
+
+::: {.callout-tip}
+**換你試試。** 請 AI 推薦三個可以讀取 Excel 檔的套件。到 CRAN 逐一找到它們，記下最新版本的日期。你會選哪一個？為什麼？
+:::
+
 ## 版權聲明
 
 - **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 4 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
 - **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
 - **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。
+- **AI 實作。** 文中的 AI 答案是為本課程撰寫的示範，用來說明常見的錯誤，並非引用自任何 AI 工具。

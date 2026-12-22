@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 7: R Objects"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -502,8 +502,46 @@ typeof(quote(price))
 
 A few types cannot be inspected this way. You cannot capture `ANY`, `...`, `char` or `promise` objects on their own. Looking at a promise, for example, forces R to compute its value, and what you see is then an ordinary object.
 
+# AI Lab
+
+## Ask: Turn Ages into Numbers
+
+**Task.** Ages were read in as a factor. You need them as numbers.
+
+**Prompt**
+
+> `str(age)` prints `Factor w/ 3 levels "19","20","22": 2 1 3 2`. I want the ages as numbers so that I can take the mean. What code should I use?
+
+**Why this prompt works.** The output of `str()` tells the AI the type and structure of your object. It is short, and it does not reveal a whole data set.
+
+## Check: Compare with the Original Values
+
+A typical AI answer:
+
+```{r,echo=TRUE}
+age <- factor(c("20", "19", "22", "20"))
+as.numeric(age)
+mean(as.numeric(age))
+```
+
+An average age of 2 is impossible. A factor stores **integer codes** that point to its levels, and `as.numeric()` returned the codes instead of the ages.
+
+## Fix and Explain: Go Through Text
+
+```{r,echo=TRUE}
+as.numeric(as.character(age))
+mean(as.numeric(as.character(age)))
+```
+
+**Explain.** `as.character()` replaces each code with its label, such as `"20"`. `as.numeric()` then reads the label as a number.
+
+::: {.callout-tip}
+**Your turn.** Create `size <- factor(c("S", "L", "M"))`. Ask an AI tool how to put the levels in the order S, M, L. Check the result with `levels(size)`, and check that the values themselves did not change.
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 7 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

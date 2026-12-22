@@ -1,5 +1,5 @@
 ---
-title: "程式設計與應用"
+title: "程式思維與AI應用"
 subtitle: "第十四章：Lattice 繪圖"
 author: "劉昱佑"
 institute: "實踐大學"
@@ -63,7 +63,7 @@ Lattice 最大的強項是**條件分組**（conditioning）：一個指令就�
 **在函式、迴圈或用 `source()` 執行的程式檔裡，lattice 圖只有在你 `print()` 它時才會出現。** 這是 lattice 最常讓人意外的地方（見第三章）。
 :::
 
-## 簡單的例子：公式與條件分組 {.tight}
+## 簡單的例子：公式與條件分組 {.tighter .fit-a}
 
 每個高階 lattice 函式的第一個引數都是**公式**，`data` 則是**資料框**。下面是一個虛構的小資料：兩個班級學生的讀書時數和考試成績：
 
@@ -250,7 +250,7 @@ summary(diamonds$price)
 
 價格從幾百美元到將近 19,000 美元，大部分鑽石集中在便宜的一端。
 
-## 價格的 qqmath：找出對數常態 {.tight}
+## 價格的 qqmath：找出對數常態 {.tighter}
 
 右尾很長的變數不可能是常態分配。那它的對數呢？
 
@@ -408,8 +408,46 @@ Lattice 有和基本繪圖對應的低階繪圖函式：`panel.points()`、`pane
 - `panel.mathdensity()`（理論密度曲線）和 `panel.average()`；
 - 每種圖形的標準面板函式（`panel.xyplot()`、`panel.barchart()`、`panel.histogram()`……），你的函式可以呼叫它們來畫出資料，就像前面自訂面板的例子。
 
+# AI 實作
+
+## 提問：每一組一個面板
+
+**任務。** 畫出油耗和車重的關係，每種汽缸數各一個面板。
+
+**提示詞**
+
+> 用 lattice 套件畫 `mtcars` 的 `mpg` 對 `wt`，每種汽缸數一個面板。面板標題要顯示汽缸數，例如「4 cylinders」。
+
+**這個提示詞好在哪裡。** 它舉例說明面板標題該長什麼樣子，所以圖對不對，一眼就看得出來。
+
+## 檢查：分得出是哪一個面板嗎？ {.fit-a}
+
+用較短的提示詞提問時，AI 常見的答案：
+
+```{r,echo=TRUE,fig.width=8,fig.height=3}
+library(lattice)
+xyplot(mpg ~ wt | cyl, data = mtcars, layout = c(3, 1))
+```
+
+三個面板的標題都是 `cyl`。這一欄是數值，所以 lattice 只在標題列裡用一個小記號表示它的值，讀者看不出哪個面板是哪一組。
+
+## 修正與說明：改用有標籤的因子 {.fit-a}
+
+```{r,echo=TRUE,fig.width=8,fig.height=3}
+cars <- transform(mtcars, cyl = factor(cyl, labels = paste(c(4, 6, 8), "cylinders")))
+xyplot(mpg ~ wt | cyl, data = cars, layout = c(3, 1),
+       xlab = "Weight (1,000 lbs)", ylab = "Miles per gallon")
+```
+
+**說明。** 因子有標籤，lattice 會把標籤印在標題列上。
+
+::: {.callout-tip}
+**換你試試。** 把 `xyplot()` 寫進函式，再用 `for` 迴圈呼叫這個函式，圖不會出現。問 AI 原因，並測試它的解法。
+:::
+
 ## 版權聲明
 
 - **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 14 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
 - **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
 - **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。
+- **AI 實作。** 文中的 AI 答案是為本課程撰寫的示範，用來說明常見的錯誤，並非引用自任何 AI 工具。

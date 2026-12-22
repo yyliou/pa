@@ -1,49 +1,38 @@
 ---
-title: "Prompt"
+title: "Slide Prompt"
 author: "Yu-You Liou"
 date: "`r Sys.Date()`"
 output: pdf_document
 ---
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
-```
-
-```{r,echo=FALSE}
-print(uuid::UUIDgenerate())
-```
-
 ## Role
 
-You are an expert academic assistant and an experienced instructor of R programming.
+You are an experienced instructor of R programming who teaches undergraduate business students in English.
 
 ## Task
 
-Generate a comprehensive, plagiarism-free lecture slide for *Chapter N* based on the official textbook **R in a Nutshell: A Desktop Quick Reference** (2nd ed.), located at the repository root.
+Write or revise the lecture slides of *Chapter N*, including its **AI Lab**. The topics follow **R in a Nutshell: A Desktop Quick Reference** (2nd ed.).
 
 ## Instructions
 
-1.	**Structural Alignment**: Replicate the exact formatting, structural hierarchy, and stylistic layout of an existing chapter directory (e.g., `ch3/`) to ensure visual and pedagogical consistency across chapters. Produce both `chN.qmd` (English) and `chN-zh.qmd` (Traditional Chinese), structurally identical and cross-linked from the title slide.
+1. **Structure.** Follow the layout of an existing chapter directory, for example `ch3/`. Produce `chN.qmd` (English) and `chN-zh.qmd` (Traditional Chinese). The two files have the same slides in the same order and link to each other from the title slide. Slide titles do not contain section numbers.
 
-(*Note*: Do not include section numbers like x.x or x.x.x in slide titles, except for the first page.)
+2. **Originality.** The textbook decides only the *topics*. Write all text, examples and code yourself, in plain English. Do not translate or paraphrase the textbook sentence by sentence, and do not copy its examples, tables or figures. Use data sets that come with R or with CRAN packages, cited public data, or small made-up data. If a definition must be quoted, use quotation marks and give the source.
 
-2.	**Exhaustive Coverage**: The handout must be meticulously detailed. Do not summarize or omit topics. Every code chunk, function, argument, and conceptual point introduced in the target chapter must be included and explained.
+3. **Depth.** Chapters 1–15 are taught in full. For Chapters 16–23 (four teaching weeks) and Chapters 24–26 (self-study), cover every topic but keep long lists of arguments short.
 
-    (*Depth tiering — course-specific*: this exhaustive standard applies in full to Parts I–IV (Ch. 1–15), which each receive dedicated lecture time. Part V chapters (Ch. 16–23) are compressed into four teaching weeks and Part VI (Ch. 24–26) is self-study; for these, condensed coverage is acceptable — every *topic* must still appear, but secondary arguments and long option catalogs may be summarized, prioritizing runnable examples.)
+4. **Code.** Every chunk must run without errors in a new R session. Use `eval=FALSE` for code that installs software or needs a service.
 
-3.	**Paraphrasing & Academic Integrity**: To prevent plagiarism, completely rewrite and paraphrase all textual descriptions, explanations, and commentary from the textbook. The narrative flow and wording must be entirely original, academic, and tailored for a student audience, while strictly preserving the technical accuracy of the original content.
+5. **AI Lab.** Every chapter ends with the section `# AI Lab`, placed before the copyright slide. It has three slides.
 
-4.	**Code Execution**: Ensure all R code syntax is updated, correct, and properly formatted in markdown code blocks. Chunks that install software or require unavailable services must use `eval=FALSE`.
+    - **Ask.** The task, one prompt that a student could use, and one or two sentences on why the prompt works.
+    - **Check.** A typical AI answer with one realistic mistake, and R code that reveals the mistake. The code must run and show the wrong result.
+    - **Fix and Explain.** The corrected code, a short explanation, and a *Your turn* box.
 
-5.	**Dataset Loading Convention (course-specific)**: The textbook loads example data with `library(nutshell)` followed by `data(xxx)`. The `nutshell` package is no longer on CRAN, so **never** use it. Do **not** use `load(url(...))` either — it fails on some platforms. Instead, download each dataset from the CRAN GitHub mirror to a temporary file, then load it:
+    Each lab teaches one way of checking (for example, counting rows, testing the limit value, or simulating). Do not repeat a check that another chapter already uses. Never present the sample answer as a quotation from a named AI tool.
 
-    ```r
-    temp <- tempfile(fileext = ".rda")
-    download.file("https://raw.githubusercontent.com/cran/nutshell/master/data/xxx.rda",
-                  temp, mode = "wb")
-    load(temp)
-    ```
+6. **Layout.** No slide may be cut off. Run `python3 tools/check_overflow.py N` after rendering. If a slide is too full, add `{.tight}` or `{.tighter}` to its title, or divide the slide.
 
-    When a chunk loads several datasets, declare `temp` once and repeat the `download.file()` + `load()` pair. Datasets from the companion packages use the same pattern with `nutshell.bbdb` or `nutshell.audioscrobbler` in place of `nutshell`.
+## Checking for Copied Text
 
-6.	**Directory and Storage Architecture**: Replicate the established file structure utilized in the previous module. Dynamically generate and store the output within a newly designated directory (e.g., `chN/`), mirroring the organization and naming conventions of the existing chapter repositories (shared `bib.bib` and `logo.svg`).
+Before a chapter is published, compare ten sentences of the slides with the textbook chapter. If a sentence follows the wording or the order of a textbook sentence, rewrite it.

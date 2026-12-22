@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 22: Machine Learning"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -52,7 +52,7 @@ Chapters 20–21 were **supervised** — predict a known response. This chapter 
 
 # Market Basket Analysis
 
-## Association Rules: Support, Confidence, Lift
+## Association Rules: Support, Confidence, Lift {.tight}
 
 **Market basket analysis** looks for items that are often bought together, such as "baskets with bread often contain butter". A rule $X \Rightarrow Y$ is judged by three numbers:
 
@@ -162,8 +162,50 @@ rect.hclust(hc, k = 3)              # cut into 3 clusters
 **Unsupervised work has no answer key.** No accuracy can be computed, so judge the structure instead. Try other distances, methods and values of `k`, and ask whether the clusters make sense and are useful for the decision at hand.
 :::
 
+# AI Lab
+
+## Ask: Two Groups of Customers
+
+**Task.** Divide 40 customers into two groups by income and number of visits.
+
+**Prompt**
+
+> `customers` has `income` (NT$ per month, 30,000 to 90,000) and `visits` (per month, 1 to 15). Use k-means in R to form two groups. The two columns have very different units. Tell me how you deal with that.
+
+**Why this prompt works.** It gives the unit and range of each column, which decide how distances are measured.
+
+## Check: What Separates the Groups?
+
+A typical AI answer to a shorter prompt:
+
+```{r,echo=TRUE}
+set.seed(2027)
+customers <- data.frame(
+  income = round(runif(40, 30000, 90000)),
+  visits = round(c(rnorm(20, mean = 3), rnorm(20, mean = 12)))
+)
+raw <- kmeans(customers, centers = 2, nstart = 20)
+aggregate(customers, by = list(group = raw$cluster), FUN = mean)
+```
+
+The groups differ in income but hardly in visits. We made these data with rare visitors (about 3) and regular visitors (about 12), and k-means missed them. An income gap of 10,000 is far larger than a visit gap of 10, so only income counted.
+
+## Fix and Explain: Standardize First
+
+```{r,echo=TRUE}
+standardized <- kmeans(scale(customers), centers = 2, nstart = 20)
+aggregate(customers, by = list(group = standardized$cluster), FUN = mean)
+```
+
+**Explain.** `scale()` gives both columns mean 0 and standard deviation 1, so both can affect the distance. The groups are now rare visitors and regular visitors.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool to give each group a name for a marketing report. Check every word against the group means. Does it claim anything that the data do not show?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 22 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

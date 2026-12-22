@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 4: R Packages"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -83,7 +83,7 @@ library()                          # the same list, shown in a separate window
 - `base` is missing from the first list because it contains the core of the language and is always attached.
 - The outer parentheses in `(.packages())` force the result to print.
 
-## Included Packages (1): Infrastructure
+## Included Packages (1): Infrastructure {.tight}
 
 Every R installation includes the **base packages**. The ones marked ✓ are attached when R starts:
 
@@ -336,8 +336,54 @@ $ R CMD check mytools_1.0.tar.gz      # runs the standard quality checks
 - `R CMD check` runs the examples, checks the documentation and reports problems as ERROR, WARNING or NOTE. CRAN accepts only packages that pass.
 - Both commands list their options with `--help`. The official guide is the manual *Writing R Extensions*: <https://cran.r-project.org/doc/manuals/r-release/R-exts.html>.
 
+# AI Lab
+
+## Ask: Which Package Has the Function I Need?
+
+**Task.** Limit extreme values in a vector, so that one very large number does not dominate the average. This is called *winsorizing*.
+
+**Prompt**
+
+> I use R 4.3. I want to winsorize a numeric vector at the 5% and 95% quantiles. Which function can I use? Name the package, and say whether it comes with R or must be installed from CRAN.
+
+**Why this prompt works.** It asks for the package name and its source. You can check both.
+
+## Check: Does the Function Exist?
+
+A typical wrong answer: *"Use `winsorize()` from the `stats` package."* Ask R:
+
+```{r,echo=TRUE}
+"winsorize" %in% getNamespaceExports("stats")   # what the AI claims
+"fractions" %in% getNamespaceExports("MASS")    # a function we have used
+```
+
+AI tools sometimes invent functions and packages with convincing names. Check that a package is on CRAN before you install it:
+
+```{r,eval=FALSE,echo=TRUE}
+"DescTools" %in% rownames(available.packages())
+```
+
+::: {.callout-warning}
+Do not install a package only because an AI named it. Someone may publish harmful code under a name that AI tools often invent. Open its CRAN page first.
+:::
+
+## Fix and Explain: Use Functions You Can Verify
+
+```{r,echo=TRUE}
+x <- c(12, 15, 14, 13, 95)
+limits <- quantile(x, c(0.05, 0.95))
+pmin(pmax(x, limits[1]), limits[2])
+```
+
+**Explain.** `quantile()` finds the two limits. `pmax()` raises values below the lower limit, and `pmin()` lowers values above the upper limit. All three functions come with R.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool for three packages that read Excel files. Find each one on CRAN and note the date of its latest version. Which one would you choose, and why?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 4 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

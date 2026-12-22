@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 14: Lattice Graphics"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -63,7 +63,7 @@ Some vocabulary: each rectangular plotting area is a **panel**, the subset of da
 **Inside a function, a loop or a script run with `source()`, a lattice chart appears only if you `print()` it.** This is the most common lattice surprise (see Chapter 3).
 :::
 
-## A Simple Example: Formula and Conditioning {.tight}
+## A Simple Example: Formula and Conditioning {.tighter .fit-a}
 
 Every high-level lattice function takes a **formula** as its first argument and a **data frame** as `data`. A small made-up data set: study hours and exam scores of students in two classes:
 
@@ -250,7 +250,7 @@ summary(diamonds$price)
 
 Prices range from a few hundred to almost 19,000 dollars, and most diamonds are at the cheap end.
 
-## qqmath on Prices: Finding the Log-Normal {.tight}
+## qqmath on Prices: Finding the Log-Normal {.tighter}
 
 A variable with a long right tail cannot be normal. What about its logarithm?
 
@@ -408,8 +408,46 @@ Ready-made helpers to combine inside your own panel functions:
 - `panel.mathdensity()` (a theoretical density curve) and `panel.average()`;
 - each chart's standard panel function (`panel.xyplot()`, `panel.barchart()`, `panel.histogram()`, ...), which your function can call to draw the data, as in the custom panel example earlier.
 
+# AI Lab
+
+## Ask: One Panel per Group
+
+**Task.** Show fuel economy against weight, with one panel for each number of cylinders.
+
+**Prompt**
+
+> With the lattice package, plot `mpg` against `wt` from `mtcars`, with one panel per number of cylinders. The title of each panel must show the number of cylinders, for example "4 cylinders".
+
+**Why this prompt works.** It gives an example of the panel title you expect, so you can see at once whether the chart is right.
+
+## Check: Can You Tell the Panels Apart? {.fit-a}
+
+A typical AI answer to a shorter prompt:
+
+```{r,echo=TRUE,fig.width=8,fig.height=3}
+library(lattice)
+xyplot(mpg ~ wt | cyl, data = mtcars, layout = c(3, 1))
+```
+
+Every panel has the same title, `cyl`. The column is numeric, so lattice shows its value only as a small mark inside the strip. A reader cannot tell which panel is which.
+
+## Fix and Explain: Use a Labelled Factor {.fit-a}
+
+```{r,echo=TRUE,fig.width=8,fig.height=3}
+cars <- transform(mtcars, cyl = factor(cyl, labels = paste(c(4, 6, 8), "cylinders")))
+xyplot(mpg ~ wt | cyl, data = cars, layout = c(3, 1),
+       xlab = "Weight (1,000 lbs)", ylab = "Miles per gallon")
+```
+
+**Explain.** A factor has labels, and lattice prints them in the strips.
+
+::: {.callout-tip}
+**Your turn.** Put the `xyplot()` call inside a function and call the function from a `for` loop. No chart appears. Ask an AI tool why, and test its solution.
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 14 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

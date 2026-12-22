@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 25: Bioconductor"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -154,8 +154,46 @@ topTable(fit, coef = 2, number = 10)  # 10 genes most different in BCR/ABL patie
 **Why a separate ecosystem?** Genomic data are large and structured: features × samples plus annotation. Shared containers such as `ExpressionSet`, and `SummarizedExperiment` for sequencing counts (used by `DESeq2` and `edgeR`), let packages for normalization, testing, annotation and plotting work together. Everything else is the R you already know.
 :::
 
+# AI Lab
+
+## Ask: Which Genes Differ?
+
+**Task.** Compare 1,000 genes between two groups of 5 samples.
+
+**Prompt**
+
+> I compared 1,000 genes between two groups and have 1,000 p-values in `p`. How many genes differ? Explain how you deal with testing many genes at once.
+
+**Why this prompt works.** It states the number of tests. One test at the 5% level is very different from 1,000 tests.
+
+## Check: Try It Where You Know the Answer
+
+A typical AI answer: *"Count the p-values below 0.05."* We test this method with random numbers, in which **no** gene differs:
+
+```{r,echo=TRUE}
+set.seed(2027)
+expression <- matrix(rnorm(1000 * 10), nrow = 1000)
+p <- apply(expression, 1, function(gene) t.test(gene[1:5], gene[6:10])$p.value)
+sum(p < 0.05)
+```
+
+The method reports 41 genes, and all of them are false. With 1,000 tests at the 5% level, we expect up to about 50 false results even when nothing differs.
+
+## Fix and Explain: Adjust for Many Tests
+
+```{r,echo=TRUE}
+sum(p.adjust(p, method = "BH") < 0.05)
+```
+
+**Explain.** The Benjamini–Hochberg method (`"BH"`) adjusts the p-values for the number of tests. It correctly reports no genes here.
+
+::: {.callout-tip}
+**Your turn.** Add 2 to samples 6–10 of the first 50 genes, so that these genes really differ. How many of the 50 does the adjusted method find? Ask an AI tool why it misses some.
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 25 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

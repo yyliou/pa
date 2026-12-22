@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 23: Time Series Analysis"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -137,8 +137,52 @@ Time-series methods connect to several other topics:
 
 The `ts` class from Chapter 7 assumes equally spaced observations. The `zoo` and `xts` packages handle irregular dates and daily or intraday data.
 
+# AI Lab
+
+## Ask: Forecast the Next Year
+
+**Task.** Forecast the monthly number of airline passengers in 1960.
+
+**Prompt**
+
+> `AirPassengers` is a monthly series with a trend and a yearly pattern. Use 1949–1959 to forecast 1960. Compare the average error with a simple rule: the same month of the previous year.
+
+**Why this prompt works.** It describes the pattern, keeps the last year for testing, and gives a simple rule to beat.
+
+## Check: Compare with a Simple Rule
+
+A typical AI answer to a shorter prompt is a straight trend line:
+
+```{r,echo=TRUE}
+past   <- data.frame(passengers = AirPassengers[1:132], time = 1:132,
+                     month = factor(rep(1:12, 11)))
+future <- data.frame(time = 133:144, month = factor(1:12))
+actual <- AirPassengers[133:144]
+average_error <- function(forecast) mean(abs(actual - forecast))
+
+trend <- lm(passengers ~ time, data = past)
+average_error(predict(trend, future))       # the AI's trend line
+average_error(AirPassengers[121:132])       # same month of last year
+```
+
+The simple rule has the smaller error. The trend line ignores the busy summer months.
+
+## Fix and Explain: Add the Yearly Pattern
+
+```{r,echo=TRUE}
+seasonal <- lm(log(passengers) ~ time + month, data = past)
+average_error(exp(predict(seasonal, future)))
+```
+
+**Explain.** `month` gives each month its own level. The logarithm lets the summer peak grow together with the series. The average error falls to about 35 thousand passengers a month, which is better than both earlier forecasts.
+
+::: {.callout-tip}
+**Your turn.** An AI tool suggests choosing 12 **random** months for the test instead of the last 12. Why is this a poor test of a forecast?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 23 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

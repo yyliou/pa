@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 6: R Syntax"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -603,8 +603,55 @@ Style is not syntax, but it decides whether others, and you later on, can read y
 
 Older code often uses periods in names (`unit.price`). Any consistent style is acceptable. Mixing styles is what makes code hard to read.
 
+# AI Lab
+
+## Ask: A Function with Test Cases
+
+**Task.** Add up a numeric vector with a `for` loop.
+
+**Prompt**
+
+> Write an R function `total_sales(x)` that adds up a numeric vector with a `for` loop. It must also work when `x` is empty. Give me three test cases with the expected results.
+
+**Why this prompt works.** It names an unusual case (an empty vector) and asks for tests. Errors in AI code are often found in unusual cases.
+
+## Check: Test the Unusual Case
+
+A typical AI answer to a shorter prompt:
+
+```{r,echo=TRUE}
+total_sales <- function(x) {
+  total <- 0
+  for (i in 1:length(x)) total <- total + x[i]
+  total
+}
+total_sales(c(120, 95, 143))   # expected: 358
+total_sales(numeric(0))        # expected: 0
+```
+
+The first test passes and the second fails. An empty vector has length 0, and `1:0` is not empty. It is the vector `1, 0`, so the loop runs twice.
+
+## Fix and Explain: Use `seq_along()`
+
+```{r,echo=TRUE}
+total_sales <- function(x) {
+  total <- 0
+  for (i in seq_along(x)) total <- total + x[i]
+  total
+}
+total_sales(numeric(0))
+total_sales(c(120, 95, 143)) == sum(c(120, 95, 143))
+```
+
+**Explain.** `seq_along(x)` gives one index per element and nothing for an empty vector. `sum()` is a second way to get the answer, so we can use it as a check.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool for a function `largest(x)` that finds the largest value with a loop. Test it with `c(-5, -2, -9)`. Does it return -2 or 0?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 6 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

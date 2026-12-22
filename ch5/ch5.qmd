@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 5: An Overview of the R Language"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -240,7 +240,7 @@ typeof(x)
 
 Note the quotes around `"10"` and `"30"`. They are no longer numbers, so `x[1] + 1` would now fail. Formal (S4) classes can also define their own conversion rules (Chapter 10).
 
-## The Coercion Rules
+## The Coercion Rules {.tight}
 
 When types are mixed, R converts to the **most general type** that can hold all the values. From least to most general:
 
@@ -347,8 +347,52 @@ deparse(quote(`[`(city, 2)))
 **Tools for the rest of the course:** `quote()`, `typeof()`, `class()` and `str()` let you see what R is really doing. When R surprises you, inspect the objects involved with them.
 :::
 
+# AI Lab
+
+## Ask: An Average with a Missing Day
+
+**Task.** Four daily temperatures were planned, but one was never recorded. Find the average.
+
+**Prompt**
+
+> In R, `temps <- c(31, 29, NA, 33)` holds daily temperatures. One day was not recorded. Give me the average of the recorded days, and tell me how you treat the missing day.
+
+**Why this prompt works.** It says what `NA` means here. It also asks the AI to state its choice, so you can decide whether you agree.
+
+## Check: Did the Code Do Anything?
+
+A typical AI answer: *"Replace the missing value with 0 first."*
+
+```{r,echo=TRUE}
+temps <- c(31, 29, NA, 33)
+temps[temps == NA] <- 0
+temps
+```
+
+There is no error, but the `NA` is still there. Any comparison with `NA` gives `NA`, so no element was selected.
+
+The idea is also wrong. Zero degrees is a real temperature, and it would pull the average down:
+
+```{r,echo=TRUE}
+mean(c(31, 29, 0, 33))
+```
+
+## Fix and Explain: Leave the Missing Day Out
+
+```{r,echo=TRUE}
+mean(temps, na.rm = TRUE)
+sum(is.na(temps))
+```
+
+**Explain.** The average of the three recorded days is 31 degrees. One day is missing. A reader needs both facts.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool how many values are missing in `airquality$Ozone`, and ask for the code. Run the code and compare the result with the number the AI gave you.
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 5 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

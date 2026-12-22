@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 11: Saving, Loading, and Editing Data"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -183,7 +183,7 @@ str(shop)       # check that each column has the expected type
 | `colClasses` | the class to use for each column | `NA` (guess) |
 | `nrows` | maximum number of rows to read | `-1` (all) |
 
-## read.table Arguments (2)
+## read.table Arguments (2) {.tight}
 
 | Argument | Meaning | Default |
 |---|---|---|
@@ -318,7 +318,7 @@ For current file versions, the **haven** package (`read_sav()`, `read_dta()`, `r
 
 # Exporting Data
 
-## write.table and Friends
+## write.table and Friends {.tight}
 
 Exporting is the reverse trip. `write.table()` writes a data frame to a text file, and `write.csv()` and `write.csv2()` come with settings for CSV files:
 
@@ -343,7 +343,7 @@ write.csv(shop, file = "shop_export.csv", row.names = FALSE)
 
 # Importing Data from Databases
 
-## Strategy: Export Then Import — or Connect
+## Strategy: Export Then Import — or Connect {.tight}
 
 Companies usually keep their data in relational databases. There are two ways to get it into R:
 
@@ -510,8 +510,48 @@ A few more tools that build on the ideas above:
 - **TSdbi** is an interface specialized for storing and retrieving time series.
 - **sparklyr** connects R to Spark clusters for very large data. Chapter 26 discusses distributed computing.
 
+# AI Lab
+
+## Ask: Show the First Lines of the File
+
+**Task.** Read a CSV file in which store numbers begin with zeros.
+
+**Prompt**
+
+> My CSV file starts with these lines: `store_id,city,sales`, then `0012,Taipei,820`, then `0105,Tainan,455`. Write R code to read it. Keep `store_id` exactly as written.
+
+**Why this prompt works.** The first lines show the separator, the header and the type of each column. They must not contain personal data. Replace real values with invented ones if necessary.
+
+## Check: Compare the Import with the File
+
+A typical AI answer to a shorter prompt:
+
+```{r,echo=TRUE}
+store_file <- tempfile(fileext = ".csv")
+writeLines(c("store_id,city,sales", "0012,Taipei,820", "0105,Tainan,455"),
+           store_file)
+read.csv(store_file)
+```
+
+The numbers of the stores changed from `0012` to `12` and from `0105` to `105`. R read the column as numbers, and numbers have no leading zeros. Another table that uses `0012` would no longer match.
+
+## Fix and Explain: Set the Column Type
+
+```{r,echo=TRUE}
+stores <- read.csv(store_file, colClasses = c(store_id = "character"))
+stores
+str(stores)
+```
+
+**Explain.** A store number is a label, not a quantity. We never add store numbers together, so the column should be text.
+
+::: {.callout-tip}
+**Your turn.** Make a small CSV file with invented mobile numbers such as `0912345678`. Ask an AI tool to read it. Does its code keep the first zero? Which other columns in business data need the same care?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 11 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

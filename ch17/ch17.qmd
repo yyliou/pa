@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 17: Probability Distributions"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -154,8 +154,52 @@ qbirthday(0.5)                  # people needed for a 50% shared birthday
 **The d-p-q-r grid is your map.** Test statistics (Chapter 18) live in `pt`/`pf`/`pchisq`; confidence intervals in `qt`/`qnorm`; simulations in `r*`. Whenever a formula says "compare to the χ² distribution with k degrees of freedom," the R translation is one `pchisq` call.
 :::
 
+# AI Lab
+
+## Ask: At Least Three Buyers
+
+**Task.** Each visitor buys with probability 0.2. There are 10 visitors. How likely are **at least 3** purchases?
+
+**Prompt**
+
+> Each of 10 visitors buys with probability 0.2, independently of the others. In R, find the probability of **at least 3** purchases. Then check the answer with a simulation.
+
+**Why this prompt works.** It states every assumption and asks for a second method. Two methods that agree are stronger evidence than one.
+
+## Check: Simulate It
+
+A typical AI answer:
+
+```{r,echo=TRUE}
+1 - pbinom(3, size = 10, prob = 0.2)
+```
+
+Simulate 100,000 days with 10 visitors each and count the days with 3 or more purchases:
+
+```{r,echo=TRUE}
+set.seed(2027)
+purchases <- rbinom(100000, size = 10, prob = 0.2)
+mean(purchases >= 3)
+```
+
+The two results are far apart, so at least one of them is wrong.
+
+## Fix and Explain: Which Values Are Included?
+
+```{r,echo=TRUE}
+1 - pbinom(2, size = 10, prob = 0.2)
+sum(dbinom(3:10, size = 10, prob = 0.2))
+```
+
+**Explain.** `pbinom(3, ...)` is the probability of 3 **or fewer**. Subtracting it from 1 leaves 4 or more. For "at least 3" we must subtract the probability of 2 or fewer. The result now agrees with the simulation.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool for the probability of **fewer than 2** purchases. Check it with the simulated values in `purchases`.
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 17 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

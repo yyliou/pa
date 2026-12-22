@@ -1,5 +1,5 @@
 ---
-title: "程式設計與應用"
+title: "程式思維與AI應用"
 subtitle: "第十章：物件導向程式設計"
 author: "劉昱佑"
 institute: "實踐大學"
@@ -290,7 +290,7 @@ slot(acct, "currency", check = FALSE) <- 99   # 略過型別檢查：請避免
 | `replace` | 指派 `as(obj, "Class") <- value` 時使用的函式 |
 | `where` | 儲存定義的環境 |
 
-## setGeneric 與 setMethod：完整的引數
+## setGeneric 與 setMethod：完整的引數 {.tight}
 
 `setGeneric(name, def = , group = list(), valueClass = character(), where = , package = , signature = , useAsDefault = , ...)`：
 
@@ -405,7 +405,7 @@ o@receipt
 - `test`：是否逐一檢查每個物件的繼承關係，適用於類別向量會變動的 S3 類別；
 - `S4Class`：作為基礎的 S4 類別定義。
 
-## 找出隱藏的 S3 方法
+## 找出隱藏的 S3 方法 {.tight}
 
 套件常常不匯出（export）它們的 S3 方法：R 可以分派到這些方法，你卻無法直接用名稱呼叫。`methods()` 會列出某個類別可用的方法：
 
@@ -427,8 +427,57 @@ getAnywhere("print.lm")
 **其他物件系統。** 還有套件提供其他選擇：**R6** 的物件可以就地修改（類似 Python 或 Java）；**S7** 則是設計來結合 S3 與 S4 優點的後繼系統。本章的概念（類別、方法、分派、繼承）都能直接套用到它們身上。
 :::
 
+# AI 實作
+
+## 提問：從帳戶提款
+
+**任務。** 寫一個函式，從 S3 的 `account` 物件提款。
+
+**提示詞**
+
+> 在 R 裡，`acc` 是類別為 `account` 的 S3 物件，包含 `owner` 和 `balance` 兩個元素。請寫 `withdraw(account, amount)`。餘額不足時要以錯誤停止。請示範怎麼呼叫，才能更新 `acc`。
+
+**這個提示詞好在哪裡。** 它說明了程式語言和物件系統，也寫出規則，並詢問函式該怎麼使用。
+
+## 檢查：物件真的改變了嗎？
+
+AI 常見的答案。它以為 `acc` 會直接被修改，就像 Python 的物件一樣：
+
+```{r,echo=TRUE}
+acc <- structure(list(owner = "Mia", balance = 1000), class = "account")
+withdraw <- function(account, amount) {
+  account$balance <- account$balance - amount
+  account
+}
+result <- withdraw(acc, 200)
+acc$balance                       # 預期：800
+withdraw(acc, 5000)$balance       # 預期：出現錯誤
+```
+
+兩項檢查都沒有通過。`acc` 仍然是 1000，而且函式允許餘額變成負數。
+
+## 修正與說明：先檢查餘額，再指派結果
+
+```{r,echo=TRUE,error=TRUE}
+withdraw <- function(account, amount) {
+  if (amount > account$balance) stop("The balance is too small.")
+  account$balance <- account$balance - amount
+  account
+}
+acc <- withdraw(acc, 200)
+acc$balance
+withdraw(acc, 5000)
+```
+
+**說明。** R 的函式處理的是複本（第五章）。把結果指派給 `acc`，新的餘額才會留下來。
+
+::: {.callout-tip}
+**換你試試。** 請 AI 寫一個 `print` 方法，用一行顯示帳戶所有人和餘額。確認輸入 `acc` 時會用到它。
+:::
+
 ## 版權聲明
 
 - **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 10 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
 - **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
 - **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。
+- **AI 實作。** 文中的 AI 答案是為本課程撰寫的示範，用來說明常見的錯誤，並非引用自任何 AI 工具。

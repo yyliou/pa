@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 20: Regression Models"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -84,7 +84,7 @@ savings_fit
 
 Printing the fit shows only the call and the coefficients. Everything else comes from **helper functions** applied to the model object, as the next slides show.
 
-## Inspecting a Model: summary
+## Inspecting a Model: summary {.tight}
 
 ```{r,echo=TRUE}
 summary(savings_fit)
@@ -107,7 +107,7 @@ confint(savings_fit)            # 95% confidence intervals for the coefficients
 
 Others: `vcov()` (covariance matrix of the coefficients), `deviance()` (residual sum of squares), `anova()` (ANOVA table), `influence.measures()` (influential observations) and `effects()`.
 
-## Predicting New Values
+## Predicting New Values {.tight}
 
 `predict(object, newdata, interval = c("none", "confidence", "prediction"), level = 0.95)` applies the model to new data. A **confidence** interval covers the *average* savings rate of countries with these characteristics. A **prediction** interval covers a *single* new country and is therefore wider:
 
@@ -261,8 +261,45 @@ Tree-based methods can also predict numeric values (details in Chapters 21–22)
 **Regression is a cycle, not one function call.** Fit with `lm()`, read `summary()`, check `plot()`, then improve with `update()` by adding, dropping or transforming terms. Turn to robust, penalized or nonlinear methods when the diagnostics call for them.
 :::
 
+# AI Lab
+
+## Ask: Predict a Heavy Truck
+
+**Task.** Use a regression of fuel economy on weight for a new vehicle.
+
+**Prompt**
+
+> In R, `fit <- lm(mpg ~ wt, data = mtcars)`, where `wt` is in 1,000 lbs. Can I use `fit` to predict `mpg` for a truck of 8,000 lbs? Show the prediction, and tell me whether I should trust it.
+
+**Why this prompt works.** It asks whether the model fits the purpose, not only for a number.
+
+## Check: Is the Prediction Possible?
+
+A typical AI answer: *"The truck will reach −5.5 miles per gallon."*
+
+```{r,echo=TRUE}
+fit <- lm(mpg ~ wt, data = mtcars)
+predict(fit, data.frame(wt = 8))
+range(mtcars$wt)
+```
+
+Miles per gallon cannot be negative. The heaviest car in the data weighs 5,424 lbs. The model has never seen a vehicle of 8,000 lbs, and the straight line does not have to continue that far.
+
+## Fix and Explain: Stay Within the Data
+
+```{r,echo=TRUE}
+predict(fit, data.frame(wt = 3.5), interval = "prediction")
+```
+
+**Explain.** For a car of 3,500 lbs we predict about 18.6 miles per gallon, with a range of about 12 to 25. We make no prediction for 8,000 lbs, because these data cannot support one.
+
+::: {.callout-tip}
+**Your turn.** The slope is −5.3. Ask an AI tool whether removing 1,000 lbs from a car would add 5.3 miles per gallon. In what other ways do light and heavy cars differ?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 20 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 24: Optimizing R Programs"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -154,8 +154,47 @@ Compiling a function yourself with `cmpfun(f)` therefore seldom gives extra spee
 **An order for speeding up code.** (1) Vectorize. (2) Use built-in functions and matrix algebra. (3) Create vectors at full size before filling them, and use environments for frequent lookups. (4) Only then run work in parallel (Chapter 26) or rewrite the slowest function in C++ with `Rcpp`. Measure again after each step, and stop when the code is fast enough.
 :::
 
+# AI Lab
+
+## Ask: Make a Loop Faster
+
+**Task.** Square one million numbers faster than a loop does.
+
+**Prompt**
+
+> This R loop squares the numbers in `x`: `for (i in seq_along(x)) y[i] <- x[i]^2`. Suggest a faster version that gives the identical result. Show how to measure the time of both versions.
+
+**Why this prompt works.** It asks for proof of two things. The new code must be faster, and its result must be the same.
+
+## Check: Measure the Claim
+
+A typical AI answer: *"Loops are slow in R. Use `sapply()`, which is much faster."*
+
+```{r,echo=TRUE}
+x <- runif(1e6)
+y <- numeric(length(x))
+system.time(for (i in seq_along(x)) y[i] <- x[i]^2)[["elapsed"]]
+system.time(y_sapply <- sapply(x, function(v) v^2))[["elapsed"]]
+```
+
+`sapply()` is **slower** here. It still calls an R function once for every element. The exact times differ between computers, so measure on your own.
+
+## Fix and Explain: Use the Whole Vector
+
+```{r,echo=TRUE}
+system.time(y_vector <- x^2)[["elapsed"]]
+identical(y, y_vector)
+```
+
+**Explain.** `x^2` handles the whole vector in one call to fast C code. `identical()` confirms that the result did not change.
+
+::: {.callout-tip}
+**Your turn.** Choose one loop from your earlier exercises. Ask an AI tool for a faster version, then measure both. Is the time you save worth it if the code becomes harder to read?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 24 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 21: Classification Models"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -53,7 +53,7 @@ The chapter moves from linear methods (logistic regression, discriminant analysi
 
 # Linear Classification Models
 
-## Logistic Regression
+## Logistic Regression {.tight}
 
 For a **binary** response, the standard model is a `glm()` with `family = binomial`. It models the log-odds of "Yes" as a linear function of the predictors:
 
@@ -184,8 +184,54 @@ mean(knn(train_x, test_x, cl = Pima.tr$type, k = 15) == Pima.te$type)
 **No method always wins.** On these 200 training cases, logistic regression and LDA (80% correct) beat the tree (73%) and kNN (77%). Ensembles such as random forests often win on larger data sets. Always compare models on data they were **not** trained on (a test set or cross-validation), and look at the confusion matrix, not only overall accuracy. Here, missing a diabetic patient is worse than a false alarm.
 :::
 
+# AI Lab
+
+## Ask: How Good Is the Classifier?
+
+**Task.** Classify the women in `Pima.tr` with the nearest-neighbor method, and judge the result.
+
+**Prompt**
+
+> Use `knn()` from the class package with `Pima.tr` and `Pima.te` (package MASS) to predict `type`. Report the accuracy on data that the model has **not** seen. Compare it with always guessing the most common class.
+
+**Why this prompt works.** It says which data to use for the evaluation and gives a simple rule to beat.
+
+## Check: Which Data Were Used?
+
+A typical AI answer: *"The model is 100% accurate."*
+
+```{r,echo=TRUE}
+library(class); library(MASS)
+train <- Pima.tr[, 1:7]
+test  <- Pima.te[, 1:7]
+set.seed(2027)
+mean(knn(train, train, cl = Pima.tr$type, k = 1) == Pima.tr$type)
+```
+
+The model was tested on the same women it learned from. With `k = 1`, each woman is her own nearest neighbor. A result of 100% should make you suspicious. Now use new data:
+
+```{r,echo=TRUE}
+mean(knn(train, test, cl = Pima.tr$type, k = 1) == Pima.te$type)
+mean(Pima.te$type == "No")     # always guess "No"
+```
+
+## Fix and Explain: Standardize and Use More Neighbors
+
+```{r,echo=TRUE}
+train_z <- scale(train)
+test_z  <- scale(test, attr(train_z, "scaled:center"), attr(train_z, "scaled:scale"))
+mean(knn(train_z, test_z, cl = Pima.tr$type, k = 15) == Pima.te$type)
+```
+
+**Explain.** On new data, the first model was right for 68% of the women. Always guessing "No" is right for 67%, so the model was almost useless. With standardized columns and 15 neighbors the share is 77%.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool to choose the best `k`. Which data does it use for the choice? Explain why `Pima.te` should not be used to choose `k` **and** to report the final accuracy.
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 21 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

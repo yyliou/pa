@@ -1,5 +1,5 @@
 ---
-title: "程式設計與應用"
+title: "程式思維與AI應用"
 subtitle: "第二十三章：時間序列分析"
 author: "劉昱佑"
 institute: "實踐大學"
@@ -137,8 +137,52 @@ round(exp(predict(air_fit, n.ahead = 6)$pred))   # 轉回旅客人數
 
 第七章的 `ts` 類別假設觀察值的間隔相等；`zoo` 和 `xts` 套件可以處理不規則的日期，以及每日或日內的資料。
 
+# AI 實作
+
+## 提問：預測下一年
+
+**任務。** 預測 1960 年每個月的航空旅客人數。
+
+**提示詞**
+
+> `AirPassengers` 是有趨勢、也有年度週期的月資料。請用 1949–1959 年的資料預測 1960 年，並把平均誤差和一個簡單的規則比較：直接用前一年同月的數字。
+
+**這個提示詞好在哪裡。** 它描述了資料的樣貌，保留最後一年用來測試，還給了一個簡單的比較標準。
+
+## 檢查：和簡單的規則比較
+
+用較短的提示詞提問時，AI 常見的答案是一條趨勢直線：
+
+```{r,echo=TRUE}
+past   <- data.frame(passengers = AirPassengers[1:132], time = 1:132,
+                     month = factor(rep(1:12, 11)))
+future <- data.frame(time = 133:144, month = factor(1:12))
+actual <- AirPassengers[133:144]
+average_error <- function(forecast) mean(abs(actual - forecast))
+
+trend <- lm(passengers ~ time, data = past)
+average_error(predict(trend, future))       # AI 的趨勢直線
+average_error(AirPassengers[121:132])       # 前一年同月
+```
+
+簡單規則的誤差反而比較小，因為趨勢直線忽略了夏季的旺季。
+
+## 修正與說明：加入年度週期
+
+```{r,echo=TRUE}
+seasonal <- lm(log(passengers) ~ time + month, data = past)
+average_error(exp(predict(seasonal, future)))
+```
+
+**說明。** `month` 讓每個月有自己的水準，取對數則讓夏季的高峰隨著整體人數一起變大。平均誤差降到每月約 35 千人，比前兩種預測都好。
+
+::: {.callout-tip}
+**換你試試。** AI 建議**隨機**挑 12 個月來測試，而不是用最後 12 個月。為什麼這樣不適合用來評估預測？
+:::
+
 ## 版權聲明
 
 - **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 23 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
 - **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
 - **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。
+- **AI 實作。** 文中的 AI 答案是為本課程撰寫的示範，用來說明常見的錯誤，並非引用自任何 AI 工具。

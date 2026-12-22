@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 18: Statistical Tests"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -296,8 +296,48 @@ friedman.test(ratings)
 
 Blend A receives the highest score (or ties for it) from every judge, and the blends differ significantly (p = 0.011). Ranking within each judge removes differences in how generous the judges are.
 
+# AI Lab
+
+## Ask: Did the Promotion Change Sales?
+
+**Task.** Eight stores report weekly sales (NT$ thousand) before and after a promotion.
+
+**Prompt**
+
+> Eight stores reported weekly sales before and after a promotion. `before[i]` and `after[i]` belong to the **same store**. Did average sales change? Choose a test in R and explain why it fits these data.
+
+**Why this prompt works.** It explains how the data were collected. The numbers alone do not show that the two columns belong together.
+
+## Check: Does the Test Fit the Data?
+
+A typical AI answer: *"The p-value is 0.59, so the promotion does not work."*
+
+```{r,echo=TRUE}
+before <- c(52, 61, 45, 70, 58, 66, 49, 73)
+after  <- c(55, 63, 49, 71, 62, 68, 53, 74)
+t.test(before, after)$p.value
+after - before
+```
+
+Sales rose in **every** store, which does not fit the AI's conclusion. This test treats the 16 numbers as 16 different stores. The large differences between stores hide the small rise within each store.
+
+## Fix and Explain: Compare Each Store with Itself
+
+```{r,echo=TRUE}
+paired <- t.test(after, before, paired = TRUE)
+paired$estimate
+paired$p.value
+```
+
+**Explain.** Average sales rose by about 2.6 thousand, and a rise like this would be unusual if nothing had changed. The test does not prove that the promotion caused the rise. There is no group of stores without a promotion to compare with.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool to explain a p-value of 0.03 in one sentence. Does it say "a 3% chance that the null hypothesis is true"? If so, what is wrong with that sentence?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 18 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

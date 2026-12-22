@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 13: Graphics"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -65,7 +65,7 @@ plot(airquality$Temp, airquality$Ozone)
 
 Each point is one day. Hotter days tend to have higher ozone levels. Days with a missing ozone value (`NA`) are simply left out.
 
-## plot.default: Arguments
+## plot.default: Arguments {.tight}
 
 ```{r,eval=FALSE,echo=TRUE}
 plot(x, y = NULL, type = "p", xlim = NULL, ylim = NULL, log = "",
@@ -386,7 +386,7 @@ barplot(WorldPhones["1961", ], main = "Bar chart", las = 2)
 par(op)
 ```
 
-## Text, Lines, Colors, Axes, Points
+## Text, Lines, Colors, Axes, Points {.tight}
 
 - **Text:** `cex` scales all text, and `cex.axis`, `cex.lab`, `cex.main` and `cex.sub` scale single parts. `font` sets the style (1 plain, 2 bold, 3 italic) and `family` the typeface. `adj` aligns text, and `srt` rotates it.
 - **Lines:** `lty` sets the type (0 blank, 1 solid, 2 dashed, 3 dotted, 4 dot-dash, 5 long dash, 6 two-dash), `lwd` the width, and `lend` and `ljoin` the line ends and joins. `bty` sets the frame style (`"o"`, `"l"`, `"n"`, ...).
@@ -440,8 +440,48 @@ Other shapes: `polygon(x, y)` for any closed shape, `segments(x0, y0, x1, y1)` f
 - **`box(which = "plot", lty = "solid")`** draws a frame around the plot, figure, inner or outer region.
 - **`trans3d(x, y, z, pmat)`** converts 3-D coordinates into 2-D positions on a `persp()` chart. `persp()` returns the needed matrix `pmat`, so you can add points or lines to the surface.
 
+# AI Lab
+
+## Ask: A Chart for a Manager
+
+**Task.** Compare the sales of three stores.
+
+**Prompt**
+
+> Draw a bar chart in base R of sales in three stores: Taipei 104, Taichung 100, Tainan 98 (NT$ thousand). The reader is a manager who wants to compare the stores. Start the axis at 0 and show the unit.
+
+**Why this prompt works.** It names the reader, the purpose and the unit. It also fixes the start of the axis, which matters for bar charts.
+
+## Check: Is the Picture Fair? {.fit-b}
+
+A typical AI answer: *"I adjusted the axis to make the differences clearer."*
+
+```{r,echo=TRUE,fig.width=7,fig.height=3}
+sales <- c(Taipei = 104, Taichung = 100, Tainan = 98)
+barplot(sales, ylim = c(95, 105), xpd = FALSE)
+```
+
+The Taipei bar is three times as tall as the Tainan bar. The real difference is 6%:
+
+```{r,echo=TRUE}
+sales[["Taipei"]] / sales[["Tainan"]]
+```
+
+## Fix and Explain: Start Bars at Zero {.fit-a}
+
+```{r,echo=TRUE,fig.width=7,fig.height=3.4}
+barplot(sales, ylim = c(0, 120), ylab = "Sales (NT$ thousand)")
+```
+
+**Explain.** Readers compare the lengths of bars. The lengths are correct only when the axis starts at 0. The three stores have similar sales.
+
+::: {.callout-tip}
+**Your turn.** Ask an AI tool for a pie chart of the same data. Show it to a classmate without the numbers. Can your classmate rank the stores?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 13 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

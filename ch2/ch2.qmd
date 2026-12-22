@@ -1,5 +1,5 @@
 ---
-title: "Programming for Applications"
+title: "Programming Mindset and Applied AI"
 subtitle: "Chapter 2: The R User Interface"
 author: "Yu-You Liou (NTU)"
 institute: "Shih Chien University"
@@ -265,8 +265,48 @@ All of these use the same R interpreter, so the language you learn in this cours
 **Try it now.** Open R (or RStudio), type a few arithmetic expressions, press the up arrow, edit, re-run. Five minutes of play makes the next chapter twice as easy.
 :::
 
+# AI Lab
+
+## Ask: The Console Shows `+`
+
+**Task.** You typed a line and pressed Enter. The console now shows `+` instead of `>`, and nothing you type seems to work.
+
+**Prompt**
+
+> I typed `mean(c(85, 90, 78)` in the R console and pressed Enter. The prompt changed from `>` to `+`. What does this mean, and how do I get back to `>`?
+
+**Why this prompt works.** It gives the exact line and the exact change on the screen. "My R is broken" would give the AI nothing to work with.
+
+## Check: Has R Really Frozen?
+
+A typical wrong answer: *"R has frozen. Close it and install R again."*
+
+Test the claim before you follow it. `parse()` reads code without running it, so it shows how R understands the line:
+
+```{r,echo=TRUE,error=TRUE}
+parse(text = "mean(c(85, 90, 78)")
+```
+
+"Unexpected end of input" means the line is not finished. There are two opening parentheses and only one closing parenthesis. R is waiting for the rest.
+
+## Fix and Explain: Finish the Line
+
+```{r,echo=TRUE}
+mean(c(85, 90, 78))
+```
+
+- To finish the line, type the missing `)` and press Enter.
+- To cancel it, press **Esc**, or **Ctrl+C** in a terminal window.
+
+**Explain.** The `+` is not an error. It is the continuation prompt, and it appears whenever an expression is incomplete.
+
+::: {.callout-tip}
+**Your turn.** Type `"Shih Chien` without the closing quote. Predict what the console will show. Then ask an AI tool to explain it. Is anything missing from its explanation?
+:::
+
 ## Copyright Notice
 
 - **Source.** The topics of this chapter follow Chapter 2 of Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference* (2nd ed.). O'Reilly Media. The slides do not reproduce the book. Their text and examples were written for this course, using data sets that come with R or with the packages named on the slides, cited public data, or small made-up data.
 - **Software and data.** R and its packages are distributed under their own licenses, mostly the GNU GPL. The help page of each built-in data set gives its original source, for example `?mtcars`.
 - **Use.** These slides are for teaching only and may not be used for commercial purposes. When you share or adapt them, credit this course and the sources above.
+- **AI Lab.** The sample AI answers were written for this course to show common mistakes. They are not quotations from an AI tool.

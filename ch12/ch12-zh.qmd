@@ -1,5 +1,5 @@
 ---
-title: "程式設計與應用"
+title: "程式思維與AI應用"
 subtitle: "第十二章：資料整備"
 author: "劉昱佑"
 institute: "實踐大學"
@@ -149,7 +149,7 @@ merge(visits, stores)[1:4, ]
 
 `merge()` 預設會依**所有同名的欄位**比對資料列，這裡只有 `store`。新竹沒有來客資料，所以不會出現在結果中（見下一頁的 `all`）。
 
-## merge：引數與合併方式
+## merge：引數與合併方式 {.tight}
 
 ```{r,eval=FALSE,echo=TRUE}
 merge(x, y, by =, by.x =, by.y =, all =, all.x =, all.y =,
@@ -513,7 +513,7 @@ reshape(two_values, idvar = "store", timevar = "month",
         direction = "wide")[, 1:5]
 ```
 
-## reshape：引數
+## reshape：引數 {.tight}
 
 `reshape()` 是兩個函式合而為一：`direction = "wide"` 需要 `idvar` 和 `timevar`；`direction = "long"` 需要 `varying`：
 
@@ -552,7 +552,7 @@ cast(molten, variable ~ store, fun.aggregate = sum)
 
 公式說明哪些放在列（左邊）、哪些放在欄（右邊）。同一格有好幾個值時，用 `fun.aggregate` 合併，這裡是把三個月加總。公式裡加上 `|`，例如 `month ~ variable | store`，會傳回一個串列，每家門市一張表。
 
-## melt 與 cast 的引數
+## melt 與 cast 的引數 {.tight}
 
 `melt.data.frame(data, id.vars, measure.vars, variable_name = "variable", na.rm = !preserve.na, preserve.na = TRUE, ...)`：
 
@@ -637,8 +637,51 @@ do.call(order, visits)
 visits[do.call(order, visits), c("store", "month", "revenue")][1:4, ]
 ```
 
+# AI 實作
+
+## 提問：每位顧客的消費總額
+
+**任務。** 把顧客名單和訂單合併起來。
+
+**提示詞**
+
+> `customers` 每一列是一位顧客（`id`、`name`），`orders` 每一列是一筆訂單（`id`、`amount`）。有些顧客沒有訂單。請給我每位顧客一列、包含消費總額的結果，沒有訂單的顧客填 0。
+
+**這個提示詞好在哪裡。** 它說明了兩張表和結果裡，一列各代表什麼，也說明沒有訂單的顧客要怎麼處理。
+
+## 檢查：數一數有幾列
+
+用較短的提示詞提問時，AI 常見的答案：
+
+```{r,echo=TRUE}
+customers <- data.frame(id = 1:4, name = c("Mia", "Ben", "Cai", "Dan"))
+orders    <- data.frame(id = c(1, 1, 3), amount = c(300, 150, 500))
+totals <- aggregate(amount ~ name, data = merge(customers, orders), FUN = sum)
+totals
+nrow(customers) == nrow(totals)
+```
+
+顧客有四位，結果卻只有兩列。`merge()` 只留下**兩張表都有**的 id，所以 Ben 和 Dan 不見了，而且沒有任何警告。
+
+## 修正與說明：保留每一位顧客
+
+```{r,echo=TRUE}
+combined <- merge(customers, orders, all.x = TRUE)
+combined$amount[is.na(combined$amount)] <- 0
+totals <- aggregate(amount ~ name, data = combined, FUN = sum)
+totals
+sum(totals$amount) == sum(orders$amount)
+```
+
+**說明。** `all.x = TRUE` 保留所有顧客。Ben 和 Dan 沒有買東西，所以是 0。總額仍然和 `orders` 的總額相同。
+
+::: {.callout-tip}
+**換你試試。** 加上一筆 `id = 9` 的訂單，而 `customers` 裡沒有這個 id。哪一項檢查會發現問題？問問 AI 會怎麼處理這筆訂單。
+:::
+
 ## 版權聲明
 
 - **來源。** 本章的主題安排參考 Adler, J. (2012). *R in a Nutshell: A Desktop Quick Reference*（第二版）第 12 章，O'Reilly Media 出版。本講義並未重製該書內容：文字說明與範例皆為本課程自行撰寫，使用的資料為 R 或投影片中所列套件內附的資料集、標明出處的公開資料，或為教學自行編造的小型資料。
 - **軟體與資料。** R 及其套件依各自的授權條款散布，多數為 GNU GPL。內建資料集的原始出處列在各自的說明頁中，例如 `?mtcars`。
 - **使用規範。** 本講義僅供教學使用，不得用於商業用途。分享或改作時，請標明本課程及上述來源。
+- **AI 實作。** 文中的 AI 答案是為本課程撰寫的示範，用來說明常見的錯誤，並非引用自任何 AI 工具。
