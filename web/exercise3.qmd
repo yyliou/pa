@@ -1,0 +1,102 @@
+---
+title: "Exercise 3. Data Frames and Factors"
+subtitle: "Chapters 7–8"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex3.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+`drinks` lists the price (NT$) and the number sold of five drinks. `size` lists the cup sizes of twelve orders.
+
+```{.r .exercise-data}
+set.seed(my_seed)
+drinks <- data.frame(
+  name  = c("Black tea", "Milk tea", "Latte", "Juice", "Soda"),
+  price = sample(seq(30, 80, by = 5), 5),
+  sold  = sample(20:100, 5)
+)
+size <- factor(sample(c("S", "M", "L"), 12, replace = TRUE),
+               levels = c("L", "M", "S"))
+```
+
+::: {#data-output .r-output data-show="drinks; size"}
+:::
+
+## Question 1: A Small Data Frame
+
+Write R code for each task.
+
+**(a)** Add a column `revenue`, equal to the price times the number sold, and return the data frame.
+
+::: {.question data-question="1a"}
+```r
+drinks$revenue <- ______
+drinks
+```
+:::
+
+**(b)** The name of the drink with the highest revenue.
+
+::: {.question data-question="1b"}
+:::
+
+**(c)** The number of drinks that cost NT$50 or more.
+
+::: {.question data-question="1c"}
+:::
+
+**(d)** Which type does `class(drinks$name)` show?
+
+::: {.question data-question="1d"}
+- `"numeric"`
+- `"character"`
+- `"data.frame"`
+- `"logical"`
+:::
+
+## Question 2: Sizes in the Right Order
+
+**(a)** Create the factor again with its levels in the order S, M, L. The twelve orders stay the same.
+
+::: {.question data-question="2a"}
+```r
+factor(size, ______)
+```
+:::
+
+**(b)** What changes when you change the order of the levels?
+
+::: {.question data-question="2b"}
+- The sizes of some orders
+- The number of orders of each size
+- Only the order in which tables and charts show the sizes
+- Nothing at all
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked for a function `revenue_share(data)`. The function returns the share of each drink in the total revenue. The shares add up to 1, and the function works with any data frame that has the columns `price` and `sold`.
+
+The code in the box has two mistakes. Correct it.
+
+::: {.question data-question="3a"}
+```r
+revenue_share <- function(data) {
+  revenue <- drinks$price * drinks$sold
+  revenue / max(revenue)
+}
+```
+:::
+
+[]{#upload-page data-href="{{< var upload.ex3 >}}"}
+
+{{< include _exercise-end.qmd >}}

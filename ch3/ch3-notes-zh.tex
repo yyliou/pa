@@ -1,0 +1,1008 @@
+\documentclass[11pt]{article}
+\input{../style/notes-zh.tex}
+\chapternumber{3}
+\begin{document}
+
+\chapter{R 快速入門}\label{ch:3}
+\basedonchapter{3}
+
+\begin{goals}
+\begin{itemize}
+\item 用向量做計算，並說明兩個向量長度不同時 \R{} 會怎麼做。
+\item 用位置和名稱指定函式的引數，並寫出一個簡短的函式。
+\item 從向量、矩陣、串列與資料框中取出需要的元素。
+\item 說明什麼是類別，以及 \code{summary()} 對不同物件為什麼有不同的結果。
+\item 用 \code{lm()} 配適一條直線，並用一句話說明斜率的意思。
+\item 畫出標示完整的直方圖與散布圖。
+\item 判斷 AI 工具給的答案到底有沒有可能是對的。
+\end{itemize}
+\end{goals}
+
+本章是整個語言的導覽。這門課的每個主要觀念都會在這裡出現一次，各配一個小例子。後面的章節會再逐一深入說明，所以現在不必全部記住。閱讀時請打開 \R{}，把例子打一遍，每個例子改動一個數字，並且在按下 Enter 之前先說出你預期的結果。
+
+有一組資料會陪我們走完這一章。某間小店記錄了六個月的銷售額（新臺幣千元）。同樣的六個數字會出現在\cref{sec:vectors}、\cref{sec:variables}與\cref{sec:ailab}，方便你比較不同的程式對它們做了什麼。
+
+%------------------------------------------------------------------
+\section{基本運算}\label{sec:vectors}
+
+\subsection*{運算式}
+
+\begin{definition}[運算式]
+\textbf{運算式}（expression）是 \R{} 可以求值的一段程式碼。\textbf{求值}（evaluate）就是算出它的值。
+\end{definition}
+
+在主控台輸入一個運算式，按下 Enter，\R{} 就會求值並印出結果。運算順序與數學相同，先乘除後加減，括號最優先。
+
+\begin{rbox}
+\begin{verbatim}
+5 + 4 * 2
+# [1] 13
+(5 + 4) * 2
+# [1] 18
+2^3 / 4
+# [1] 2
+\end{verbatim}
+\end{rbox}
+
+在這份講義裡，以 \code{\#} 開頭的那幾行是上方程式碼的執行結果，不需要輸入。
+
+\subsection*{向量}
+
+上面每個答案的開頭都有 \code{[1]}，這是理解 \R{} 的第一個線索。\R{} 並沒有「單一數字」這種獨立的型態。
+
+\begin{definition}[向量]
+\textbf{向量}（vector）是一組有順序、型態相同的值，
+\[
+x=(x_1,x_2,\dots,x_n).
+\]
+$n$ 是向量的\textbf{長度}（length），$i$ 是元素 $x_i$ 的\textbf{索引}（index），也就是它的位置。
+\end{definition}
+
+單一數字就是 $n=1$ 的向量。答案前面的 \code{[1]} 表示這一行的第一個值，索引是 1。向量太長而需要換行時，每一行的開頭都會標出該行第一個值的索引。
+
+\begin{rbox}
+\begin{verbatim}
+seq(5, 150, by = 5)
+#  [1]   5  10  15  20  25  30  35  40  45  50  55  60  65  70  75  80  85
+# [18]  90  95 100 105 110 115 120 125 130 135 140 145 150
+\end{verbatim}
+\end{rbox}
+
+第二行的開頭是 \code{[18]}。這是位置，不是數值。第 18 個 5 的倍數是 90。你的螢幕上換行的位置可能不同，因為這取決於視窗的寬度。
+
+建立向量有三種常見的方法。
+
+\begin{center}\small
+\begin{tabular}[b]{@{}lll@{}}
+\toprule
+程式碼 & 結果 & 用途 \\
+\midrule
+\texttt{c(120, 95, 143)} & 120, 95, 143 & 把輸入的值合在一起 \\
+\texttt{1:5} & 1, 2, 3, 4, 5 & 連續整數 \\
+\texttt{seq(0, 1, by = 0.25)} & 0, 0.25, 0.5, 0.75, 1 & 間隔相等的數列 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{向量的運算}
+
+\begin{keypoints}[向量化運算]
+長度相同的兩個向量做運算時，是逐個元素進行的。若 $x=(x_1,\dots,x_n)$、$y=(y_1,\dots,y_n)$，則
+\[
+x+y=(x_1+y_1,\dots,x_n+y_n),\qquad x\cdot y=(x_1y_1,\dots,x_ny_n).
+\]
+\code{-}、\code{/}、\code{\^{}} 以及 \code{>} 這類比較也是如此。
+\end{keypoints}
+
+在許多語言裡，要把六個價格乘上六個數量，必須寫一個迴圈。在 \R{} 裡只要描述一次運算，程式碼幾乎和口語一樣。
+
+\begin{example}[一張訂單的金額]\label{ex:order}
+某辦公室訂購 35 元的筆記本 10 本、40 元的筆 6 支，以及 25 元的資料夾 8 個。每一項各要多少錢？整張訂單多少錢？
+\end{example}
+
+\begin{solution}
+把價格放進一個向量，數量放進另一個向量。兩者相乘就是各項的金額，\code{sum()} 再把三個值加總。三項的金額是 350、240 與 200 元，整張訂單是 790 元。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+item_price <- c(35, 40, 25)
+quantity <- c(10, 6, 8)
+item_price * quantity
+# [1] 350 240 200
+sum(item_price * quantity)
+# [1] 790
+\end{verbatim}
+\end{rbox}
+
+\subsection*{循環補齊}
+
+兩個向量的長度不同時會怎樣？\R{} 會重複使用較短的那一個。
+
+\begin{definition}[循環補齊]
+設 $x$ 的長度為 $n$，$y$ 的長度為 $m<n$。\R{} 會對 $y$ 做\textbf{循環補齊}（recycling），從頭重複使用 $y$ 的值，直到湊滿 $n$ 個，再逐個元素運算。若 $n$ 不是 $m$ 的倍數，\R{} 仍然會傳回結果，但同時印出警告。
+\end{definition}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\coordinate (A) at (0,0); \coordinate (B) at (0,-0.95); \coordinate (C) at (0,-2.1);
+\node[anchor=east, font=\small] at (-0.2,0) {$x$}; \vectorcells{A}{10,20,30,40}
+\node[anchor=east, font=\small] at (-0.2,-0.95) {$y$}; \vectorcells{B}{1,2}
+\foreach \value [count=\i from 2] in {1,2}
+  \node[draw=themecolor, dashed, minimum width=\cellwidth, minimum height=0.65cm, anchor=west, font=\small, color=proofcolor!80!black] at ($(B)+(\i*\cellwidth,0)$) {\value};
+\draw[themecolor] (-0.1,-1.5) -- (5.3,-1.5);
+\node[anchor=east, font=\small] at (-0.2,-2.1) {$x+y$}; \vectorcells{C}{11,22,31,42}
+\end{tikzpicture}
+\caption{循環補齊。$y$ 的兩個值用了兩次，虛線格子是重複使用的值。}\label{fig:recycling}
+\end{figure}
+
+\begin{rbox}
+\begin{verbatim}
+c(120, 95, 143) * 1.05
+# [1] 126.00  99.75 150.15
+c(10, 20, 30, 40) + c(1, 2)
+# [1] 11 22 31 42
+c(10, 20, 30) + c(1, 2)
+# [1] 11 22 31
+# Warning message:
+# In c(10, 20, 30) + c(1, 2) :
+#   longer object length is not a multiple of shorter object length
+\end{verbatim}
+\end{rbox}
+
+第一行只有一個數字，它會用在每個元素上。這種寫法每天都用得到，這裡是把所有的值提高 5\%。第二行就是\cref{fig:recycling}的情況，長度剛好整除，所以 \R{} 不說話。第三行的長度湊不齊，\R{} 就會印出警告。
+
+\begin{caution}
+只有一個數字的循環補齊很安全。較長的向量被循環補齊時，往往是程式寫錯了，而 \R{} 只有在長度湊不齊時才會警告。合併兩個向量之前，先問自己：兩者的長度相同嗎？或者其中一個長度是 1？如果都不是，請檢查程式。
+\end{caution}
+
+\subsection*{文字}
+
+值也可以是文字。文字要放在引號裡，一整段文字不論多長，都只算一個值。
+
+\begin{rbox}
+\begin{verbatim}
+cities <- c("Taipei", "Tokyo", "Seoul")
+length(cities)
+# [1] 3
+nchar(cities)
+# [1] 6 5 5
+\end{verbatim}
+\end{rbox}
+
+\code{length()} 計算向量有幾個元素，\code{nchar()} 計算每個元素有幾個字元。由文字組成的向量稱為\textbf{文字向量}（character vector）。
+
+同一個向量裡，所有的值型態必須相同。如果混用，\R{} 會直接轉換，而且不會警告。
+
+\begin{example}[多出來的一對引號]\label{ex:quotes}
+同事輸入三個銷售額，不小心在最後一個加上引號。這個向量還能拿來計算嗎？
+\end{example}
+
+\begin{solution}
+不能。從輸出可以看到三個值都帶有引號。143 被當成文字輸入，\R{} 就把另外兩個值也轉成文字。向量的類別變成 \code{"character"}，做乘法時會出現錯誤。\code{as.numeric()} 可以把文字轉回數字。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+typed <- c(120, 95, "143")
+typed
+# [1] "120" "95"  "143"
+class(typed)
+# [1] "character"
+typed * 2
+# Error in typed * 2 : non-numeric argument to binary operator
+as.numeric(typed) * 2
+# [1] 240 190 286
+\end{verbatim}
+\end{rbox}
+
+這種情況在實務上很常見。一整欄數字裡只要夾了一個字，例如 \code{"missing"}，整欄就會變成文字。
+
+\subsection*{註解}
+
+從 \code{\#} 到該行結尾的內容，\R{} 都會忽略。這種文字稱為\textbf{註解}（comment）。
+
+\begin{rbox}
+\begin{verbatim}
+3 * 25 + 12   # 三本筆記本和一支筆
+# [1] 87
+\end{verbatim}
+\end{rbox}
+
+註解要說明\emph{為什麼}這樣寫，因為程式碼本身已經說明了它\emph{做什麼}。變數名稱取得好，往往就不需要註解。
+
+%------------------------------------------------------------------
+\section{函式}\label{sec:functions}
+
+\subsection*{引數}
+
+\begin{definition}[函式]
+\textbf{函式}（function）接受輸入，稱為\textbf{引數}（argument），並傳回一個值。\textbf{函式呼叫}由函式名稱與括號裡的引數組成，例如 \code{sqrt(144)}。
+\end{definition}
+
+引數可以用\textbf{位置}指定，也可以用\textbf{名稱}指定。說明頁 \code{?round} 列出了引數的順序：\code{round(x, digits = 0)}。
+
+\begin{rbox}
+\begin{verbatim}
+round(3.14159, 2)
+# [1] 3.14
+round(x = 3.14159, digits = 2)
+# [1] 3.14
+round(digits = 2, x = 3.14159)
+# [1] 3.14
+round(3.14159)
+# [1] 3
+\end{verbatim}
+\end{rbox}
+
+前三行的作用相同。第一行用位置，所以順序很重要。後兩行用名稱，順序就無所謂。最後一行只給一個引數，仍然可以執行。
+
+\begin{definition}[預設值]
+\textbf{預設值}（default value）是呼叫時沒有提到某個引數，該引數所採用的值。\code{round()} 的 \code{digits} 預設為 0。
+\end{definition}
+
+\begin{keypoints}[好的呼叫習慣]
+第一個引數省略名稱，其餘引數寫出名稱，例如 \code{round(3.14159, digits = 2)}。讀的人一看就知道 2 的意思，不必再查說明頁。
+\end{keypoints}
+
+\begin{example}[位置放錯的代價]\label{ex:position}
+你想要 10 到 50、每次增加 10 的數列，於是輸入 \code{seq(10, 10, 50)}。結果會是什麼？怎麼避免這個錯誤？
+\end{example}
+
+\begin{solution}
+說明頁上的順序是 \code{seq(from, to, by)}。這個呼叫要的是「從 10 到 10、每次增加 50」，所以結果只有一個數字 10。這個呼叫本身沒有錯，因此 \R{} 不會警告。寫出名稱就能避免這種錯誤。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+seq(10, 10, 50)
+# [1] 10
+seq(from = 10, to = 50, by = 10)
+# [1] 10 20 30 40 50
+\end{verbatim}
+\end{rbox}
+
+\subsection*{運算子}
+
+\textbf{運算子}（operator）是寫在兩個引數中間的函式。加減乘除你已經會了，下表是其他很快就會用到的運算子。
+
+\begin{center}\small
+\begin{tabular}[b]{@{}llll@{}}
+\toprule
+運算子 & 意思 & 例子 & 值 \\
+\midrule
+\verb|^| & 次方 & \verb|2^10| & 1024 \\
+\verb|%%| & 除法的餘數 & \verb|17 %% 5| & 2 \\
+\verb|%/%| & 除法的整數部分 & \verb|17 %/% 5| & 3 \\
+\verb|==|、\verb|!=| & 等於、不等於 & \verb|5 == 6| & FALSE \\
+\verb|<|、\verb|<=|、\verb|>|、\verb|>=| & 小於、大於 & \verb|10 >= 10| & TRUE \\
+\verb|&|、\verb/|/ & 而且、或者 & \verb|10 > 3 & 5 > 8| & FALSE \\
+\verb|!| & 否定 & \verb|!(5 > 8)| & TRUE \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+比較的結果是 \code{TRUE} 或 \code{FALSE}，這兩個值稱為\textbf{邏輯值}（logical）。它們現在看起來不起眼，但\cref{sec:variables}會用它們挑選資料，這是資料分析裡最常做的步驟之一。
+
+\begin{example}[閏年]\label{ex:leap}
+能被 4 整除的年份是閏年，但 2100 這種整百的年份除外（這裡先不管 2000 年的例外規則）。2027、2028 與 2100 年，哪些是閏年？
+\end{example}
+
+\begin{solution}
+餘數為 0 就表示能整除。除以 100 的餘數為 0，就是整百的年份。閏年必須符合第一個條件，而且不符合第二個條件，所以只有 2028 年是閏年。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+year <- c(2027, 2028, 2100)
+year %% 4 == 0
+# [1] FALSE  TRUE  TRUE
+year %% 4 == 0 & year %% 100 != 0
+# [1] FALSE  TRUE FALSE
+\end{verbatim}
+\end{rbox}
+
+%------------------------------------------------------------------
+\section{變數}\label{sec:variables}
+
+\subsection*{指派}
+
+\begin{definition}[變數與指派]
+\textbf{變數}（variable）是一個名稱，指向存起來的值。\textbf{指派運算子} \code{<-} 把右邊運算式的值存到左邊的名稱底下。
+\end{definition}
+
+箭頭可以讀成「得到」。在下面的程式裡，\code{total} 得到 \code{price * qty} 的值。
+
+\begin{rbox}
+\begin{verbatim}
+price <- 120
+qty <- 3
+total <- price * qty
+total
+# [1] 360
+\end{verbatim}
+\end{rbox}
+
+指派本身不會印出任何東西。輸入變數的名稱，就能看到它的值。
+
+\begin{example}[總價會跟著變嗎？]\label{ex:total}
+執行上面的程式之後，你把價格改成 \code{price <- 150}。現在 \code{total} 的值是多少？
+\end{example}
+
+\begin{solution}
+仍然是 360。\R{} 在指派的那一刻就算出 \code{price * qty}，存下來的是\emph{數字} 360，而不是公式。試算表的儲存格會自動更新，\R{} 的變數不會。你必須重新執行 \code{total <- price * qty} 這一行。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+price <- 150
+total
+# [1] 360
+total <- price * qty
+total
+# [1] 450
+\end{verbatim}
+\end{rbox}
+
+\begin{intuition}[為什麼 R 不會自動更新？]
+程式是一連串步驟，就像食譜。蛋糕已經進了烤箱，這時再去買麵粉，蛋糕並不會改變，只能重新烤一個。同樣地，輸入值改變之後，要把後面的程式全部重新執行，結果才會跟著變。在相信一個結果之前，先重新啟動 \R{}，把整份程式從頭跑一遍。
+\end{intuition}
+
+\code{=} 也可以用來指派。這份講義用 \code{<-} 指派，用 \code{=} 指定引數的名稱，讓每個符號只做一件事。
+
+\begin{caution}
+不要把 \code{=} 和 \code{==} 弄混。前者把值交給一個名稱，後者是在問兩個值是否相等，結果是 \code{TRUE} 或 \code{FALSE}。
+\end{caution}
+
+\begin{keypoints}[命名]
+名稱由字母、數字、句點與底線組成，不能以數字開頭，也不能有空格。大小寫視為不同，所以 \code{Sales} 和 \code{sales} 是兩個名稱。請選擇能說明內容的名稱，\code{price\_with\_tax} 比 \code{p2} 清楚得多。
+\end{keypoints}
+
+\subsection*{取出元素}
+
+中括號用來取出向量的元素。你在中括號裡寫明要哪些元素，寫法有三種。
+
+\begin{keypoints}[三種取法]
+\begin{enumerate}
+\item \textbf{位置。} \code{x[c(1, 6)]} 傳回第 1 個和第 6 個元素。
+\item \textbf{負的位置。} \code{x[-1]} 傳回第 1 個以外的所有元素。
+\item \textbf{條件。} \code{x[x > 100]} 傳回條件為 \code{TRUE} 的元素。
+\end{enumerate}
+\end{keypoints}
+
+\begin{rbox}
+\begin{verbatim}
+sales <- c(120, 95, 143, 110, 87, 160)   # 六個月的銷售額，千元
+sales[3]
+# [1] 143
+sales[c(1, 6)]
+# [1] 120 160
+sales[-1]
+# [1]  95 143 110  87 160
+sales[2:4]
+# [1]  95 143 110
+\end{verbatim}
+\end{rbox}
+
+\subsection*{用條件挑選}
+
+第三種取法是這門課最重要的一種。它分成兩個步驟，\cref{fig:logical}把兩步都畫了出來。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\coordinate (I) at (0,0.62); \coordinate (A) at (0,0); \coordinate (B) at (0,-0.95); \coordinate (C) at (0,-2.1);
+\vectorindex{I}{1,2,3,4,5,6}
+\node[anchor=east, font=\small\ttfamily] at (-0.2,0) {sales}; \vectorcells{A}{120,95,143,110,87,160}
+\node[anchor=east, font=\small\ttfamily] at (-0.2,-0.95) {sales > 100}; \vectorcells{B}{TRUE,FALSE,TRUE,TRUE,FALSE,TRUE}
+\draw[themecolor] (-0.1,-1.5) -- (7.9,-1.5);
+\node[anchor=east, font=\small\ttfamily] at (-0.2,-2.1) {sales[sales > 100]};
+\foreach \value/\i in {120/0,143/2,110/3,160/5}
+  \node[draw=themecolor, minimum width=\cellwidth, minimum height=0.65cm, anchor=west, font=\small] at ($(C)+(\i*\cellwidth,0)$) {\value};
+\end{tikzpicture}
+\caption{用條件挑選。比較的結果是每個元素各有一個邏輯值，中括號再留下標示為 \texttt{TRUE} 的元素。}\label{fig:logical}
+\end{figure}
+
+\begin{example}[業績好的月份]\label{ex:good}
+哪些月份的銷售額超過 10 萬元？這樣的月份有幾個？占多少比例？
+\end{example}
+
+\begin{solution}
+條件 \code{sales > 100} 傳回六個邏輯值。中括號據此留下 120、143、110 與 160 四個值，\code{which()} 則傳回它們的位置 1、3、4、6。
+
+在算術裡，\code{TRUE} 當作 1，\code{FALSE} 當作 0。因此邏輯值的總和就是業績好的月份\emph{個數}，也就是 4，而平均就是它們所占的\emph{比例}，
+\[
+\frac{1}{n}\sum_{i=1}^{n}\mathbf{1}(x_i>100)=\frac{4}{6}\approx 0.67,
+\]
+其中條件成立時 $\mathbf{1}(\cdot)$ 為 1，否則為 0。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+sales > 100
+# [1]  TRUE FALSE  TRUE  TRUE FALSE  TRUE
+sales[sales > 100]
+# [1] 120 143 110 160
+which(sales > 100)
+# [1] 1 3 4 6
+sum(sales > 100)
+# [1] 4
+mean(sales > 100)
+# [1] 0.6666667
+\end{verbatim}
+\end{rbox}
+
+多個條件可以用 \code{\&}（而且）和 \code{|}（或者）連接。
+
+\begin{rbox}
+\begin{verbatim}
+sales[sales > 100 & sales < 150]
+# [1] 120 143 110
+sales[sales < 90 | sales > 150]
+# [1]  87 160
+\end{verbatim}
+\end{rbox}
+
+\begin{caution}
+兩個條件都要寫出變數。口語上會說「大於 100 而且小於 150」，但 \code{sales[sales > 100 \& < 150]} 是錯誤的寫法。
+\end{caution}
+
+\subsection*{自己寫函式}
+
+同樣的計算用到兩次以上，就替它取個名字。關鍵字 \code{function} 用來建立函式，箭頭再把它像其他的值一樣存起來。
+
+\begin{example}[含稅價格]\label{ex:tax}
+寫一個函式，計算加上營業稅之後的價格。一般稅率是 5\%，但也要能改用其他稅率。
+\end{example}
+
+\begin{solution}
+這個函式需要兩個引數，其中稅率的預設值是 0.05。大括號裡放計算的內容，函式會傳回大括號裡最後一個運算式的值。100 元的商品含稅是 105 元。最後一個呼叫顯示了向量化運算的好處，函式本來只為一個價格而寫，不必修改就能同時計算三個價格。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+add_tax <- function(price, rate = 0.05) {
+  price * (1 + rate)
+}
+add_tax(100)
+# [1] 105
+add_tax(100, rate = 0.10)
+# [1] 110
+add_tax(c(100, 250, 80))
+# [1] 105.0 262.5  84.0
+\end{verbatim}
+\end{rbox}
+
+函式也能減少錯誤。稅率改變時，只要改一行。沒有函式的話，就得找出每一個寫了 1.05 的地方。
+
+%------------------------------------------------------------------
+\section{資料結構簡介}\label{sec:structures}
+
+向量是一列型態相同的值。其他資料結構從兩個方向加以擴充，一是增加維度，二是容許不同的型態。
+
+\begin{table}[htbp]
+\centering
+\caption{\R{} 最重要的資料結構}\label{tab:structures}
+\small
+\begin{tabular}[b]{@{}llll@{}}
+\toprule
+結構 & 維度 & 型態 & 常見用途 \\
+\midrule
+向量（vector） & 1 & 一種 & 一個變數 \\
+矩陣（matrix） & 2 & 一種 & 一張數字表 \\
+陣列（array） & 3 以上 & 一種 & 好幾張形狀相同的表 \\
+串列（list） & 1 & 不限 & 屬於同一件事的結果 \\
+資料框（data frame） & 2 & 每欄一種 & 一份資料 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{矩陣與陣列}
+
+\begin{definition}[矩陣]
+\textbf{矩陣}是由型態相同的值組成的表格，有 $r$ 列（row）與 $c$ 欄（column）。第 $i$ 列、第 $j$ 欄的元素是 $a_{ij}$，在 \R{} 裡寫成 \code{a[i, j]}。列永遠寫在前面。
+\end{definition}
+
+\begin{example}[兩個地區、三個月]\label{ex:matrix}
+某公司有兩個地區。北區一到三月的銷售額是 120、95 與 143，南區是 110、87 與 160。請把這些數字存成矩陣。南區二月賣了多少？兩個地區各賣了多少？
+\end{example}
+
+\begin{solution}
+\code{matrix()} 需要資料與列數。引數 \code{byrow = TRUE} 讓資料一列一列填入，和我們閱讀的順序相同。南區二月的銷售額是 87。\code{rowSums()} 把每一列加總，北區是 358，南區是 357。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+region_sales <- matrix(c(120, 95, 143, 110, 87, 160),
+                       nrow = 2, byrow = TRUE,
+                       dimnames = list(c("North", "South"),
+                                       c("Jan", "Feb", "Mar")))
+region_sales
+#       Jan Feb Mar
+# North 120  95 143
+# South 110  87 160
+region_sales["South", "Feb"]
+# [1] 87
+region_sales["North", ]
+# Jan Feb Mar
+# 120  95 143
+rowSums(region_sales)
+# North South
+#   358   357
+\end{verbatim}
+\end{rbox}
+
+中括號裡留空代表「全部」。因此 \code{region\_sales["North", ]} 就是北區的整列資料。
+
+\begin{caution}
+沒有寫 \code{byrow = TRUE} 時，\R{} 會一欄一欄填入。數字會跑到錯的位置，而且沒有警告。建立矩陣之後，務必先看一眼再使用。
+\end{caution}
+
+\textbf{陣列}有兩個以上的維度，每個維度各給一個索引。
+
+\begin{rbox}
+\begin{verbatim}
+cube <- array(1:24, dim = c(2, 3, 4))   # 2 列、3 欄、4 層
+cube[2, 3, 4]
+# [1] 24
+dim(cube)
+# [1] 2 3 4
+\end{verbatim}
+\end{rbox}
+
+\subsection*{串列}
+
+\begin{definition}[串列]
+\textbf{串列}（list）是一組有順序的物件，每個物件稱為一個\textbf{成分}（component）。各成分的型態與長度可以不同，也可以各有名稱。
+\end{definition}
+
+\begin{rbox}
+\begin{verbatim}
+student <- list(name = "Mia", year = 2, scores = c(88, 92, 79))
+str(student)
+# List of 3
+#  $ name  : chr "Mia"
+#  $ year  : num 2
+#  $ scores: num [1:3] 88 92 79
+student$scores
+# [1] 88 92 79
+student$scores[2]
+# [1] 92
+\end{verbatim}
+\end{rbox}
+
+\code{str()} 用精簡的方式顯示任何物件的結構。不知道一個物件裡有什麼時，先用它看看。\code{\$} 則是依名稱取出一個成分。
+
+串列有兩種中括號，兩者的差別很重要。
+
+\begin{keypoints}[單層與雙層中括號]
+設 \code{x} 是一個串列。
+\begin{itemize}
+\item \code{x[3]} 是只含第三個成分的\textbf{串列}。
+\item \code{x[[3]]} 是第三個\textbf{成分}本身。
+\end{itemize}
+\end{keypoints}
+
+\begin{intuition}[把串列想成一列火車]
+把串列想成一列火車，每個成分是一節車廂裡的貨物。\code{student[3]} 是只剩第三節車廂的火車，\code{student[[3]]} 才是車廂裡的貨物。貨物可以算平均，火車不行。
+\end{intuition}
+
+\begin{rbox}
+\begin{verbatim}
+class(student[3])
+# [1] "list"
+class(student[[3]])
+# [1] "numeric"
+mean(student[[3]])
+# [1] 86.33333
+mean(student[3])
+# [1] NA
+# Warning message:
+# In mean.default(student[3]) :
+#   argument is not numeric or logical: returning NA
+\end{verbatim}
+\end{rbox}
+
+\subsection*{資料框}
+
+\begin{definition}[資料框]
+\textbf{資料框}（data frame）是一張表格，每一列是一筆\textbf{觀察值}（observation），每一欄是一個\textbf{變數}（variable）。各欄的長度相同，但型態可以不同。就內部構造來說，資料框是由各欄組成的串列。
+\end{definition}
+
+你遇到的資料大多是這種形式。以下是某連鎖咖啡店的四家分店。
+
+\begin{rbox}
+\begin{verbatim}
+shops <- data.frame(
+  branch  = c("Taipei", "Taichung", "Kaohsiung", "Tainan"),
+  revenue = c(820, 540, 610, 430),   # 每月營收，千元
+  staff   = c(12, 8, 9, 6)
+)
+shops
+#      branch revenue staff
+# 1    Taipei     820    12
+# 2  Taichung     540     8
+# 3 Kaohsiung     610     9
+# 4    Tainan     430     6
+\end{verbatim}
+\end{rbox}
+
+處理這張表需要的工具，前面都已經學過了。一欄就是一個向量，用 \code{\$} 取出。條件用來挑選列，逗號後面留空則表示保留所有的欄。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[cell/.style={draw=themecolor!60, minimum width=2.1cm, minimum height=0.6cm, font=\small}]
+\foreach \h [count=\j from 0] in {branch,revenue,staff} \node[cell, fill=themecolor!10, font=\small\ttfamily] at (2.1*\j,0) {\h};
+\foreach \a/\b/\c [count=\i] in {Taipei/820/12,Taichung/540/8,Kaohsiung/610/9,Tainan/430/6} {
+  \node[cell] at (0,-0.6*\i) {\a}; \node[cell] at (2.1,-0.6*\i) {\b}; \node[cell] at (4.2,-0.6*\i) {\c};}
+\draw[resultcolor, very thick] (-1.05,-0.3) rectangle (5.25,-0.9);
+\draw[resultcolor, very thick] (-1.05,-1.5) rectangle (5.25,-2.1);
+\draw[examplecolor, very thick] (1.05,0.36) rectangle (3.15,-2.76);
+\node[anchor=west, font=\small, color=resultcolor] at (5.5,-0.9) {\texttt{shops[shops\$revenue > 600, ]}};
+\node[anchor=west, font=\small, color=examplecolor] at (5.5,-2.4) {\texttt{shops\$revenue}};
+\end{tikzpicture}
+\caption{資料框的列與欄。逗號前面的條件用來挑選列，\texttt{\$} 用來挑選欄。}\label{fig:dataframe}
+\end{figure}
+
+\begin{example}[哪一家分店的人力用得最好？]\label{ex:staff}
+哪些分店的每月營收超過 60 萬元？哪一家分店的每人營收最高？
+\end{example}
+
+\begin{solution}
+營收超過 60 萬元的是臺北和高雄。第二個問題要把 \code{revenue} 除以 \code{staff}，並把結果存成新的一欄。\code{which.max()} 傳回最大值的位置，我們再用這個位置挑出一列。臺南的營收最低，每人營收卻最高，為 7.17 萬元。名次會隨著問題而改變，所以最好同時計算幾種指標。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+shops[shops$revenue > 600, ]
+#      branch revenue staff
+# 1    Taipei     820    12
+# 3 Kaohsiung     610     9
+shops$per_person <- round(shops$revenue / shops$staff, digits = 1)
+shops
+#      branch revenue staff per_person
+# 1    Taipei     820    12       68.3
+# 2  Taichung     540     8       67.5
+# 3 Kaohsiung     610     9       67.8
+# 4    Tainan     430     6       71.7
+shops[which.max(shops$per_person), ]
+#   branch revenue staff per_person
+# 4 Tainan     430     6       71.7
+\end{verbatim}
+\end{rbox}
+
+\begin{caution}
+\code{shops[shops\$revenue > 600, ]} 裡的逗號不能漏掉。逗號前面是列，後面是欄。少了逗號，\R{} 會用這個條件去挑選欄。
+\end{caution}
+
+%------------------------------------------------------------------
+\section{物件與類別}\label{sec:classes}
+
+\begin{definition}[物件與類別]
+\R{} 存放的每一樣東西都是\textbf{物件}（object）。每個物件都有\textbf{類別}（class），用來告訴 \R{} 它是哪一種東西。\code{class()} 可以查看類別。
+\end{definition}
+
+\begin{rbox}
+\begin{verbatim}
+class(shops$branch)
+# [1] "character"
+class(shops$revenue)
+# [1] "numeric"
+class(shops)
+# [1] "data.frame"
+class(sum)
+# [1] "function"
+\end{verbatim}
+\end{rbox}
+
+最後一行說明函式也是物件。
+
+\subsection*{泛型函式}
+
+\begin{definition}[泛型函式與方法]
+\textbf{泛型函式}（generic function）會先看引數的類別，再呼叫適合該類別的版本。這樣的版本稱為\textbf{方法}（method）。
+\end{definition}
+
+\begin{example}[同一個名稱，不同的結果]\label{ex:summary}
+比較 \code{summary()} 用在分店營收、邏輯值與日期上的結果。
+\end{example}
+
+\begin{solution}
+對數字，\R{} 傳回四分位數與平均數。對邏輯值，平均的用處不大，所以 \R{} 計算各有幾個。日期有自己的方法，結果也是日期。三次呼叫的函式名稱都一樣，由類別決定實際做什麼。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+summary(shops$revenue)
+#    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
+#   430.0   512.5   575.0   600.0   662.5   820.0
+summary(shops$revenue > 600)
+#    Mode   FALSE    TRUE
+# logical       2       2
+summary(as.Date(c("2027-03-01", "2027-03-31")))
+#         Min.      1st Qu.       Median         Mean      3rd Qu.
+# "2027-03-01" "2027-03-08" "2027-03-16" "2027-03-16" "2027-03-23"
+#         Max.
+# "2027-03-31"
+\end{verbatim}
+\end{rbox}
+
+這種設計讓語言保持精簡。\code{print()}、\code{summary()} 與 \code{plot()} 只要學一次，用在向量、表格、日期或統計模型上都有合理的結果。在主控台輸入物件的名稱時，\R{} 會自動替你呼叫 \code{print()}。
+
+\begin{caution}
+在函式或迴圈裡面，\R{} 不會自動印出結果。想看到某個值，要自己寫 \code{print(x)}。
+\end{caution}
+
+%------------------------------------------------------------------
+\section{模型與公式}\label{sec:models}
+
+\subsection*{一條直線}
+
+統計\textbf{模型}（model）用簡化的方式描述一個變數和其他變數的關係。最簡單的模型是一條直線，
+\begin{equation}
+y_i=\beta_0+\beta_1x_i+\varepsilon_i,\qquad i=1,\dots,n. \label{eq:model}
+\end{equation}
+其中 $y_i$ 是\textbf{反應變數}，$x_i$ 是\textbf{解釋變數}，$\beta_0$ 是截距，$\beta_1$ 是斜率。誤差 $\varepsilon_i$ 包含這條直線沒有解釋到的一切。
+
+函式 \code{lm()}（linear model）會選出最接近資料的直線，也就是讓誤差平方和最小，
+\begin{equation}
+(\hat\beta_0,\hat\beta_1)=\arg\min_{b_0,b_1}\sum_{i=1}^{n}(y_i-b_0-b_1x_i)^2. \label{eq:ols}
+\end{equation}
+
+\begin{definition}[公式]
+\textbf{公式}（formula）用來描述變數之間的關係。\code{y \textasciitilde{} x} 讀成「用 \code{x} 來解釋 \code{y}」。反應變數寫在左邊，解釋變數寫在右邊。截距不必寫出來，\R{} 會自動加入。
+\end{definition}
+
+\begin{example}[車重與油耗]\label{ex:cars}
+\R{} 內建的 \code{mtcars} 記錄了 1970 年代的 32 款汽車。\code{mpg} 是每加侖汽油能跑的英里數，\code{wt} 是車重（千磅）。車子愈重，每加侖跑的距離愈短嗎？對一輛 3000 磅的車，這條直線預測的油耗是多少？
+\end{example}
+
+\begin{solution}
+估計出來的直線是
+\[
+\widehat{\text{mpg}}=37.29-5.34\cdot\text{wt}.
+\]
+斜率是負的，表示車子愈重，每加侖跑的距離愈短。車重每增加 1000 磅，每加侖平均少跑約 5.3 英里。3000 磅的車 $\text{wt}=3$，預測值是 $37.29-5.34\cdot 3\approx 21.3$ 英里。
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+fit <- lm(mpg ~ wt, data = mtcars)
+coef(fit)
+# (Intercept)          wt
+#   37.285126   -5.344472
+predict(fit, newdata = data.frame(wt = 3))
+#        1
+# 21.25171
+summary(fit)$r.squared
+# [1] 0.7528328
+\end{verbatim}
+\end{rbox}
+
+模型存在物件 \code{fit} 裡，其他函式可以拿來使用。最後一行是\textbf{判定係數} $R^2$，表示車重大約解釋了油耗變異的 75\%。
+
+\begin{caution}
+解讀時要記得兩項限制。這條直線描述的是這 32 款老車，不是現在的車。它描述的也只是關聯，不是因果，因為重的車和輕的車還有其他差別，例如引擎大小。
+\end{caution}
+
+%------------------------------------------------------------------
+\section{圖形}\label{sec:charts}
+
+平均數或斜率這類數字，可能掩蓋資料的重要特徵。在相信摘要數字之前，一定要先畫圖。\R{} 有三套重要的繪圖系統。本節使用不需要另外安裝套件的\textbf{基本繪圖}（base graphics），第 14 章介紹 lattice，第 15 章介紹 \code{ggplot2}。
+
+\subsection*{單一變數的分配}
+
+\begin{definition}[直方圖]
+\textbf{直方圖}（histogram）把數值變數的範圍切成許多區間，每個區間畫一條長條，高度就是落在該區間的個數。
+\end{definition}
+
+\begin{example}[紐約的夏天]\label{ex:hist}
+\code{airquality} 記錄了紐約 1973 年 5 月到 9 月每天的最高氣溫（\textdegree F）。畫出直方圖。哪些溫度最常見？
+\end{example}
+
+\begin{solution}
+\cref{fig:hist}包含 153 天。最多的是最高氣溫介於 75 到 85 \textdegree F 的日子。低於 60 \textdegree F 或高於 95 \textdegree F 的日子很少。
+\end{solution}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics{figures/zh/ch3-fig01.pdf}
+\caption{紐約每日最高氣溫，1973 年 5 月至 9 月。}\label{fig:hist}
+\end{figure}
+
+\begin{rbox}
+\begin{verbatim}
+hist(airquality$Temp, breaks = seq(55, 100, by = 5), main = "",
+     xlab = "每日最高氣溫（deg F）", ylab = "天數")
+table(cut(airquality$Temp, breaks = seq(55, 100, by = 5)))
+#
+#  (55,60]  (60,65]  (65,70]  (70,75]  (75,80]  (80,85]  (85,90]  (90,95]
+#        8       10       15       19       33       34       20       12
+# (95,100]
+#        2
+\end{verbatim}
+\end{rbox}
+
+引數 \code{breaks} 設定區間的界線。請多試幾種寬度。長條太少太寬會失去細節，太多太窄則大多是雜訊。
+
+\subsection*{兩個變數的關係}
+
+\textbf{散布圖}（scatter plot）替每筆觀察值畫一個點。\code{plot()} 的第一個引數是 x 軸的變數，\code{abline()} 再把模型的直線加上去。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics{figures/zh/ch3-fig02.pdf}
+\caption{32 款汽車的車重與油耗，以及\cref{ex:cars}的直線。}\label{fig:scatter}
+\end{figure}
+
+\begin{rbox}
+\begin{verbatim}
+plot(mtcars$wt, mtcars$mpg, pch = 19,
+     xlab = "車重（千磅）", ylab = "每加侖英里數")
+abline(fit)
+\end{verbatim}
+\end{rbox}
+
+\cref{fig:scatter}證實了兩者的負向關係，也透露出兩個係數沒有告訴我們的事。最輕和最重的車都在直線上方，中間則有許多車在直線下方。曲線會比直線更符合這份資料。
+
+\begin{keypoints}[讓別人看得懂的圖]
+\begin{itemize}
+\item 兩個座標軸都要標示名稱與單位，例如「車重（千磅）」。
+\item 拿掉沒有提供資訊的裝飾。
+\item 在內文說明讀者應該從圖中看到什麼。
+\end{itemize}
+\end{keypoints}
+
+\subsection*{每組一張圖}
+
+lattice 套件可以替每一組各畫一格。公式 \code{mpg \textasciitilde{} wt | factor(cyl)} 讀成「依 \code{cyl} 的每個值，畫 \code{mpg} 對 \code{wt} 的圖」。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics{figures/zh/ch3-fig03.pdf}
+\caption{4、6、8 汽缸汽車的車重與油耗。}\label{fig:lattice}
+\end{figure}
+
+\begin{rbox}
+\begin{verbatim}
+library(lattice)
+panels <- xyplot(mpg ~ wt | factor(cyl), data = mtcars, layout = c(3, 1),
+                 xlab = "車重（千磅）", ylab = "每加侖英里數")
+table(mtcars$cyl)
+#
+#  4  6  8
+# 11  7 14
+\end{verbatim}
+\end{rbox}
+
+在主控台輸入 \code{panels} 就會畫出圖來。八汽缸的車比四汽缸的車重，每加侖跑的距離也比較短。在每一組裡面，同樣是車子愈重，每加侖跑的距離愈短。
+
+%------------------------------------------------------------------
+\section{查詢說明}\label{sec:help}
+
+沒有人記得住所有函式的所有引數。查詢的方法有三種。
+
+\begin{center}\small
+\begin{tabular}[b]{@{}lll@{}}
+\toprule
+你知道的是 & 輸入 & 得到 \\
+\midrule
+函式的名稱 & \texttt{?median} & 該函式的說明頁 \\
+只知道主題 & \texttt{??"median"} & 與主題有關的說明頁清單 \\
+套件的名稱 & \texttt{help(package = "lattice")} & 套件裡的所有函式 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+說明頁乍看很專業，但每一頁的架構都相同。
+
+\begin{center}\small
+\begin{tabular}[b]{@{}ll@{}}
+\toprule
+段落 & 內容 \\
+\midrule
+Usage & 引數的順序與預設值 \\
+Arguments & 每個引數的意思 \\
+Value & 函式傳回什麼 \\
+Examples & 可以直接複製執行的程式碼 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+先看頁面最下方的例子。\code{example(median)} 會把例子全部執行一遍。需要時再回頭讀引數的說明。
+
+%------------------------------------------------------------------
+\section{AI 實作：這個答案有可能嗎？}\label{sec:ailab}
+
+你請 AI 工具計算\textbf{銷售額超過 100 的那些月份的平均銷售額}，它給了下面這一行。
+
+\begin{rbox}
+\begin{verbatim}
+mean(sales > 100)
+# [1] 0.6666667
+\end{verbatim}
+\end{rbox}
+
+程式可以執行，沒有任何錯誤。但這不代表它回答了你的問題。
+
+\begin{keypoints}[先檢查範圍]
+在接受一個數字之前，先問哪些值是可能的。如果選出來的值全都介於 $a$ 與 $b$ 之間，平均數也必定介於 $a$ 與 $b$ 之間，
+\[
+a\le x_i\le b\ \text{（對所有的 $i$）}\quad\Longrightarrow\quad a\le\bar x\le b.
+\]
+\end{keypoints}
+
+\begin{example}[找出錯誤並改正]\label{ex:ailab}
+0.67 有可能是答案嗎？這段程式算出來的是什麼？正確的寫法是什麼？
+\end{example}
+
+\begin{solution}
+選出來的四個月，銷售額都介於 110 與 160 之間，所以平均也必定介於 110 與 160 之間。0.67 不可能是答案。
+
+原因在\cref{ex:good}已經看過了。這段程式是對 \code{TRUE} 和 \code{FALSE} 取平均，得到的是業績好的月份所占的\emph{比例}。正確的做法是先挑出那些值，再計算平均，
+\[
+\frac{120+143+110+160}{4}=133.25.
+\]
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+sales[sales > 100]
+# [1] 120 143 110 160
+mean(sales[sales > 100])
+# [1] 133.25
+\end{verbatim}
+\end{rbox}
+
+語法正確的程式，回答的可能是另一個問題。錯誤訊息其實很有幫助，因為它告訴你哪裡出了問題。沒有任何訊息的錯誤數字更危險，只有像這樣的檢查才找得出來。
+
+%------------------------------------------------------------------
+\unnumberedsection{練習題}
+
+請使用 \code{sales <- c(120, 95, 143, 110, 87, 160)} 與資料框 \code{shops}。執行程式之前，先預測每一題的結果。
+
+\begin{practice}
+\item \code{sales[c(-1, -6)]} 的結果是什麼？
+\item \code{sum(sales > 100)} 和 \code{sum(sales[sales > 100])} 有什麼不同？
+\item \code{c(1, 2, 3, 4, 5, 6) * c(1, 10)} 的結果是什麼？\R{} 會印出警告嗎？
+\item 寫一個函式 \code{growth(old, new)}，傳回成長率（百分比），並用 \code{growth(120, 95)} 測試。
+\item 列出員工少於 10 人的分店的完整資料。
+\item 同事輸入了 \code{x <- c(5, 10, "15")}。執行 \code{x * 2} 會發生什麼事？為什麼？
+\item 先設定 \code{price <- 100} 與 \code{tax <- price * 0.05}，再設定 \code{price <- 200}。\code{tax} 的值是多少？
+\item 設 \code{info <- list(city = "Taipei", temps = c(31, 29, 33))}。\code{info["temps"]} 和 \code{info[["temps"]]} 的類別各是什麼？哪一個可以放進 \code{mean()}？
+\item 用\cref{ex:cars}的直線預測一輛 7000 磅的車的油耗。這個結果有可能嗎？
+\item AI 工具說銷售額超過 100 的月份，平均是 171。不計算平均，說明為什麼這是錯的。
+\end{practice}
+
+\begin{answers}
+\item 去掉第一個和最後一個元素，結果是 95、143、110、87。
+\item 前者計算銷售額超過 100 的月份有幾個，答案是 4。後者把這些月份的銷售額加總，答案是 533。
+\item 較短的向量用了三次，結果是 1、20、3、40、5、60。6 是 2 的倍數，所以沒有警告。
+\item \texttt{growth <- function(old, new) (new - old) / old * 100}，結果約為 $-20.8$。
+\item \texttt{shops[shops\$staff < 10, ]} 傳回臺中、高雄與臺南。
+\item \R{} 會出現錯誤。文字 \texttt{"15"} 讓整個向量都變成文字，而文字不能相乘。
+\item 仍然是 5。\R{} 存的是數字，不是公式。
+\item 類別分別是 \texttt{"list"} 和 \texttt{"numeric"}。只有 \texttt{info[["temps"]]} 是數字本身，所以要用它來算 \texttt{mean()}，平均是 31。
+\item 預測值是 $37.29-5.34\cdot 7\approx -0.1$ 英里，這是不可能的。資料裡最重的車大約 5400 磅，直線不應該用在離資料太遠的地方。
+\item 銷售額的最大值是 160，平均不可能大於最大值。
+\end{answers}
+
+\bigskip
+
+\begin{summarybox}
+\begin{itemize}
+\item \textbf{向量}：一組有順序、型態相同的值。單一數字是長度為 1 的向量。
+\item \textbf{向量化運算與循環補齊}：運算逐個元素進行，較短的向量會重複使用。
+\item \textbf{函式}：引數可以用位置或名稱指定，省略的引數採用預設值。
+\item \textbf{指派}：存的是值，不是公式。修改之後，要重新執行後面的程式。
+\item \textbf{取出元素}：用位置、負的位置或條件。在算術裡，\texttt{TRUE} 是 1，\texttt{FALSE} 是 0。
+\item \textbf{資料結構}：向量、矩陣、陣列、串列與資料框。在表格裡，逗號前面是列，後面是欄。
+\item \textbf{類別與泛型函式}：物件的類別決定 \texttt{print()}、\texttt{summary()} 與 \texttt{plot()} 實際做什麼。
+\item \textbf{模型}：\texttt{lm(y \textasciitilde{} x)} 配適一條直線。斜率是 $x$ 增加一單位時，$y$ 的平均變化。
+\item \textbf{圖形}：相信摘要數字之前先畫圖，並標示座標軸的名稱與單位。
+\item \textbf{AI 實作}：接受答案之前，先想清楚哪些答案是可能的。
+\end{itemize}
+\end{summarybox}
+
+\end{document}

@@ -1,0 +1,98 @@
+---
+title: "Exercise 8. lattice and ggplot2"
+subtitle: "Chapters 14–15"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex8.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+These are 25 cars from `mtcars`, chosen by your student ID. The column `wt` is the weight (1000 lb), `mpg` the fuel economy (miles per gallon), `hp` the power (hp) and `cyl` the number of cylinders. The packages lattice, ggplot2 and patchwork are already loaded.
+
+```{.r .exercise-data}
+set.seed(my_seed)
+my_cars <- mtcars[sample(nrow(mtcars), 25), ]
+```
+
+::: {#data-output .r-output data-show="head(my_cars[c('mpg', 'cyl', 'hp', 'wt')])"}
+:::
+
+## Question 1: A Scatter Plot
+
+**(a)** Use ggplot2 to plot `mpg` (y-axis) against `wt` (x-axis) as points. Color the points by the number of cylinders with `factor(cyl)`. Give both axes a label with the unit in brackets, for example `Weight (1000 lb)`.
+
+::: {.question data-question="1a"}
+```r
+ggplot(my_cars, aes(______)) +
+  ______
+```
+:::
+
+**(b)** What does the chart show?
+
+::: {.question data-question="1b"}
+- Heavier cars drive more miles per gallon
+- Heavier cars drive fewer miles per gallon
+- Weight and miles per gallon are not related
+:::
+
+## Question 2: Several Charts Together
+
+**(a)** Draw the points of `mpg` against `wt` again with ggplot2, with one panel for each number of cylinders.
+
+::: {.question data-question="2a"}
+```r
+ggplot(my_cars, aes(wt, mpg)) +
+  ______
+```
+:::
+
+**(b)** Draw the same panels with `xyplot()` from lattice.
+
+::: {.question data-question="2b"}
+```r
+xyplot(______, data = my_cars)
+```
+:::
+
+**(c)** Use patchwork to put two charts into one figure. The first chart shows the points of `mpg` against `wt`. The second one is a bar chart with the number of cars for each number of cylinders.
+
+::: {.question data-question="2c"}
+```r
+scatter <- ______
+bars    <- ______
+scatter + bars
+```
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked for a chart of `hp` (y-axis) against `wt` (x-axis) with these rules:
+
+- all points are dark green (`"darkgreen"`);
+- there is no legend;
+- both axes have a label with the unit in brackets;
+- a **straight** line shows the linear trend.
+
+The code in the box breaks all four rules. Run it, look at the chart, and correct the code.
+
+::: {.question data-question="3a"}
+```r
+ggplot(my_cars, aes(wt, hp, color = "darkgreen")) +
+  geom_point() +
+  geom_smooth() +
+  labs(x = "Weight", y = "Power")
+```
+:::
+
+[]{#upload-page data-href="{{< var upload.ex8 >}}"}
+
+{{< include _exercise-end.qmd >}}

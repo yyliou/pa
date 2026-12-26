@@ -1,0 +1,122 @@
+% 封面，由 notes.tex 載入。版式仿線裝書的書名頁：文武線外框，上題日期，右起依序是課名、書名、作者。
+% 不要封面就把 notes.tex 裡載入這個檔的那一行拿掉。
+\usepackage{graphicx}
+\newlength{\coverwidth}
+\newlength{\coverheight}
+\newlength{\coverband}
+\newlength{\coverside}
+\newlength{\covermargin}
+\setlength{\coverwidth}{13.4cm}
+\setlength{\coverheight}{20.2cm}
+\setlength{\coverband}{1.7cm}
+\setlength{\coverside}{2.9cm}
+\setlength{\covermargin}{1.3cm}
+\newcommand{\coververticaltitlesize}{\fontsize{40}{50}\selectfont}
+\newcommand{\coverhorizontaltitlesize}{\fontsize{31}{42}\selectfont}
+\newcommand{\coversidesize}{\fontsize{17}{22}\selectfont}
+\newcommand{\coverbandsize}{\fontsize{14}{18}\selectfont}
+\newcommand{\coverfont}{\kaicjk\color{themecolor}}
+
+% 外粗內細的框，與框內的細線
+\newcommand{\coverframe}[1]{%
+  \setlength{\fboxrule}{2.2pt}\setlength{\fboxsep}{2.6pt}%
+  \fbox{\setlength{\fboxrule}{0.5pt}\setlength{\fboxsep}{0pt}\fbox{#1}}}
+\newcommand{\coverhline}{\hrule height 0.5pt}
+\newcommand{\covervline}{\vrule width 0.5pt}
+\newcommand{\coverbandbox}[1]{%
+  \vbox to \coverband{\vfil\hbox to \coverwidth{\hfil\coverbandsize#1\hfil}\vfil}}
+
+% 直排：一字一格，括號與較長的英文轉 90 度，整行太長就縮小
+\ExplSyntaxOn
+\regex_const:Nn \c_cover_piece_regex
+  { [\x{2E80}-\x{9FFF}\x{FF00}-\x{FFEF}] | [^\x{2E80}-\x{9FFF}\x{FF00}-\x{FFEF}]+ }
+\regex_const:Nn \c_cover_sideways_regex
+  { [（）「」『』《》〈〉] | [^\x{2E80}-\x{9FFF}\x{FF00}-\x{FFEF}]{3,} }
+\seq_new:N \l_cover_piece_seq
+\box_new:N \l_cover_column_box
+\dim_new:N \l_cover_column_dim
+\cs_new_protected:Npn \cover_cell:n #1
+  {
+    \regex_match:NnTF \c_cover_sideways_regex {#1}
+      { \hbox_to_wd:nn { 1em } { \hss \rotatebox [ origin = c ] { -90 } {#1} \hss } }
+      { \hbox_to_wd:nn { 1em } { \vrule width 0pt height 0.9em depth 0.25em \hss #1 \hss } }
+  }
+\NewDocumentCommand{\verticaltext}{mm}
+  {
+    \regex_extract_all:NoN \c_cover_piece_regex {#2} \l_cover_piece_seq
+    \vbox_set:Nn \l_cover_column_box
+      {
+        \offinterlineskip
+        \seq_map_inline:Nn \l_cover_piece_seq { \tl_trim_spaces_apply:nN {##1} \cover_cell:n }
+      }
+    \dim_set:Nn \l_cover_column_dim {#1}
+    \dim_compare:nNnT { \box_ht_plus_dp:N \l_cover_column_box } > { 1.7 \l_cover_column_dim }
+      { \cover_two_columns: }
+    \dim_compare:nNnTF { \box_ht_plus_dp:N \l_cover_column_box } > {#1}
+      { \resizebox * { ! } {#1} { \box_use:N \l_cover_column_box } }
+      { \box_use:N \l_cover_column_box }
+  }
+% 太長的書名從中間分成兩行，由右往左讀
+\cs_new_protected:Npn \cover_two_columns:
+  {
+    \group_begin:
+    \vbadness = 10000 \scan_stop:
+    \vbox_set_split_to_ht:NNn \l_tmpa_box \l_cover_column_box
+      { 0.5 \box_ht_plus_dp:N \l_cover_column_box + 0.6em }
+    \hbox_gset:Nn \g_tmpa_box
+      {
+        \vbox_top:n { \kern 0pt \box_use:N \l_cover_column_box }
+        \skip_horizontal:n { 0.5em }
+        \vbox_top:n { \kern 0pt \vbox_unpack:N \l_tmpa_box }
+      }
+    \group_end:
+    \box_set_eq:NN \l_cover_column_box \g_tmpa_box
+  }
+\cs_generate_variant:Nn \regex_extract_all:NnN { No }
+\ExplSyntaxOff
+
+\makeatletter
+% \covercolumn{寬}{上方的彈性空白}{字級}{文字}{下方的彈性空白}
+\newcommand{\covercolumn}[5]{%
+  \vbox to \dimexpr\coverheight-\coverband\relax{%
+    \vskip\covermargin#2%
+    \hbox to #1{\hfil#3\verticaltext{\dimexpr\coverheight-\coverband-2\covermargin\relax}{#4}\hfil}%
+    #5\vskip\covermargin}}
+\newcommand{\verticalcover}{%
+  \renewcommand{\and}{}%
+  \vbox{\offinterlineskip
+    \coverbandbox{\@date}%
+    \coverhline
+    \hbox to \coverwidth{%
+      \covercolumn{\coverside}{\vfil}{\coversidesize}{\@author}{}%
+      \covervline
+      \covercolumn{\dimexpr\coverwidth-2\coverside-1pt\relax}{\vfil}{\coververticaltitlesize}{\@title}{\vfil}%
+      \covervline
+      \covercolumn{\coverside}{}{\coversidesize}{\@subtitle}{\vfil}}}}
+\newcommand{\horizontalcover}{%
+  \renewcommand{\and}{\quad}%
+  \vbox{\offinterlineskip
+    \coverbandbox{\@subtitle}%
+    \coverhline
+    \vbox to \dimexpr\coverheight-2\coverband\relax{%
+      \hsize\coverwidth\lineskiplimit=0pt\centering\hyphenpenalty=10000
+      \leftskip=1\covermargin plus 1fil\rightskip=\leftskip
+      \vskip\covermargin\vfil
+      {\coverhorizontaltitlesize\@title\par}%
+      \vfil\vfil
+      {\coversidesize\@author\par}%
+      \vskip\covermargin}%
+    \coverhline
+    \coverbandbox{\@date}}}
+\newcommand{\coverlayout}{\verticalcover}
+\appto\englishnames{\renewcommand{\coverlayout}{\horizontalcover}}
+
+\newcommand{\coverpage}{%
+  \begin{titlepage}%
+    \hypersetup{pageanchor=false}\setstretch{1}\setlength{\parindent}{0pt}%
+    \centering\coverfont
+    \vspace*{\fill}{\coverframe{\coverlayout}\par}%
+    \vspace{0.9cm}{\small\booksource\par}\vspace*{\stretch{1.4}}%
+  \end{titlepage}}
+\makeatother
+\AtBeginDocument{\pretocmd{\maketitle}{\coverpage}{}{}}

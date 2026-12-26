@@ -1,6 +1,6 @@
 #!/bin/bash
-# Render the slides, exercises, website and PDF documents.
-# Usage: tools/render-all.sh [slides|exercises|web|documents]   (default: everything)
+# Render the slides, the lecture notes, the website with its exercises, and the PDF documents.
+# Usage: tools/render-all.sh [slides|notes|web|documents]   (default: everything)
 cd "$(dirname "$0")/.." || exit 1
 
 rstudio_quarto="/Applications/RStudio.app/Contents/Resources/app/quarto/bin"
@@ -21,14 +21,23 @@ render_pdf() {
   Rscript -e "rmarkdown::render('$1', quiet = TRUE)" || failed+=("$1")
 }
 
+# Lecture notes: draw the figures, run the R code, and compile twice for the table of contents.
+render_notes() {
+  for f in ch*/ch*-figures.R; do (cd "$(dirname "$f")" && Rscript "$(basename "$f")") || failed+=("$f"); done
+  for f in ch*/ch*-notes-*.tex; do
+    echo "RENDER $f"
+    Rscript tools/run-notes.R "$f" || failed+=("$f")
+    (cd "$(dirname "$f")" && for run in 1 2; do xelatex -interaction=batchmode "$(basename "$f")" >/dev/null; done) || failed+=("$f")
+  done
+}
+
 render_slides()    { for f in ch*/ch*.qmd; do render_quarto "$f"; done; }
-render_exercises() { for f in pa-ps/ex*.qmd; do render_quarto "$f"; done; }
-render_web()       { render_quarto web; }
-render_documents() { for f in sylla/*.Rmd guide/*.Rmd prompt/*.Rmd; do render_pdf "$f"; done; }
+render_web()       { Rscript tools/make-keys.R || failed+=("tools/make-keys.R"); render_quarto web; }
+render_documents() { for f in sylla/*.Rmd guide/project-sample.Rmd guide/pa-*.Rmd prompt/*.Rmd; do render_pdf "$f"; done; }
 
 case "${1:-all}" in
-  slides|exercises|web|documents) "render_$1" ;;
-  all) render_slides; render_exercises; render_web; render_documents ;;
+  slides|notes|web|documents) "render_$1" ;;
+  all) render_slides; render_notes; render_web; render_documents ;;
   *) echo "Unknown target: $1"; exit 1 ;;
 esac
 

@@ -1,0 +1,87 @@
+---
+title: "Exercise 6. Combining and Summarizing Data"
+subtitle: "Chapter 12"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex6.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+`customers` lists six customers, and `orders` lists 30 orders with the `id` of the customer and the amount (NT$).
+
+```{.r .exercise-data}
+set.seed(my_seed)
+customers <- data.frame(id = 1:6, name = c("Mia", "Ben", "Cai", "Dan", "Eva", "Fay"))
+orders    <- data.frame(id = sample(1:5, 30, replace = TRUE),
+                        amount = sample(100:2000, 30))
+```
+
+::: {#data-output .r-output data-show="head(orders)"}
+:::
+
+## Question 1: Total by Customer
+
+**(a)** Use `aggregate()` to find the total amount for each `id`. Sort the result with the largest total first. The result has two columns, the `id` and the total.
+
+::: {.question data-question="1a"}
+```r
+totals <- aggregate(______)
+totals[order(______), ]
+```
+:::
+
+**(b)** The name of the customer who spent the most.
+
+::: {.question data-question="1b"}
+:::
+
+## Question 2: Small, Medium and Large Orders
+
+**(a)** Use `cut()` to put the 30 orders into three groups: `small` (up to 500), `medium` (above 500, up to 1200) and `large` (above 1200). Return the 30 labels.
+
+::: {.question data-question="2a"}
+```r
+cut(orders$amount,
+    breaks = c(______),
+    labels = c("small", "medium", "large"))
+```
+:::
+
+**(b)** Count the orders in each group, in the order small, medium, large.
+
+::: {.question data-question="2b"}
+:::
+
+**(c)** In which group is an order of exactly 500?
+
+::: {.question data-question="2c"}
+- small
+- medium
+- large
+- In no group
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked for a data frame with **one row per customer**, the `name` and the total `amount`. Customers without orders get the amount 0.
+
+Run the code in the box. Does the result have six rows? Correct the code.
+
+::: {.question data-question="3a"}
+```r
+totals <- aggregate(amount ~ id, data = orders, FUN = sum)
+merge(customers, totals)
+```
+:::
+
+[]{#upload-page data-href="{{< var upload.ex6 >}}"}
+
+{{< include _exercise-end.qmd >}}

@@ -1,0 +1,98 @@
+---
+title: "Exercise 12. Clustering and Forecasting"
+subtitle: "Chapters 22–23"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex12.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+`customers` lists the monthly income (NT$) and the number of visits per month of 40 customers. `sales` holds the monthly sales of a shop from January 2024 to December 2026 (NT$ thousand). All data are made up.
+
+```{.r .exercise-data}
+set.seed(my_seed)
+customers <- data.frame(
+  income = round(runif(40, 30000, 90000)),
+  visits = round(c(rnorm(20, mean = 3), rnorm(20, mean = 12)))
+)
+yearly_pattern <- rep(20 * sin(2 * pi * (1:12) / 12), 3)
+sales <- ts(round(100 + 1:36 + yearly_pattern + rnorm(36, sd = 5)),
+            start = c(2024, 1), frequency = 12)
+```
+
+::: {#data-output .r-output data-show="head(customers, 3); sales"}
+:::
+
+## Question 1: Two Kinds of Customers
+
+**(a)** Standardize the two columns of `customers` with `scale()`.
+
+::: {.question data-question="1a"}
+:::
+
+**(b)** Use `kmeans()` with two groups and `nstart = 20` on the standardized data. Return the average number of visits of each group, the smaller one first.
+
+::: {.question data-question="1b"}
+```r
+groups <- kmeans(______, centers = 2, nstart = 20)
+sort(tapply(______, groups$cluster, mean))
+```
+:::
+
+**(c)** Why are the data standardized first?
+
+::: {.question data-question="1c"}
+- `kmeans()` accepts only values between 0 and 1
+- Otherwise the income would decide the groups almost alone, because its numbers are much larger
+- Otherwise the groups would have different sizes
+- Standardizing removes the missing values
+:::
+
+## Question 2: A Simple Forecast
+
+You are at the end of 2025. The 12 values of 2025 are your forecast for the 12 months of 2026.
+
+**(a)** The 12 values of 2025. Use `window()`.
+
+::: {.question data-question="2a"}
+:::
+
+**(b)** The average absolute error of this forecast, compared with the true values of 2026.
+
+::: {.question data-question="2b"}
+:::
+
+**(c)** The forecast is too low in most months. Why?
+
+::: {.question data-question="2c"}
+- The sales grow from year to year
+- The sales are highest in summer
+- The forecast has only 12 values
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked for a better forecast of 2026: the values of 2025 **plus the average growth of one year**. A forecast may use only the data of 2024 and 2025.
+
+The code in the box uses values of 2026, which nobody knows at the end of 2025. Correct it. The result has 12 values.
+
+::: {.question data-question="3a"}
+```r
+year_2025 <- window(sales, start = c(2025, 1), end = c(2025, 12))
+year_2026 <- window(sales, start = c(2026, 1), end = c(2026, 12))
+growth <- mean(year_2026) - mean(year_2025)
+year_2025 + growth
+```
+:::
+
+[]{#upload-page data-href="{{< var upload.ex12 >}}"}
+
+{{< include _exercise-end.qmd >}}

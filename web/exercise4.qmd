@@ -1,0 +1,93 @@
+---
+title: "Exercise 4. Functions, Tests and Classes"
+subtitle: "Chapters 9–10"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex4.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+A shop gives a discount on large orders. `limit` is the smallest order (NT$) that gets the discount. `orders` lists the amounts of eight orders (NT$).
+
+```{.r .exercise-data}
+set.seed(my_seed)
+limit <- sample(seq(300, 900, by = 100), 1)
+orders <- sample(100:1500, 8)
+```
+
+::: {#data-output .r-output data-show="limit; orders"}
+:::
+
+## Question 1: A Discount Function
+
+**(a)** Complete the function. An order of `limit` or more gets 10% off. A smaller order pays the full price. The function returns the price that the customer pays. It is tested with several prices and limits.
+
+::: {.question data-question="1a"}
+```r
+final_price <- function(price, limit) {
+  ______
+}
+```
+:::
+
+**(b)** A programmer wrote `price > limit` instead of `price >= limit`. Which test finds this mistake?
+
+::: {.question data-question="1b"}
+- An order far above the limit
+- An order far below the limit
+- An order of exactly the limit
+- An order of NT$0
+:::
+
+## Question 2: Many Orders at Once
+
+Write R code for each task. The rule of Question 1 applies.
+
+**(a)** The final prices of all eight orders, in the same order.
+
+::: {.question data-question="2a"}
+:::
+
+**(b)** The number of orders that get the discount.
+
+::: {.question data-question="2b"}
+:::
+
+**(c)** The amount that all customers save together.
+
+::: {.question data-question="2c"}
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked for an S3 class `ticket` with these rules:
+
+- `new_ticket(owner, price)` creates an object of the class `"ticket"` with the elements `owner` and `price`;
+- a negative price stops with an error;
+- printing the ticket `new_ticket("Mia", 100)` shows the line `Mia: NT$ 100`.
+
+The code in the box breaks all three rules. Correct it.
+
+::: {.question data-question="3a"}
+```r
+new_ticket <- function(owner, price) {
+  list(owner = owner, price = price)
+}
+
+print.ticket <- function(x, ...) {
+  cat("Price", x$price, "\n")
+}
+```
+:::
+
+[]{#upload-page data-href="{{< var upload.ex4 >}}"}
+
+{{< include _exercise-end.qmd >}}

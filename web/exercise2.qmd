@@ -1,0 +1,109 @@
+---
+title: "Exercise 2. Missing Values, Conditions and Loops"
+subtitle: "Chapters 5–6"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex2.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+These are ten daily temperatures (°C). Some days were not recorded.
+
+```{.r .exercise-data}
+set.seed(my_seed)
+temps <- sample(18:35, 10, replace = TRUE)
+temps[sample(10, sample(1:4, 1))] <- NA
+```
+
+::: {#data-output .r-output data-show="temps"}
+:::
+
+## Question 1: Missing Days
+
+Write R code for each task.
+
+**(a)** The number of missing days. Let R count them.
+
+::: {.question data-question="1a"}
+:::
+
+**(b)** The average of the recorded days.
+
+::: {.question data-question="1b"}
+:::
+
+**(c)** The highest recorded temperature.
+
+::: {.question data-question="1c"}
+:::
+
+**(d)** `mean(temps)` returns `NA`. Why?
+
+::: {.question data-question="1d"}
+- `mean()` works only with whole numbers
+- Some values are unknown, so the average of all ten days is unknown, too
+- R treats a missing value as 0
+- The vector has fewer than 30 values
+:::
+
+## Question 2: Hot or Mild
+
+A day is `"hot"` at 30 °C or above and `"mild"` below 30 °C.
+
+**(a)** Use `ifelse()` to create the ten labels.
+
+::: {.question data-question="2a"}
+```r
+ifelse(______, ______, ______)
+```
+:::
+
+**(b)** Which label do the missing days get?
+
+::: {.question data-question="2b"}
+- `"hot"`
+- `"mild"`
+- `NA`
+- `0`
+:::
+
+**(c)** The number of hot days. Ignore the missing days.
+
+::: {.question data-question="2c"}
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked for a function `count_hot(x, limit)` with these rules:
+
+- it counts the values **at or above** `limit`;
+- it ignores missing values;
+- it returns 0 for an empty vector.
+
+The code in the box breaks all three rules. Correct it. Your function is tested with `temps` and with vectors that you do not see, for example `c(NA, NA)` and `numeric(0)`.
+
+::: {.question data-question="3a"}
+```r
+count_hot <- function(x, limit) {
+  count <- 0
+  for (i in 1:length(x)) {
+    if (x[i] > limit) {
+      count <- count + 1
+    }
+  }
+  count
+}
+```
+:::
+
+[]{#upload-page data-href="{{< var upload.ex2 >}}"}
+
+{{< include _exercise-end.qmd >}}

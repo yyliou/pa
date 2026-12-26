@@ -1,0 +1,93 @@
+---
+title: "Exercise 11. Regression and Classification"
+subtitle: "Chapters 20–21"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex11.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+`apartments` lists the size (ping) and the price (NT$ million) of 60 apartments, made up for this exercise. `train` holds 150 women from the data set `Pima.tr` of the package MASS. The column `type` says whether a woman has diabetes. The data set `Pima.te` holds 332 other women.
+
+```{.r .exercise-data}
+library(MASS)
+set.seed(my_seed)
+size  <- round(runif(60, min = 15, max = 60))
+price <- round(2 + 0.6 * size + rnorm(60, sd = 4), 1)
+apartments <- data.frame(size, price)
+train <- Pima.tr[sample(nrow(Pima.tr), 150), ]
+```
+
+::: {#data-output .r-output data-show="head(apartments, 3); head(train, 3)"}
+:::
+
+## Question 1: Apartment Prices
+
+**(a)** Fit a regression of `price` on `size` with `lm()`. Return the two coefficients.
+
+::: {.question data-question="1a"}
+```r
+model <- lm(______)
+coef(model)
+```
+:::
+
+**(b)** What does the coefficient of `size` tell you?
+
+::: {.question data-question="1b"}
+- The price of an apartment of 1 ping
+- The change in the predicted price (NT$ million) for one more ping
+- The average price of all apartments
+- The share of the price that the size explains
+:::
+
+**(c)** The R² of the model.
+
+::: {.question data-question="1c"}
+:::
+
+## Question 2: Predictions
+
+**(a)** The predicted price of an apartment of 40 ping.
+
+::: {.question data-question="2a"}
+:::
+
+**(b)** The model also returns a price for 150 ping. Which prediction can you trust more?
+
+::: {.question data-question="2b"}
+- 40 ping, because the data contain apartments of a similar size
+- 150 ping, because larger apartments cost more
+- Both equally, because they come from the same model
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked how often a logistic regression predicts `type` correctly for women that the model **has not seen**. It returned the code in the box.
+
+**(a)** The code has two mistakes. It uses the wrong data for the check, and `predict()` does not return probabilities. Correct it.
+
+::: {.question data-question="3a"}
+```r
+model <- glm(type ~ ., data = train, family = binomial)
+predicted <- ifelse(predict(model, train) > 0.5, "Yes", "No")
+mean(predicted == train$type)
+```
+:::
+
+**(b)** For comparison: how often is the guess `"No"` correct for the women in `Pima.te`? Return a share between 0 and 1.
+
+::: {.question data-question="3b"}
+:::
+
+[]{#upload-page data-href="{{< var upload.ex11 >}}"}
+
+{{< include _exercise-end.qmd >}}

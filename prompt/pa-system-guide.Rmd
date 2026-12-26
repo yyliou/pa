@@ -18,68 +18,93 @@ This folder (`pa`) contains the course **Programming Mindset and Applied AI**, o
 
 | Topic | Programming for Applications | Programming Mindset and Applied AI |
 |:-----------------|:--------------------------|:-------------------------------------|
-| AI in teaching | A learning aid | An AI Lab in every chapter and one AI question in every exercise |
-| Uploads | Shared folder with subfolders `ex1`–`ex12` | pCloud file request (one link for all exercises) |
-| Wrong file name | 0 points | No effect |
-| Proof of own work | UUID printed in the PDF | Data created from the student ID |
-| Midterm and final | Online examinations | Group discussion and group report |
+| AI in teaching | A learning aid | An AI Lab in every chapter and in every exercise |
+| Exercises | R Markdown files in a shared folder | Web pages that run R and show the score at once |
+| Grading | By hand or with an AI tool | By a program, with fixed answers |
+| Proof of own work | UUID printed in the PDF | Data chosen by the student ID, and code tested with other data |
+| Assessment | Exercises, midterm and final | Exercises (60%), midterm (20%) and final (20%) |
+| Midterm and final | Online examinations | Six examples from the slides, replicated in R |
 
-**Privacy.** The folders `stu/`, `pa-ex/`, `pa-mid/`, `pa-fin/` and `pa-grades/` contain student data. They are listed in `.gitignore` and must never be pushed to GitHub.
+**Privacy.** The folders `stu/`, `pa-ex/`, `pa-mid/`, `pa-fin/` and `pa-grades/` contain student data, and `pa-key/` contains the answers to the exercises. They are listed in `.gitignore` and must never be pushed to GitHub.
 
 # Folders
 
 | Folder | Content |
 |:-------------------|:------------------------------------------------------------|
 | `web/` | Sources of the website. `_variables.yml` holds the upload links and the course details |
-| `ch1/`–`ch26/` | Slides in English (`chN.qmd`) and Chinese (`chN-zh.qmd`) |
-| `pa-ps/` | Exercises (`ex1.qmd`–`ex12.qmd`) and the student template (`template.Rmd`) |
-| `guide/` | Guidelines for the midterm and the final report |
+| `web/exercise1.qmd`–`exercise12.qmd` | Questions of the exercises |
+| `web/js/schedule.js` | **Opening hours of the exercises** |
+| `pa-key/` | Answers to the exercises (`ex1.R`–`ex12.R`) and the page that grades all submissions (`regrade.html`). Never publish this folder |
+| `ch1/`–`ch26/` | Slides (`chN.qmd`, `chN-zh.qmd`) and lecture notes (`chN-notes-en.tex`, `chN-notes-zh.tex`) with their figures |
+| `style/` | Layout of the lecture notes. It is the same as in `k-textbook/style`, and `macros.tex` holds the additions of this course |
+| `guide/` | Guidelines for the midterm and the final (one file for both), the project template and the sample report. The guidelines include `project-sample.pdf` as their last pages, so render the sample first |
 | `sylla/` | Syllabus |
 | `prompt/` | Prompts for slides and grading, and this guide |
-| `tools/` | `render-all.sh` renders the course. `check_overflow.py` finds slides that are cut off |
-| `pa-ex/ex1/`–`pa-ex/ex12/` | Uploads of each exercise |
-| `pa-mid/`, `pa-fin/` | Uploads and scores of the group work |
+| `tools/` | `render-all.sh` renders the course. `make-keys.R` creates the public keys of the exercises with `grader.R`. `run-notes.R` runs the code in the lecture notes. `check_overflow.py` finds slides that are cut off |
+| `pa-ex/ex1/`–`pa-ex/ex12/` | Submissions of each exercise, one R file each |
+| `pa-mid/`, `pa-fin/` | PDF and `.Rmd` files of the midterm and the final, and scores |
 | `pa-grades/` | Scores that students can see (student ID and score only) |
+| `pa-grades/receipts/` | One small receipt for every upload, read by the Exercises page |
 | `stu/` | Roster and detailed scores |
 
 # Before the Semester
 
-1. **Upload links.** In pCloud Drive, right-click `pa-ex/ex1` and choose *Request files*. Do the same for `ex2` to `ex12`, `pa-mid` and `pa-fin`. On the pCloud website, write the exercise number in the *Message* of each request, because students see it on the upload page. People who open such a link can only upload. They cannot see the folder.
-2. **Grade link.** Share `pa-grades` with a view-only link.
-3. **Paste the links** into `web/_variables.yml`. Type the course code, time and room in the same file, and also in `sylla/syllabus.Rmd`.
-4. **Roster.** Save the class roster in `stu/`.
-5. **Render** the website and the documents:
+1. **Opening hours.** Fill in the lines at the top of `web/js/schedule.js`: the Monday of week 1 and the weekday of the class. All 12 exercises then open on the day of the class at 00:00 and close on Friday at 23:59. If they should open later on that day, change `classTime`. If a class moves because of a holiday, add a line to `EXCEPTIONS`. Until the lines are filled in, all exercises stay closed on the website.
+2. **Upload links.** The links are in `web/_variables.yml`. Each one belongs to a folder and was created in pCloud Drive with a right-click and *Request files*. People who open such a link can only upload. They cannot see the folder.
+3. **Empty the folders** `pa-ex/ex1` to `pa-ex/ex12`, `pa-mid`, `pa-fin` and `pa-grades` (except `README.txt`), so that test submissions do not count.
+4. **Course details.** Type the course code, time and room into `web/_variables.yml` and `sylla/syllabus.Rmd`.
+5. **Roster.** Save the class roster in `stu/`.
+6. **Render** the website and the documents:
 
 ```bash
 tools/render-all.sh web
 tools/render-all.sh documents
 ```
 
-6. **Test the upload** once as a student, in a private browser window.
-
 # Weekly Work
 
-1. Teach the chapter and its AI Lab in the first hour. Students start the exercise in the second hour.
-2. After the deadline, run `prompt/ex-review.Rmd` with the exercise number and the deadline.
-3. Look at the students marked `Possible copying` and at the files without an owner, and decide.
-4. Check `stu/exN/ex-score.xlsx`. Students see their scores in `pa-grades/exN.csv`.
+1. Teach the chapter and its AI Lab in the first hour. Students begin with the exercise in the second hour.
+2. After Friday, open `pa-key/regrade.html` in **Google Chrome** (Safari cannot run R from a file), choose the folder `pa-ex` and wait until all submissions are graded.
+3. Read the red lines. They name submissions that do not count and scores that do not agree with the page.
+4. Press *Save grades (CSV)* and put the file `exercise-grades.csv` directly into `pa-grades/`. The Exercises page then shows the final scores instead of the provisional ones. Replace the file every week.
+
+# How the Exercises Work
+
+1. The student types the student ID. The page derives one of 50 data sets from it and shows the data.
+2. R runs in the browser of the student (webR). The first visit downloads about 20 MB, and more if the exercise needs packages.
+3. *Submit* first asks the web server for the time and pCloud for the number of earlier submissions. Then it grades the answers, uploads them to `pa-ex/exN/` and shows the score. If the upload fails, the student sees no score and loses no submission.
+4. The uploaded R file contains the student ID, the score and the code of every answer. pCloud puts it into a folder such as *Files from A113290001 on Mar 3, 2027*.
+5. The page leaves a receipt in `pa-grades/`. Its name contains the score and a fingerprint of the student ID, but not the ID itself, because this folder is public. The Exercises page and the limit of two submissions use these receipts.
+
+**The pages are not a safe.** They run on the computer of the student, so a skilled student could change them, submit more than twice or send a false score. For this reason, `regrade.html` is the official score. It runs all code again, counts only the first two submissions, and compares the time at which pCloud received the file with the opening hours.
+
+# How Students See Their Scores
+
+A student types the student ID on the Exercises page and sees the score of every work. A score with a star is provisional. It comes from the receipt that the browser left after a submission. The final scores come from CSV files directly in `pa-grades/`:
+
+| File | Columns |
+|:-----|:--------|
+| `exercise-grades.csv` | `student_id`, `ex1`, ..., `ex12` |
+| `mid.csv` and `fin.csv` | `StudentID`, `Score` |
+
+Anyone who knows a student ID can see its scores. Never put names into this folder.
 
 # How Copying Is Prevented
 
-- **Own data.** The template turns the student ID into `my_seed`, and every data set in the exercises is created with it. Two students with the same results have used the same student ID. The template stops if the ID is missing.
+- **Own data.** Neighbors on the class list have different data sets.
+- **Other data.** The code is also tested with two other data sets. A number that was copied or typed gets no points.
+- **No answers on the page.** The public key contains fingerprints from which the answers cannot be read.
 - **Upload-only links.** Students cannot open the work of their classmates.
-- **AI Log.** Question 3 is graded on the prompt, the check, the correction and the explanation. A copied AI answer alone receives few points.
-- **Variation.** In the final report, each example must be changed, and the change must be explained.
-- **The instructor decides.** The grading prompts only report possible copying. They do not give 0 points for it.
+- **Closing time.** All students work in the same few days, and the exercise cannot be opened later.
 
-A student can still ask an AI tool to write the answers to Questions 1 and 2. Short oral questions in the lab are the best check. The syllabus says that students must be able to explain every line they hand in.
+A student can still ask an AI tool for the code. Short oral questions in the lab are the best check. In weeks 8, 9, 15 and 16, students work on their projects in class. Ask them to explain a line of their code.
 
 # Midterm and Final
 
-1. Write the midterm questions and the data file. One question contains a prompt and an AI answer that students have to check (see `guide/pa-mid-guidelines.Rmd`).
-2. Publish the questions, the data file and the upload link on the Exercises page at the start of the session.
-3. Grade both with `prompt/group-review.Rmd`.
-4. At the end of the semester, run `prompt/sem-review.Rmd` (weights 36, 32 and 32).
+1. In weeks 8–9 and 15–16, students work on the project in class. The midterm is due on Friday of week 9, and the final on Friday of week 16.
+2. Students hand in the PDF and the `.Rmd` file on the Exercises page. The page checks that the `.Rmd` file contains the UUID code and the student ID. The files arrive in `pa-mid/` and `pa-fin/`.
+3. `prompt/project-review.Rmd` helps to grade both. The guidelines contain the points.
+4. At the end of the semester, run `prompt/sem-review.Rmd` (weights 60, 20 and 20).
 
 # Changing the Material
 
@@ -93,18 +118,32 @@ quarto render ch5/ch5-zh.qmd
 python3 tools/check_overflow.py 5
 ```
 
-- **Exercises.** Create all data with `set.seed(my_seed)`. If a question has its own data, use `my_seed + 1`. Test new questions with several student IDs.
+- **Lecture notes.** Write `chN/chN-notes-en.tex` and `chN/chN-notes-zh.tex`. The R code stands in `verbatim` blocks. `run-notes.R` runs it and writes the output below each expression as lines that start with `# `, so never type output by hand. `chN-figures.R` draws the figures. Then add the links to `web/lecture.qmd`:
+
+```bash
+Rscript tools/run-notes.R ch3/ch3-notes-en.tex
+cd ch3 && xelatex ch3-notes-en.tex && xelatex ch3-notes-en.tex
+```
+
+- **Exercises.** Change the questions in `web/exerciseN.qmd` and the answers in `pa-key/exN.R`. Each question needs an answer that a program can check: `code_question()`, `typed_question()`, `choice_question()` or `chart_question()`. The points of an exercise add up to 100. Then create the keys and render the website. `make-keys.R` stops if an answer does not work with one of the 50 data sets:
+
+```bash
+Rscript tools/make-keys.R
+quarto render web
+```
 
 # Publishing
 
-The website is published with GitHub Pages at <https://yyliou.github.io/pa>. Commit and push this folder to the repository `yyliou/pa`. The file `.nojekyll` must stay in the folder, because GitHub would otherwise change `template.Rmd`.
+The website is published with GitHub Pages at <https://yyliou.github.io/pa>. Commit and push this folder to the repository `yyliou/pa`. The file `.nojekyll` must stay in the folder, because GitHub would otherwise change `guide/project-template.Rmd`.
 
 # Common Problems
 
 | Problem | Solution |
 |:-----------------------------------------|:-------------------------------------------|
-| A student cannot create a PDF | Knit to HTML and print the page to a PDF file |
-| The template stops with a message | Type the student ID in line 6 |
+| An exercise page says that the opening hours will be announced | Fill in the lines at the top of `web/js/schedule.js` |
+| A student has used both submissions by mistake | Delete one receipt of the student in `pa-grades/` and the R file in `pa-ex/exN/` |
+| R does not load for a student | Try another browser or network. The page needs a connection to `r-wasm.org` |
+| A student cannot create the PDF of the project | Knit to HTML and print the page |
 | An upload link does not open a *File Request* page | Paste the link into `web/_variables.yml` and render the website again |
 | Chinese characters are missing in a guide | Install *Noto Serif CJK TC*, or use the macOS font *Songti TC* |
 | A slide is cut off | Add `{.tight}` or `{.tighter}` to the title of the slide |

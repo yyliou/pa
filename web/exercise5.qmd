@@ -1,0 +1,98 @@
+---
+title: "Exercise 5. Saving and Reading Data"
+subtitle: "Chapter 11"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex5.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+`shop` lists the number and the sales (NT$ thousand) of five stores. The file `report.txt` comes from another program. It holds the sales of four stores, `A` to `D`.
+
+```{.r .exercise-data}
+set.seed(my_seed)
+shop <- data.frame(store_id = sprintf("%04d", sample(1:999, 5)),
+                   sales    = sample(300:900, 5))
+amounts <- sample(100:999, 4) / 10
+writeLines(c("# Weekly report", "store;amount",
+             paste(LETTERS[1:4], sub(".", ",", amounts, fixed = TRUE), sep = ";")),
+           "report.txt")
+rm(amounts)
+```
+
+::: {#data-output .r-output data-show="shop; readLines('report.txt')"}
+:::
+
+## Question 1: Save and Read Back
+
+**(a)** Write `shop` to the file `shop.csv` with `write.csv()` and **without row names**. Then read the file with `read.csv()`.
+
+::: {.question data-question="1a"}
+```r
+write.csv(______)
+read.csv("shop.csv")
+```
+:::
+
+**(b)** Compare the store numbers with the original ones. What happened?
+
+::: {.question data-question="1b"}
+- Nothing, the store numbers are the same
+- The zeros at the beginning are lost, because `read.csv()` reads the store numbers as numbers
+- The store numbers are sorted
+- The store numbers are missing
+:::
+
+**(c)** Read the file again so that `store_id` stays exactly as it was. The sales must still be numbers.
+
+::: {.question data-question="1c"}
+```r
+write.csv(shop, "shop.csv", row.names = FALSE)
+read.csv("shop.csv", ______)
+```
+:::
+
+**(d)** Which way keeps the store numbers without an extra argument?
+
+::: {.question data-question="1d"}
+- `write.csv()` and `read.csv()`
+- `write.table()` and `read.table()`
+- `save()` and `load()`
+:::
+
+## Question 2: A File from Another Program
+
+Look at the lines of `report.txt` below your data. The first line is a comment, the columns are separated by semicolons, and the numbers have a decimal comma.
+
+**(a)** Read the file into a data frame with the columns `store` and `amount`. The amounts must be numbers.
+
+::: {.question data-question="2a"}
+:::
+
+**(b)** The store with the largest amount. Return its letter.
+
+::: {.question data-question="2b"}
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked for the **total amount** in `report.txt`. It returned the code in the box. Run it and correct it.
+
+::: {.question data-question="3a"}
+```r
+report <- read.csv("report.txt", sep = ";", skip = 1)
+sum(as.numeric(report$amount))
+```
+:::
+
+[]{#upload-page data-href="{{< var upload.ex5 >}}"}
+
+{{< include _exercise-end.qmd >}}

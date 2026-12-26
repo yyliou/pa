@@ -1,0 +1,1009 @@
+\documentclass[11pt]{article}
+\input{../style/notes-en.tex}
+\chapternumber{3}
+\begin{document}
+
+\chapter{A Short R Tutorial}\label{ch:3}
+\basedonchapter{3}
+
+\begin{goals}
+\begin{itemize}
+\item Compute with vectors and explain what \R{} does when their lengths differ.
+\item Call a function with arguments by position and by name, and write a short function.
+\item Choose elements of a vector, a matrix, a list and a data frame.
+\item Explain what a class is and why \code{summary()} gives different results for different objects.
+\item Fit a straight line with \code{lm()} and explain the slope in one sentence.
+\item Draw a histogram and a scatter plot with labels.
+\item Check whether the answer of an AI tool is possible at all.
+\end{itemize}
+\end{goals}
+
+This chapter is a tour of the whole language. It shows every main idea of the course once, in a small example. Later chapters return to each topic and explain it in depth, so you do not have to remember everything now. Read with \R{} open. Type the examples, change one number in each of them, and say what you expect before you press Enter.
+
+One data set accompanies us through the chapter. A small shop records its sales in six months (NT\$ thousand). The same six numbers appear in \cref{sec:vectors,sec:variables,sec:ailab}, so you can compare what different pieces of code do to them.
+
+%------------------------------------------------------------------
+\section{Basic Operations}\label{sec:vectors}
+
+\subsection*{Expressions}
+
+\begin{definition}[Expression]
+An \textbf{expression} is a piece of code that \R{} can evaluate. To \textbf{evaluate} an expression means to compute its value.
+\end{definition}
+
+You type an expression at the console and press Enter. \R{} evaluates it and prints the value. Arithmetic follows the usual order of operations. Multiplication and division come before addition and subtraction, and parentheses come first.
+
+\begin{rbox}
+\begin{verbatim}
+5 + 4 * 2
+# [1] 13
+(5 + 4) * 2
+# [1] 18
+2^3 / 4
+# [1] 2
+\end{verbatim}
+\end{rbox}
+
+In these notes, a line that starts with \code{\#} shows the output of the code above it. You do not type these lines.
+
+\subsection*{Vectors}
+
+Every answer above starts with \code{[1]}. This is the first hint about how \R{} thinks. \R{} has no separate type for a single number.
+
+\begin{definition}[Vector]
+A \textbf{vector} is an ordered collection of values of the same type,
+\[
+x=(x_1,x_2,\dots,x_n).
+\]
+The number $n$ is the \textbf{length} of the vector, and $i$ is the \textbf{index} (the position) of the element $x_i$.
+\end{definition}
+
+A single number is a vector with $n=1$. The \code{[1]} in front of an answer says that the first value on this line has the index 1. When a vector needs several lines, each line starts with the index of its first value.
+
+\begin{rbox}
+\begin{verbatim}
+seq(5, 150, by = 5)
+#  [1]   5  10  15  20  25  30  35  40  45  50  55  60  65  70  75  80  85
+# [18]  90  95 100 105 110 115 120 125 130 135 140 145 150
+\end{verbatim}
+\end{rbox}
+
+The second line starts with \code{[18]}. This is a position, not a value. The 18th multiple of 5 is 90. On your screen the lines may break at other places, because this depends on the width of the window.
+
+There are three common ways to create a vector.
+
+\begin{center}\small
+\begin{tabular}[b]{@{}lll@{}}
+\toprule
+Code & Result & Use \\
+\midrule
+\texttt{c(120, 95, 143)} & 120, 95, 143 & Combine values that you type \\
+\texttt{1:5} & 1, 2, 3, 4, 5 & Consecutive whole numbers \\
+\texttt{seq(0, 1, by = 0.25)} & 0, 0.25, 0.5, 0.75, 1 & Equal steps \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Arithmetic with Vectors}
+
+\begin{keypoints}[Vectorized Arithmetic]
+An operation on two vectors of the same length works element by element. For $x=(x_1,\dots,x_n)$ and $y=(y_1,\dots,y_n)$,
+\[
+x+y=(x_1+y_1,\dots,x_n+y_n),\qquad x\cdot y=(x_1y_1,\dots,x_ny_n).
+\]
+The same holds for \code{-}, \code{/}, \code{\^{}} and for comparisons such as \code{>}.
+\end{keypoints}
+
+In many languages you would write a loop to multiply six prices by six quantities. In \R{} you describe the operation once, and the code is close to the way you would say it.
+
+\begin{example}[The Value of an Order]\label{ex:order}
+An office orders 10 notebooks at NT\$35, 6 pens at NT\$40 and 8 folders at NT\$25. What does each item cost, and what does the whole order cost?
+\end{example}
+
+\begin{solution}
+Put the prices into one vector and the quantities into another one. The product gives the cost of each item, and \code{sum()} adds the three values. The items cost NT\$350, NT\$240 and NT\$200, and the order costs NT\$790.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+item_price <- c(35, 40, 25)
+quantity <- c(10, 6, 8)
+item_price * quantity
+# [1] 350 240 200
+sum(item_price * quantity)
+# [1] 790
+\end{verbatim}
+\end{rbox}
+
+\subsection*{Recycling}
+
+What happens if the two vectors have different lengths? \R{} repeats the shorter one.
+
+\begin{definition}[Recycling]
+Let $x$ have length $n$ and $y$ have length $m<n$. \R{} \textbf{recycles} $y$. It repeats the values of $y$ from the beginning until there are $n$ of them, and then works element by element. If $n$ is not a multiple of $m$, \R{} still returns a result, but it also prints a warning.
+\end{definition}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\coordinate (A) at (0,0); \coordinate (B) at (0,-0.95); \coordinate (C) at (0,-2.1);
+\node[anchor=east, font=\small] at (-0.2,0) {$x$}; \vectorcells{A}{10,20,30,40}
+\node[anchor=east, font=\small] at (-0.2,-0.95) {$y$}; \vectorcells{B}{1,2}
+\foreach \value [count=\i from 2] in {1,2}
+  \node[draw=themecolor, dashed, minimum width=\cellwidth, minimum height=0.65cm, anchor=west, font=\small, color=proofcolor!80!black] at ($(B)+(\i*\cellwidth,0)$) {\value};
+\draw[themecolor] (-0.1,-1.5) -- (5.3,-1.5);
+\node[anchor=east, font=\small] at (-0.2,-2.1) {$x+y$}; \vectorcells{C}{11,22,31,42}
+\end{tikzpicture}
+\caption{Recycling. The two values of $y$ are used twice. The dashed cells are the repeated values.}\label{fig:recycling}
+\end{figure}
+
+\begin{rbox}
+\begin{verbatim}
+c(120, 95, 143) * 1.05
+# [1] 126.00  99.75 150.15
+c(10, 20, 30, 40) + c(1, 2)
+# [1] 11 22 31 42
+c(10, 20, 30) + c(1, 2)
+# [1] 11 22 31
+# Warning message:
+# In c(10, 20, 30) + c(1, 2) :
+#   longer object length is not a multiple of shorter object length
+\end{verbatim}
+\end{rbox}
+
+In the first line one number is reused for every element. This form is useful every day, because it raises all values by 5\%. The second line is the case of \cref{fig:recycling}. The lengths fit, so \R{} says nothing. In the third line the lengths do not fit, and \R{} prints a warning.
+
+\begin{caution}
+Recycling a single number is safe. Recycling a longer vector is often a mistake, and \R{} warns you only if the lengths do not fit. When you combine two vectors, ask whether both have the same length or one of them has length 1. If neither is true, check your code.
+\end{caution}
+
+\subsection*{Text}
+
+Values can also be text. Text stands in quotes, and a whole piece of text is one value, however long it is.
+
+\begin{rbox}
+\begin{verbatim}
+cities <- c("Taipei", "Tokyo", "Seoul")
+length(cities)
+# [1] 3
+nchar(cities)
+# [1] 6 5 5
+\end{verbatim}
+\end{rbox}
+
+The function \code{length()} counts the elements of the vector. The function \code{nchar()} counts the characters of each element. A vector of text is called a \textbf{character vector}.
+
+All values of a vector have the same type. If you mix types, \R{} converts the values without a warning.
+
+\begin{example}[One Pair of Quotes Too Many]\label{ex:quotes}
+A colleague types three sales values and puts quotes around the last one. Can you still compute with the vector?
+\end{example}
+
+\begin{solution}
+No. The output shows quotes around all three values. The number 143 was typed as text, so \R{} turned the other two values into text as well. The type of the vector is \code{"character"}, and arithmetic stops with an error. The function \code{as.numeric()} converts the text back to numbers.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+typed <- c(120, 95, "143")
+typed
+# [1] "120" "95"  "143"
+class(typed)
+# [1] "character"
+typed * 2
+# Error in typed * 2 : non-numeric argument to binary operator
+as.numeric(typed) * 2
+# [1] 240 190 286
+\end{verbatim}
+\end{rbox}
+
+This happens often in practice. A single word in a column of numbers, for example \code{"missing"}, turns the whole column into text.
+
+\subsection*{Comments}
+
+\R{} ignores everything from the sign \code{\#} to the end of the line. Such a text is a \textbf{comment}.
+
+\begin{rbox}
+\begin{verbatim}
+3 * 25 + 12   # three notebooks and one pen
+# [1] 87
+\end{verbatim}
+\end{rbox}
+
+Write comments that explain \emph{why} the code does something. The code itself already shows \emph{what} it does. A good name often makes a comment unnecessary.
+
+%------------------------------------------------------------------
+\section{Functions}\label{sec:functions}
+
+\subsection*{Arguments}
+
+\begin{definition}[Function]
+A \textbf{function} takes inputs, called \textbf{arguments}, and returns a value. A \textbf{function call} consists of the name of the function and its arguments in parentheses, for example \code{sqrt(144)}.
+\end{definition}
+
+You can give an argument by its \textbf{position} or by its \textbf{name}. The help page \code{?round} shows the order of the arguments, \code{round(x, digits = 0)}.
+
+\begin{rbox}
+\begin{verbatim}
+round(3.14159, 2)
+# [1] 3.14
+round(x = 3.14159, digits = 2)
+# [1] 3.14
+round(digits = 2, x = 3.14159)
+# [1] 3.14
+round(3.14159)
+# [1] 3
+\end{verbatim}
+\end{rbox}
+
+The first three lines do the same. The first line uses positions, so the order matters. The other two use names, so the order does not matter. The last line gives only one argument and still works.
+
+\begin{definition}[Default Value]
+A \textbf{default value} is the value that an argument takes if the call does not mention it. In \code{round()}, the default of \code{digits} is 0.
+\end{definition}
+
+\begin{keypoints}[A Good Style for Calls]
+Leave out the name of the first argument, and write the names of the others, as in \code{round(3.14159, digits = 2)}. Readers then know what the 2 means and do not have to open the help page.
+\end{keypoints}
+
+\begin{example}[The Price of a Wrong Position]\label{ex:position}
+You want the numbers from 10 to 50 in steps of 10 and type \code{seq(10, 10, 50)}. What do you get, and how do you avoid the mistake?
+\end{example}
+
+\begin{solution}
+The help page shows the order \code{seq(from, to, by)}. The call asks for numbers from 10 to 10 in steps of 50, so the result is the single number 10. \R{} prints no warning, because the call is correct. Names prevent this mistake.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+seq(10, 10, 50)
+# [1] 10
+seq(from = 10, to = 50, by = 10)
+# [1] 10 20 30 40 50
+\end{verbatim}
+\end{rbox}
+
+\subsection*{Operators}
+
+An \textbf{operator} is a function that stands between its arguments. You already know the arithmetic operators. The following table lists the others that you will need soon.
+
+\begin{center}\small
+\begin{tabular}[b]{@{}llll@{}}
+\toprule
+Operator & Meaning & Example & Value \\
+\midrule
+\verb|^| & Power & \verb|2^10| & 1024 \\
+\verb|%%| & Remainder of a division & \verb|17 %% 5| & 2 \\
+\verb|%/%| & Whole part of a division & \verb|17 %/% 5| & 3 \\
+\verb|==|, \verb|!=| & Equal, not equal & \verb|5 == 6| & FALSE \\
+\verb|<|, \verb|<=|, \verb|>|, \verb|>=| & Smaller, larger & \verb|10 >= 10| & TRUE \\
+\verb|&|, \verb/|/ & And, or & \verb|10 > 3 & 5 > 8| & FALSE \\
+\verb|!| & Not & \verb|!(5 > 8)| & TRUE \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A comparison returns \code{TRUE} or \code{FALSE}. These two are the \textbf{logical} values. They look unimportant now, but \cref{sec:variables} uses them to choose data, and this is one of the most frequent steps in data analysis.
+
+\begin{example}[Leap Years]\label{ex:leap}
+A year that can be divided by 4 is a leap year, except for full centuries such as 2100. (We leave out the rule for years such as 2000.) Which of the years 2027, 2028 and 2100 are leap years?
+\end{example}
+
+\begin{solution}
+A number can be divided by 4 if the remainder is 0. It is a full century if the remainder of the division by 100 is 0. The year must satisfy the first condition and must not satisfy the second one. Only 2028 is a leap year.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+year <- c(2027, 2028, 2100)
+year %% 4 == 0
+# [1] FALSE  TRUE  TRUE
+year %% 4 == 0 & year %% 100 != 0
+# [1] FALSE  TRUE FALSE
+\end{verbatim}
+\end{rbox}
+
+%------------------------------------------------------------------
+\section{Variables}\label{sec:variables}
+
+\subsection*{Assignment}
+
+\begin{definition}[Variable and Assignment]
+A \textbf{variable} is a name that refers to a stored value. The \textbf{assignment operator} \code{<-} stores the value of the expression on its right under the name on its left.
+\end{definition}
+
+Read the arrow as ``gets''. In the next lines, \code{total} gets the value of \code{price * qty}.
+
+\begin{rbox}
+\begin{verbatim}
+price <- 120
+qty <- 3
+total <- price * qty
+total
+# [1] 360
+\end{verbatim}
+\end{rbox}
+
+An assignment prints nothing. Type the name of the variable to see its value.
+
+\begin{example}[Does the Total Change?]\label{ex:total}
+After the lines above, you set \code{price <- 150}. What is the value of \code{total} now?
+\end{example}
+
+\begin{solution}
+It is still 360. \R{} computed the value of \code{price * qty} at the moment of the assignment and stored the \emph{number} 360. It did not store the formula. A cell in a spreadsheet would change, but a variable in \R{} does not. You have to run the line \code{total <- price * qty} again.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+price <- 150
+total
+# [1] 360
+total <- price * qty
+total
+# [1] 450
+\end{verbatim}
+\end{rbox}
+
+\begin{intuition}[Why does R not update the total?]
+A script is a list of steps, like a recipe. If you buy more flour after the cake is in the oven, the cake does not change. You have to bake again. In the same way, a changed input reaches the result only if you run all later lines again. Restart \R{} and run the whole script before you trust a result.
+\end{intuition}
+
+The sign \code{=} also assigns a value. These notes use \code{<-} for assignment and \code{=} for the names of arguments, so each sign has one job.
+
+\begin{caution}
+Do not confuse \code{=} with \code{==}. The first one gives a value to a name. The second one asks whether two values are equal and returns \code{TRUE} or \code{FALSE}.
+\end{caution}
+
+\begin{keypoints}[Names]
+A name consists of letters, numbers, dots and underscores. It cannot start with a number and cannot contain a space. Capital letters matter, so \code{Sales} and \code{sales} are two different names. Choose names that say what the value is. The name \code{price\_with\_tax} tells more than \code{p2}.
+\end{keypoints}
+
+\subsection*{Choosing Elements}
+
+Square brackets choose elements of a vector. You write into the brackets which elements you want, and there are three ways to say this.
+
+\begin{keypoints}[Three Ways to Choose]
+\begin{enumerate}
+\item \textbf{Positions.} \code{x[c(1, 6)]} returns the elements 1 and 6.
+\item \textbf{Negative positions.} \code{x[-1]} returns all elements except the first one.
+\item \textbf{A condition.} \code{x[x > 100]} returns the elements for which the condition is \code{TRUE}.
+\end{enumerate}
+\end{keypoints}
+
+\begin{rbox}
+\begin{verbatim}
+sales <- c(120, 95, 143, 110, 87, 160)   # NT$ thousand, six months
+sales[3]
+# [1] 143
+sales[c(1, 6)]
+# [1] 120 160
+sales[-1]
+# [1]  95 143 110  87 160
+sales[2:4]
+# [1]  95 143 110
+\end{verbatim}
+\end{rbox}
+
+\subsection*{Choosing with a Condition}
+
+The third way is the most important one in this course. It works in two steps, and \cref{fig:logical} shows both of them.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\coordinate (I) at (0,0.62); \coordinate (A) at (0,0); \coordinate (B) at (0,-0.95); \coordinate (C) at (0,-2.1);
+\vectorindex{I}{1,2,3,4,5,6}
+\node[anchor=east, font=\small\ttfamily] at (-0.2,0) {sales}; \vectorcells{A}{120,95,143,110,87,160}
+\node[anchor=east, font=\small\ttfamily] at (-0.2,-0.95) {sales > 100}; \vectorcells{B}{TRUE,FALSE,TRUE,TRUE,FALSE,TRUE}
+\draw[themecolor] (-0.1,-1.5) -- (7.9,-1.5);
+\node[anchor=east, font=\small\ttfamily] at (-0.2,-2.1) {sales[sales > 100]};
+\foreach \value/\i in {120/0,143/2,110/3,160/5}
+  \node[draw=themecolor, minimum width=\cellwidth, minimum height=0.65cm, anchor=west, font=\small] at ($(C)+(\i*\cellwidth,0)$) {\value};
+\end{tikzpicture}
+\caption{Choosing with a condition. The comparison gives one logical value for each element, and the brackets keep the elements marked \texttt{TRUE}.}\label{fig:logical}
+\end{figure}
+
+\begin{example}[The Good Months]\label{ex:good}
+In which months did the shop sell goods for more than NT\$100 thousand? How many months were this good, and what is their share?
+\end{example}
+
+\begin{solution}
+The condition \code{sales > 100} returns six logical values. The brackets turn them into the four values 120, 143, 110 and 160, and \code{which()} returns the positions 1, 3, 4 and 6.
+
+In arithmetic, \code{TRUE} counts as 1 and \code{FALSE} counts as 0. The sum of the logical values is therefore the \emph{number} of good months, which is 4. Their mean is the \emph{share} of good months,
+\[
+\frac{1}{n}\sum_{i=1}^{n}\mathbf{1}(x_i>100)=\frac{4}{6}\approx 0.67,
+\]
+where $\mathbf{1}(\cdot)$ is 1 if the condition is true and 0 otherwise.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+sales > 100
+# [1]  TRUE FALSE  TRUE  TRUE FALSE  TRUE
+sales[sales > 100]
+# [1] 120 143 110 160
+which(sales > 100)
+# [1] 1 3 4 6
+sum(sales > 100)
+# [1] 4
+mean(sales > 100)
+# [1] 0.6666667
+\end{verbatim}
+\end{rbox}
+
+Conditions can be combined with \code{\&} (and) and \code{|} (or).
+
+\begin{rbox}
+\begin{verbatim}
+sales[sales > 100 & sales < 150]
+# [1] 120 143 110
+sales[sales < 90 | sales > 150]
+# [1]  87 160
+\end{verbatim}
+\end{rbox}
+
+\begin{caution}
+Write the variable in both conditions. The code \code{sales[sales > 100 \& < 150]} is not correct, although we say ``above 100 and below 150'' in English.
+\end{caution}
+
+\subsection*{Your Own Functions}
+
+If you use the same calculation more than twice, give it a name. The keyword \code{function} creates a function, and the arrow stores it like any other value.
+
+\begin{example}[A Price with Tax]\label{ex:tax}
+Write a function that adds the sales tax to a price. The usual rate is 5\%, but other rates must be possible.
+\end{example}
+
+\begin{solution}
+The function needs two arguments. The rate gets the default value 0.05. The braces contain the calculation, and the function returns the value of the last expression in the braces. A price of NT\$100 becomes NT\$105. The last call shows a benefit of vectorized arithmetic. The function was written for one price, and it works for three prices without any change.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+add_tax <- function(price, rate = 0.05) {
+  price * (1 + rate)
+}
+add_tax(100)
+# [1] 105
+add_tax(100, rate = 0.10)
+# [1] 110
+add_tax(c(100, 250, 80))
+# [1] 105.0 262.5  84.0
+\end{verbatim}
+\end{rbox}
+
+A function also protects you from mistakes. If the tax rate changes, you correct one line. Without the function you would have to find every place where you typed 1.05.
+
+%------------------------------------------------------------------
+\section{Introduction to Data Structures}\label{sec:structures}
+
+A vector is one row of values of the same type. The other data structures extend this idea in two directions. They have more dimensions, or they allow several types.
+
+\begin{table}[htbp]
+\centering
+\caption{The most important data structures of \R{}}\label{tab:structures}
+\small
+\begin{tabular}[b]{@{}llll@{}}
+\toprule
+Structure & Dimensions & Types & Typical use \\
+\midrule
+Vector & 1 & One & One variable \\
+Matrix & 2 & One & A table of numbers \\
+Array & 3 or more & One & Several tables of the same shape \\
+List & 1 & Any & Results that belong together \\
+Data frame & 2 & One per column & A data set \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Matrices and Arrays}
+
+\begin{definition}[Matrix]
+A \textbf{matrix} is a table of values of the same type with $r$ rows and $c$ columns. The element in row $i$ and column $j$ is $a_{ij}$, and \R{} writes it as \code{a[i, j]}. The row always comes first.
+\end{definition}
+
+\begin{example}[Two Regions, Three Months]\label{ex:matrix}
+A company has two regions. The North sold goods for 120, 95 and 143 in January, February and March, and the South for 110, 87 and 160. Store the numbers in a matrix. What did the South sell in February? What did each region sell in total?
+\end{example}
+
+\begin{solution}
+The function \code{matrix()} needs the values and the number of rows. The argument \code{byrow = TRUE} fills the matrix row by row, in the order in which we read. The South sold goods for 87 in February. The function \code{rowSums()} adds the values of each row and gives 358 for the North and 357 for the South.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+region_sales <- matrix(c(120, 95, 143, 110, 87, 160),
+                       nrow = 2, byrow = TRUE,
+                       dimnames = list(c("North", "South"),
+                                       c("Jan", "Feb", "Mar")))
+region_sales
+#       Jan Feb Mar
+# North 120  95 143
+# South 110  87 160
+region_sales["South", "Feb"]
+# [1] 87
+region_sales["North", ]
+# Jan Feb Mar
+# 120  95 143
+rowSums(region_sales)
+# North South
+#   358   357
+\end{verbatim}
+\end{rbox}
+
+An empty place in the brackets means ``all''. The code \code{region\_sales["North", ]} is therefore the complete row of the North.
+
+\begin{caution}
+Without \code{byrow = TRUE}, \R{} fills a matrix column by column. The numbers are then in the wrong places, and there is no warning. Always look at a new matrix before you use it.
+\end{caution}
+
+An \textbf{array} has more than two dimensions. You give one index for each of them.
+
+\begin{rbox}
+\begin{verbatim}
+cube <- array(1:24, dim = c(2, 3, 4))   # 2 rows, 3 columns, 4 layers
+cube[2, 3, 4]
+# [1] 24
+dim(cube)
+# [1] 2 3 4
+\end{verbatim}
+\end{rbox}
+
+\subsection*{Lists}
+
+\begin{definition}[List]
+A \textbf{list} is an ordered collection of objects, called \textbf{components}. The components can have different types and different lengths, and each of them can have a name.
+\end{definition}
+
+\begin{rbox}
+\begin{verbatim}
+student <- list(name = "Mia", year = 2, scores = c(88, 92, 79))
+str(student)
+# List of 3
+#  $ name  : chr "Mia"
+#  $ year  : num 2
+#  $ scores: num [1:3] 88 92 79
+student$scores
+# [1] 88 92 79
+student$scores[2]
+# [1] 92
+\end{verbatim}
+\end{rbox}
+
+The function \code{str()} shows the structure of any object in a compact form. It is the first function to try when you do not know what an object contains. The sign \code{\$} takes out a component by its name.
+
+Lists have two kinds of brackets, and the difference is important.
+
+\begin{keypoints}[Single and Double Brackets]
+Let \code{x} be a list.
+\begin{itemize}
+\item \code{x[3]} is a \textbf{list} with one component, the third one.
+\item \code{x[[3]]} is the third \textbf{component} itself.
+\end{itemize}
+\end{keypoints}
+
+\begin{intuition}[A list is a train]
+Think of a list as a train and of each component as the load of one car. The code \code{student[3]} is a shorter train that consists only of car 3. The code \code{student[[3]]} is what is inside car 3. You can compute the average of the load, but not the average of a train.
+\end{intuition}
+
+\begin{rbox}
+\begin{verbatim}
+class(student[3])
+# [1] "list"
+class(student[[3]])
+# [1] "numeric"
+mean(student[[3]])
+# [1] 86.33333
+mean(student[3])
+# [1] NA
+# Warning message:
+# In mean.default(student[3]) :
+#   argument is not numeric or logical: returning NA
+\end{verbatim}
+\end{rbox}
+
+\subsection*{Data Frames}
+
+\begin{definition}[Data Frame]
+A \textbf{data frame} is a table in which each row is one \textbf{observation} and each column is one \textbf{variable}. All columns have the same length, but they can have different types. Technically, a data frame is a list of columns.
+\end{definition}
+
+Most data that you will meet have this form. Here are four branches of a coffee chain.
+
+\begin{rbox}
+\begin{verbatim}
+shops <- data.frame(
+  branch  = c("Taipei", "Taichung", "Kaohsiung", "Tainan"),
+  revenue = c(820, 540, 610, 430),   # NT$ thousand per month
+  staff   = c(12, 8, 9, 6)
+)
+shops
+#      branch revenue staff
+# 1    Taipei     820    12
+# 2  Taichung     540     8
+# 3 Kaohsiung     610     9
+# 4    Tainan     430     6
+\end{verbatim}
+\end{rbox}
+
+You already know everything that you need to work with this table. A column is a vector, and \code{\$} takes it out. A condition chooses rows, and the empty place after the comma keeps all columns.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[cell/.style={draw=themecolor!60, minimum width=2.1cm, minimum height=0.6cm, font=\small}]
+\foreach \h [count=\j from 0] in {branch,revenue,staff} \node[cell, fill=themecolor!10, font=\small\ttfamily] at (2.1*\j,0) {\h};
+\foreach \a/\b/\c [count=\i] in {Taipei/820/12,Taichung/540/8,Kaohsiung/610/9,Tainan/430/6} {
+  \node[cell] at (0,-0.6*\i) {\a}; \node[cell] at (2.1,-0.6*\i) {\b}; \node[cell] at (4.2,-0.6*\i) {\c};}
+\draw[resultcolor, very thick] (-1.05,-0.3) rectangle (5.25,-0.9);
+\draw[resultcolor, very thick] (-1.05,-1.5) rectangle (5.25,-2.1);
+\draw[examplecolor, very thick] (1.05,0.36) rectangle (3.15,-2.76);
+\node[anchor=west, font=\small, color=resultcolor] at (5.5,-0.9) {\texttt{shops[shops\$revenue > 600, ]}};
+\node[anchor=west, font=\small, color=examplecolor] at (5.5,-2.4) {\texttt{shops\$revenue}};
+\end{tikzpicture}
+\caption{Rows and columns of a data frame. A condition before the comma chooses rows, and the sign \texttt{\$} chooses a column.}\label{fig:dataframe}
+\end{figure}
+
+\begin{example}[Which Branch Uses Its Staff Best?]\label{ex:staff}
+Which branches earn more than NT\$600 thousand per month? Which branch has the highest revenue per employee?
+\end{example}
+
+\begin{solution}
+Taipei and Kaohsiung earn more than NT\$600 thousand. For the second question, divide the column \code{revenue} by the column \code{staff} and store the result as a new column. The function \code{which.max()} returns the position of the largest value, and we use this position to choose a row. Tainan has the lowest revenue of all branches but the highest revenue per employee (NT\$71.7 thousand). The ranking depends on the question, so it is wise to compute more than one measure.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+shops[shops$revenue > 600, ]
+#      branch revenue staff
+# 1    Taipei     820    12
+# 3 Kaohsiung     610     9
+shops$per_person <- round(shops$revenue / shops$staff, digits = 1)
+shops
+#      branch revenue staff per_person
+# 1    Taipei     820    12       68.3
+# 2  Taichung     540     8       67.5
+# 3 Kaohsiung     610     9       67.8
+# 4    Tainan     430     6       71.7
+shops[which.max(shops$per_person), ]
+#   branch revenue staff per_person
+# 4 Tainan     430     6       71.7
+\end{verbatim}
+\end{rbox}
+
+\begin{caution}
+Do not forget the comma in \code{shops[shops\$revenue > 600, ]}. Rows stand before the comma and columns stand after it. Without the comma, \R{} uses the condition to choose columns.
+\end{caution}
+
+%------------------------------------------------------------------
+\section{Objects and Classes}\label{sec:classes}
+
+\begin{definition}[Object and Class]
+Everything that \R{} stores is an \textbf{object}. Every object has a \textbf{class}, which tells \R{} what kind of thing the object is. The function \code{class()} shows the class.
+\end{definition}
+
+\begin{rbox}
+\begin{verbatim}
+class(shops$branch)
+# [1] "character"
+class(shops$revenue)
+# [1] "numeric"
+class(shops)
+# [1] "data.frame"
+class(sum)
+# [1] "function"
+\end{verbatim}
+\end{rbox}
+
+The last line shows that a function is an object, too.
+
+\needroom{14\baselineskip}
+\subsection*{Generic Functions}
+
+\begin{definition}[Generic Function and Method]
+A \textbf{generic function} looks at the class of its argument and then calls a version of the function that fits this class. Such a version is called a \textbf{method}.
+\end{definition}
+
+\begin{example}[One Name, Different Results]\label{ex:summary}
+Compare \code{summary()} for the revenue of the branches, for a vector of logical values and for a date.
+\end{example}
+
+\begin{solution}
+For numbers, \R{} returns the quartiles and the mean. For logical values an average is less useful, so \R{} counts them. Dates have a method of their own, and the result consists of dates again. The name of the function is the same in all three cases, and the class decides what happens.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+summary(shops$revenue)
+#    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
+#   430.0   512.5   575.0   600.0   662.5   820.0
+summary(shops$revenue > 600)
+#    Mode   FALSE    TRUE
+# logical       2       2
+summary(as.Date(c("2027-03-01", "2027-03-31")))
+#         Min.      1st Qu.       Median         Mean      3rd Qu.
+# "2027-03-01" "2027-03-08" "2027-03-16" "2027-03-16" "2027-03-23"
+#         Max.
+# "2027-03-31"
+\end{verbatim}
+\end{rbox}
+
+This design keeps the language small. You learn \code{print()}, \code{summary()} and \code{plot()} once, and they give a sensible result for vectors, tables, dates and statistical models. When you type the name of an object at the console, \R{} calls \code{print()} for you.
+
+\begin{caution}
+Inside a function or a loop, \R{} does not print by itself. Write \code{print(x)} if you want to see a value there.
+\end{caution}
+
+%------------------------------------------------------------------
+\section{Models and Formulas}\label{sec:models}
+
+\subsection*{A Straight Line}
+
+A statistical \textbf{model} describes in a simplified form how one variable is related to others. The simplest one is a straight line,
+\begin{equation}
+y_i=\beta_0+\beta_1x_i+\varepsilon_i,\qquad i=1,\dots,n. \label{eq:model}
+\end{equation}
+Here $y_i$ is the \textbf{response}, $x_i$ is the \textbf{predictor}, $\beta_0$ is the intercept and $\beta_1$ is the slope. The error $\varepsilon_i$ contains everything that the line does not explain.
+
+The function \code{lm()} (linear model) chooses the line that is closest to the data. It minimizes the sum of the squared errors,
+\begin{equation}
+(\hat\beta_0,\hat\beta_1)=\arg\min_{b_0,b_1}\sum_{i=1}^{n}(y_i-b_0-b_1x_i)^2. \label{eq:ols}
+\end{equation}
+
+\begin{definition}[Formula]
+A \textbf{formula} describes the relation between variables. The expression \code{y \textasciitilde{} x} is read as ``\code{y} is modeled by \code{x}''. The response stands on the left, and the predictors stand on the right. The intercept is included without being written.
+\end{definition}
+
+\begin{example}[Weight and Fuel Economy]\label{ex:cars}
+The data set \code{mtcars} comes with \R{} and describes 32 cars from the 1970s. The column \code{mpg} is the fuel economy in miles per gallon, and \code{wt} is the weight in 1000 pounds. Do heavier cars drive fewer miles per gallon? What does the line predict for a car of 3000 pounds?
+\end{example}
+
+\begin{solution}
+The estimated line is
+\[
+\widehat{\text{mpg}}=37.29-5.34\cdot\text{wt}.
+\]
+The slope is negative, so heavier cars drive fewer miles per gallon. A car that is 1000 pounds heavier drives about 5.3 fewer miles per gallon on average. For a car of 3000 pounds, $\text{wt}=3$ and the prediction is $37.29-5.34\cdot 3\approx 21.3$ miles per gallon.
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+fit <- lm(mpg ~ wt, data = mtcars)
+coef(fit)
+# (Intercept)          wt
+#   37.285126   -5.344472
+predict(fit, newdata = data.frame(wt = 3))
+#        1
+# 21.25171
+summary(fit)$r.squared
+# [1] 0.7528328
+\end{verbatim}
+\end{rbox}
+
+The model is stored in the object \code{fit}, and other functions can use it. The last line shows the \textbf{coefficient of determination} $R^2$. The weight explains about 75\% of the variation in fuel economy.
+
+\begin{caution}
+Two limits belong to this result. The line describes these 32 old cars and not the cars of today. It also describes a relation and not a cause, because heavy cars differ from light cars in other ways, too, for example in the size of the engine.
+\end{caution}
+
+%------------------------------------------------------------------
+\section{Charts and Graphics}\label{sec:charts}
+
+Numbers such as a mean or a slope can hide important features of the data. Always draw your data before you trust a summary. \R{} has three important systems for graphics. This section uses \textbf{base graphics}, which need no package. Chapter 14 introduces lattice, and Chapter 15 introduces \code{ggplot2}.
+
+\subsection*{The Distribution of One Variable}
+
+\begin{definition}[Histogram]
+A \textbf{histogram} divides the range of a numerical variable into intervals and draws a bar for each of them. The height of a bar is the number of values in the interval.
+\end{definition}
+
+\begin{example}[Summer in New York]\label{ex:hist}
+The data set \code{airquality} contains the daily maximum temperature in New York from May to September 1973 (\textdegree F). Draw a histogram. Which temperatures were common?
+\end{example}
+
+\begin{solution}
+\cref{fig:hist} shows 153 days. The largest group has a maximum between 75 and 85 \textdegree F. Days below 60 \textdegree F or above 95 \textdegree F were rare.
+\end{solution}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics{figures/en/ch3-fig01.pdf}
+\caption{Daily maximum temperature in New York, May to September 1973.}\label{fig:hist}
+\end{figure}
+
+\begin{rbox}
+\begin{verbatim}
+hist(airquality$Temp, breaks = seq(55, 100, by = 5), main = "",
+     xlab = "Daily maximum temperature (deg F)", ylab = "Days")
+table(cut(airquality$Temp, breaks = seq(55, 100, by = 5)))
+#
+#  (55,60]  (60,65]  (65,70]  (70,75]  (75,80]  (80,85]  (85,90]  (90,95]
+#        8       10       15       19       33       34       20       12
+# (95,100]
+#        2
+\end{verbatim}
+\end{rbox}
+
+The argument \code{breaks} sets the borders of the intervals. Try several widths. With few wide bars you lose details, and with many narrow bars you see mainly noise.
+
+\subsection*{The Relation between Two Variables}
+
+A \textbf{scatter plot} shows one point for each observation. The function \code{plot()} takes the variable of the x-axis first, and \code{abline()} adds the line of a model.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics{figures/en/ch3-fig02.pdf}
+\caption{Weight and fuel economy of 32 cars, with the line of \cref{ex:cars}.}\label{fig:scatter}
+\end{figure}
+
+\begin{rbox}
+\begin{verbatim}
+plot(mtcars$wt, mtcars$mpg, pch = 19,
+     xlab = "Weight (1000 lb)", ylab = "Miles per gallon")
+abline(fit)
+\end{verbatim}
+\end{rbox}
+
+\cref{fig:scatter} confirms the negative relation. It also shows something that the two coefficients do not tell us. The lightest and the heaviest cars lie above the line, and many cars in the middle lie below it. A curve would describe the data better than a straight line.
+
+\begin{keypoints}[A Chart That Others Can Read]
+\begin{itemize}
+\item Label both axes and give the unit, for example \code{Weight (1000 lb)}.
+\item Leave out decoration that carries no information.
+\item Say in the text what the reader should see in the chart.
+\end{itemize}
+\end{keypoints}
+
+\subsection*{One Chart for Each Group}
+
+The lattice package draws one panel for each group. The formula \code{mpg \textasciitilde{} wt | factor(cyl)} is read as ``\code{mpg} against \code{wt}, for each value of \code{cyl}''.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics{figures/en/ch3-fig03.pdf}
+\caption{Weight and fuel economy for cars with 4, 6 and 8 cylinders.}\label{fig:lattice}
+\end{figure}
+
+\begin{rbox}
+\begin{verbatim}
+library(lattice)
+panels <- xyplot(mpg ~ wt | factor(cyl), data = mtcars, layout = c(3, 1),
+                 xlab = "Weight (1000 lb)", ylab = "Miles per gallon")
+table(mtcars$cyl)
+#
+#  4  6  8
+# 11  7 14
+\end{verbatim}
+\end{rbox}
+
+Type \code{panels} at the console to draw the chart. Cars with eight cylinders are heavier and drive fewer miles per gallon than cars with four cylinders. Within each group, heavier cars also drive fewer miles per gallon.
+
+%------------------------------------------------------------------
+\section{Getting Help}\label{sec:help}
+
+Nobody remembers all arguments of all functions. Three ways lead to an answer.
+
+\begin{center}\small
+\begin{tabular}[b]{@{}lll@{}}
+\toprule
+You know & Type & You get \\
+\midrule
+The name of the function & \texttt{?median} & The help page \\
+Only the topic & \texttt{??"median"} & A list of help pages about the topic \\
+The name of a package & \texttt{help(package = "lattice")} & All functions of the package \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A help page looks technical at first, but all pages have the same parts.
+
+\begin{center}\small
+\begin{tabular}[b]{@{}ll@{}}
+\toprule
+Part & What you find there \\
+\midrule
+Usage & The arguments in their order, with the default values \\
+Arguments & The meaning of each argument \\
+Value & What the function returns \\
+Examples & Code that you can copy and run \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Start with the examples at the bottom of the page. The code \code{example(median)} runs all of them. Read the arguments when you need them.
+
+%------------------------------------------------------------------
+\section{AI Lab: Is This Answer Possible?}\label{sec:ailab}
+
+You ask an AI tool for the \textbf{average sales of the months with sales above 100}. The tool returns the following line.
+
+\begin{rbox}
+\begin{verbatim}
+mean(sales > 100)
+# [1] 0.6666667
+\end{verbatim}
+\end{rbox}
+
+The code runs without an error. This does not mean that it answers the question.
+
+\begin{keypoints}[Check the Range First]
+Before you accept a number, ask which values are possible. If all selected values lie between $a$ and $b$, their mean must also lie between $a$ and $b$,
+\[
+a\le x_i\le b\ \text{ for all } i\quad\Longrightarrow\quad a\le\bar x\le b.
+\]
+\end{keypoints}
+
+\begin{example}[Find and Correct the Mistake]\label{ex:ailab}
+Is the value 0.67 a possible answer? What did the code compute, and what is the correct code?
+\end{example}
+
+\begin{solution}
+The four selected months have sales between 110 and 160, so their mean must lie between 110 and 160. The value 0.67 is impossible.
+
+The reason is known from \cref{ex:good}. The code takes the mean of \code{TRUE} and \code{FALSE}, and this is the \emph{share} of good months. The correct code first selects the values and then computes their mean,
+\[
+\frac{120+143+110+160}{4}=133.25.
+\]
+\end{solution}
+
+\begin{rbox}
+\begin{verbatim}
+sales[sales > 100]
+# [1] 120 143 110 160
+mean(sales[sales > 100])
+# [1] 133.25
+\end{verbatim}
+\end{rbox}
+
+Code can be correct \R{} and still answer a different question. An error message is helpful, because it tells you that something is wrong. A wrong number without a message is more dangerous, and only a check like this one finds it.
+
+%------------------------------------------------------------------
+\unnumberedsection{Practice}
+
+Use \code{sales <- c(120, 95, 143, 110, 87, 160)} and the data frame \code{shops}. Predict each result before you run the code.
+
+\begin{practice}
+\item What does \code{sales[c(-1, -6)]} return?
+\item What is the difference between \code{sum(sales > 100)} and \code{sum(sales[sales > 100])}?
+\item What does \code{c(1, 2, 3, 4, 5, 6) * c(1, 10)} return? Does \R{} print a warning?
+\item Write a function \code{growth(old, new)} that returns the growth in percent. Test it with \code{growth(120, 95)}.
+\item Show the complete rows of all branches with fewer than 10 employees.
+\item A colleague types \code{x <- c(5, 10, "15")}. What happens with \code{x * 2}, and why?
+\item Set \code{price <- 100} and \code{tax <- price * 0.05}. Then set \code{price <- 200}. What is the value of \code{tax}?
+\item Let \code{info <- list(city = "Taipei", temps = c(31, 29, 33))}. What are the classes of \code{info["temps"]} and \code{info[["temps"]]}? Which one can you use in \code{mean()}?
+\item Use the line of \cref{ex:cars} to predict the fuel economy of a car of 7000 pounds. Is the result possible?
+\item An AI tool reports an average of 171 for the months with sales above 100. Without computing the average, explain why this is wrong.
+\end{practice}
+
+\begin{answers}
+\item The first and the last element are left out. The result is 95, 143, 110, 87.
+\item The first one counts the months with sales above 100, which is 4. The second one adds the sales of these months, which is 533.
+\item The shorter vector is used three times, so the result is 1, 20, 3, 40, 5, 60. There is no warning, because 6 is a multiple of 2.
+\item \texttt{growth <- function(old, new) (new - old) / old * 100}. The result is about $-20.8$.
+\item \texttt{shops[shops\$staff < 10, ]} returns Taichung, Kaohsiung and Tainan.
+\item \R{} stops with an error. The text \texttt{"15"} turned the whole vector into text, and text cannot be multiplied.
+\item The value is still 5. \R{} stored the number and not the formula.
+\item The classes are \texttt{"list"} and \texttt{"numeric"}. Only \texttt{info[["temps"]]} contains the numbers themselves, so it is the one for \texttt{mean()}. The mean is 31.
+\item The prediction is $37.29-5.34\cdot 7\approx -0.1$ miles per gallon, which is impossible. The heaviest car in the data weighs about 5400 pounds. A line should not be used far outside the data.
+\item The largest sales value is 160. An average cannot be larger than the largest value.
+\end{answers}
+
+\bigskip
+
+\begin{summarybox}
+\begin{itemize}
+\item \textbf{Vector}: values of one type in a fixed order. A single number is a vector of length 1.
+\item \textbf{Vectorized arithmetic and recycling}: operations work element by element, and a shorter vector is repeated.
+\item \textbf{Function}: takes arguments by position or by name. Default values fill in what you leave out.
+\item \textbf{Assignment}: stores a value and not a formula. Run later lines again after a change.
+\item \textbf{Choosing}: by position, by negative position or by a condition. In arithmetic, \texttt{TRUE} is 1 and \texttt{FALSE} is 0.
+\item \textbf{Data structures}: vector, matrix, array, list and data frame. In a table, rows stand before the comma and columns after it.
+\item \textbf{Class and generic function}: the class of an object decides what \texttt{print()}, \texttt{summary()} and \texttt{plot()} do.
+\item \textbf{Model}: \texttt{lm(y \textasciitilde{} x)} fits a straight line. The slope is the average change of $y$ when $x$ rises by one unit.
+\item \textbf{Charts}: draw the data before you trust a summary, and label the axes with units.
+\item \textbf{AI Lab}: work out which answers are possible before you accept one.
+\end{itemize}
+\end{summarybox}
+
+\end{document}

@@ -1,0 +1,94 @@
+---
+title: "Exercise 9. Summaries and Probability"
+subtitle: "Chapters 16–17"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex9.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+`income` holds the monthly incomes (NT$) of 200 people, made up for this exercise. `p` is the probability that a visitor of a shop buys something.
+
+```{.r .exercise-data}
+set.seed(my_seed)
+income <- round(rlnorm(200, meanlog = 10.5, sdlog = 0.6))
+p <- sample(seq(0.10, 0.40, by = 0.05), 1)
+```
+
+::: {#data-output .r-output data-show="head(income); p"}
+:::
+
+## Question 1: A Typical Income
+
+**(a)** The mean and the median of the incomes, in this order.
+
+::: {.question data-question="1a"}
+```r
+c(______, ______)
+```
+:::
+
+**(b)** The 25%, 50% and 75% quantiles of the incomes.
+
+::: {.question data-question="1b"}
+:::
+
+**(c)** The share of people whose income is above the mean, as a number between 0 and 1.
+
+::: {.question data-question="1c"}
+:::
+
+**(d)** Which number describes the income of a typical person better?
+
+::: {.question data-question="1d"}
+- The mean, because it uses every value
+- The median, because a few very high incomes hardly change it
+- The maximum, because it shows what is possible
+:::
+
+## Question 2: How Many Buyers?
+
+Each of 12 visitors buys with probability `p`, independently of the others.
+
+**(a)** The probability of exactly 3 purchases.
+
+::: {.question data-question="2a"}
+:::
+
+**(b)** The probability of at most 2 purchases.
+
+::: {.question data-question="2b"}
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked for the probability of **at least 4** purchases among the 12 visitors. It returned the code in the box.
+
+**(a)** Correct the code.
+
+::: {.question data-question="3a"}
+```r
+1 - pbinom(4, size = 12, prob = p)
+```
+:::
+
+**(b)** You simulate many days with `purchases <- rbinom(100000, size = 12, prob = p)`. Which code checks the answer?
+
+::: {.question data-question="3b"}
+- `mean(purchases)`
+- `mean(purchases > 4)`
+- `mean(purchases >= 4)`
+- `sum(purchases >= 4)`
+:::
+
+[]{#upload-page data-href="{{< var upload.ex9 >}}"}
+
+{{< include _exercise-end.qmd >}}

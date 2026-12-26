@@ -1,0 +1,147 @@
+% cwTeX 風格的共用設定。每一種字型依序試用，用第一個找得到的。
+\usepackage{xeCJK}
+\ExplSyntaxOn
+\msg_redirect_name:nnn { fontspec } { no-script } { none }
+\NewDocumentCommand{\firstfont}{mm}
+  {
+    \tl_clear_new:N #1
+    \clist_map_inline:nn {#2}
+      { \IfFontExistsTF{##1}{ \tl_set:Nn #1 {##1} \clist_map_break: }{} }
+    \tl_if_empty:NT #1
+      { \GenericError{}{No~font~found~among:~#2}{}{Install~one~of~them~or~edit~the~list.} }
+  }
+\ExplSyntaxOff
+% 先用 \fontfolder 裡的 cwTeX Q 字型，資料夾不在時才找電腦上裝的字型
+\providecommand{\fontfolder}{.}
+\newcommand{\fontpath}{}
+\IfFileExists{\fontfolder/cwTeXQMing-Medium.ttf}
+  {\renewcommand{\fontpath}{Path=\fontfolder/, }%
+   \newcommand{\cjkbody}{cwTeXQMing-Medium.ttf}%
+   \newcommand{\cjkhead}{cwTeXQYuan-Medium.ttf}%
+   \newcommand{\cjkbold}{cwTeXQHei-Bold.ttf}%
+   \newcommand{\cjkkai}{cwTeXQKai-Medium.ttf}}
+  {\firstfont{\cjkbody}{cwTeXQMing-Medium.ttf, cwTeX Q Ming, 源雲明體月, Songti TC, Noto Serif CJK TC, Noto Sans CJK TC}%
+   \firstfont{\cjkhead}{cwTeXQYuan-Medium.ttf, cwTeX Q Yuan, PingFang TC, Heiti TC, Noto Sans CJK TC}%
+   \firstfont{\cjkbold}{cwTeXQHei-Bold.ttf, cwTeX Q Hei, PingFang TC, Heiti TC, Noto Sans CJK TC}%
+   \firstfont{\cjkkai}{cwTeXQKai-Medium.ttf, cwTeX Q Kai, Kaiti TC, BiauKaiTC, DFKai-SB, Songti TC, Noto Sans CJK TC}}
+\edef\setdocumentfonts{%
+  \noexpand\setCJKmainfont{\cjkbody}[\fontpath BoldFont={\cjkbold}, ItalicFont={\cjkkai}, BoldItalicFont={\cjkbold}]%
+  \noexpand\setCJKsansfont{\cjkhead}[\fontpath BoldFont={\cjkbold}]%
+  \noexpand\setCJKmonofont{\cjkbody}[\fontpath]%
+  \noexpand\newCJKfontfamily\noexpand\headcjk{\cjkhead}[\fontpath BoldFont={\cjkbold}]%
+  \noexpand\newCJKfontfamily\noexpand\kaicjk{\cjkkai}[\fontpath BoldFont={\cjkbold}]}
+\setdocumentfonts
+\IfFontExistsTF{Minion Pro}
+  {\setmainfont{Minion Pro}[Numbers=OldStyle]}
+  {\setmainfont{texgyrepagella}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+     ItalicFont=*-italic, BoldItalicFont=*-bolditalic, Numbers=OldStyle]}
+\IfFontExistsTF{texgyrepagella-math.otf}{\setmathfont{texgyrepagella-math.otf}}{}
+
+% 名稱預設中文；英文文件在 Rmd 的 header-includes 寫 \englishnames
+\newcommand{\chinesenames}{%
+  \renewcommand{\abstractname}{摘要}%
+  \renewcommand{\contentsname}{目錄}%
+  \renewcommand{\listfigurename}{圖目錄}%
+  \renewcommand{\listtablename}{表目錄}%
+  \renewcommand{\figurename}{圖}%
+  \renewcommand{\tablename}{表}}
+\newcommand{\englishnames}{%
+  \renewcommand{\abstractname}{Abstract}%
+  \renewcommand{\contentsname}{Contents}%
+  \renewcommand{\listfigurename}{List of Figures}%
+  \renewcommand{\listtablename}{List of Tables}%
+  \renewcommand{\figurename}{Figure}%
+  \renewcommand{\tablename}{Table}}
+\chinesenames
+
+\usepackage{xcolor}
+\colorlet{headingcolor}{black}
+\definecolor{linkcolor}{RGB}{31,73,125}
+
+% 標題
+\setlength{\parindent}{2em}
+\usepackage{titlesec}
+\newcommand{\headingstyle}{\normalfont\headcjk\color{headingcolor}}
+\newcommand{\unnumberedstyle}{\headingstyle\large}
+\titleformat{\section}{\headingstyle\large}{\textbf{\thesection}}{1em}{}
+\titleformat{\subsection}{\headingstyle\normalsize}{\textbf{\thesubsection}}{1em}{}
+\titleformat{\subsubsection}{\headingstyle\normalsize}{\textbf{\thesubsubsection}}{1em}{}
+% 沒有編號的標題要自己放 \phantomsection，目錄才會連到對的地方
+\titleformat{name=\section,numberless}{\unnumberedstyle}{}{0pt}{\phantomsection}
+\titleformat{name=\subsection,numberless}{\headingstyle\normalsize}{}{0pt}{\phantomsection}
+\titleformat{name=\subsubsection,numberless}{\headingstyle\normalsize}{}{0pt}{\phantomsection}
+\titlespacing*{\section}{0pt}{2.4ex plus .6ex minus .2ex}{1.2ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{2.0ex plus .4ex minus .2ex}{0.8ex plus .2ex}
+\titlespacing*{\subsubsection}{0pt}{1.6ex plus .4ex minus .2ex}{0.6ex plus .2ex}
+
+% 題目、作者、摘要
+\usepackage{setspace}
+\makeatletter
+\newcommand{\@subtitle}{}
+\newcommand{\subtitle}[1]{\gdef\@subtitle{#1}}
+\newcommand{\titleblockline}[3]{\ifdefempty{#1}{}{{\vskip #2#3#1\par}}}
+\renewcommand{\@maketitle}{%
+  \let\footnote\thanks
+  \begin{center}\setstretch{1.3}%
+    \titleblockline{\@title}{0em}{\LARGE\headcjk}%
+    \titleblockline{\@subtitle}{0.6em}{\large\headcjk}%
+    \titleblockline{\@author}{1.6em}{\large\kaicjk\authortable}%
+    \titleblockline{\@date}{0.8em}{\kaicjk}%
+  \end{center}\vskip 1em}
+\newcommand{\authortable}[1]{\begin{tabular}[t]{c}#1\end{tabular}}
+\makeatother
+\renewenvironment{abstract}
+  {\small\setstretch{1.4}%
+   \begin{list}{}{\setlength{\leftmargin}{2em}\setlength{\rightmargin}{2em}%
+     \setlength{\listparindent}{0pt}\setlength{\parsep}{0.4em}}%
+   \item\relax{\centering\headcjk\bfseries\normalsize\abstractname\par}}
+  {\end{list}\vskip 1em}
+
+% 目錄
+\usepackage{tocloft}
+\renewcommand{\cfttoctitlefont}{\unnumberedstyle}
+\renewcommand{\cftloftitlefont}{\unnumberedstyle}
+\renewcommand{\cftlottitlefont}{\unnumberedstyle}
+\renewcommand{\cftsecfont}{\normalfont\headcjk}
+\renewcommand{\cftsecpresnum}{\bfseries}
+\renewcommand{\cftsecpagefont}{\normalfont\bfseries}
+\renewcommand{\cftsecleader}{\hfill}
+\renewcommand{\cftsubsecfont}{\normalfont\headcjk}
+\renewcommand{\cftsubsubsecfont}{\normalfont\headcjk}
+\renewcommand{\cftfigfont}{\normalfont\headcjk}
+\renewcommand{\cfttabfont}{\normalfont\headcjk}
+\setlength{\cftbeforesecskip}{1.0em}
+
+% 圖表
+\usepackage{booktabs}
+\usepackage{etoolbox}
+\AtBeginEnvironment{table}{\headcjk}
+\AtBeginEnvironment{longtable}{\headcjk}
+\usepackage{caption}
+\DeclareCaptionFont{headcjk}{\headcjk}
+\captionsetup{font={normalsize,headcjk}, labelsep=colon, skip=8pt}
+\captionsetup[table]{position=top}
+
+% 頁碼、式號、參考文獻凸排
+\usepackage{fancyhdr}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\bfseries\thepage}\renewcommand{\headrulewidth}{0pt}}
+\pagestyle{plain}
+\makeatletter
+\renewcommand{\tagform@}[1]{\maketag@@@{\bfseries(\ignorespaces#1\unskip\@@italiccorr)}}
+\makeatother
+\newlength{\referenceindent}
+\setlength{\referenceindent}{0.5in}
+\AtBeginDocument{\ifdefined\cslhangindent\setlength{\cslhangindent}{\referenceindent}\fi}
+
+% 連結：Rmd 的 colorlinks 設為 true 才有顏色，目錄一律不上色
+\newcommand{\blacklinks}[1]{%
+  \pretocmd{#1}{\begingroup\hypersetup{linkcolor=black}}{}{}%
+  \apptocmd{#1}{\endgroup}{}{}}
+\AtBeginDocument{%
+  \hypersetup{allcolors=linkcolor}%
+  \blacklinks{\tableofcontents}\blacklinks{\listoffigures}\blacklinks{\listoftables}}
+
+% 網址只斷在斜線、句點這類符號後面，不斷在字母之間或 https: 後面
+\AtBeginDocument{%
+  \ifdefined\useOriginalUrlSetting\useOriginalUrlSetting\fi
+  \appto\UrlNoBreaks{\do\:}}

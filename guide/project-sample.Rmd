@@ -1,0 +1,58 @@
+---
+title: "Sample Report"
+author: "`r params$student_id`"
+date: "`r Sys.Date()`"
+params:
+  student_id: "A113290001"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, fig.height = 3.4)
+if (!grepl("^[A-Za-z][0-9]{8,9}$", params$student_id)) {
+  stop("Type your student ID after student_id at the top of this file, for example \"A113290001\".")
+}
+if (!requireNamespace("uuid", quietly = TRUE)) {
+  stop("Run install.packages(\"uuid\") once in the console, then knit again.")
+}
+```
+
+```{r uuid, echo=FALSE, results="asis"}
+# This code marks your own copy of the report. Do not delete or change it.
+cat("**UUID:** ", uuid::UUIDgenerate())
+```
+
+*This sample shows two examples. Your report has six. The slides of this sample cannot be chosen.*
+
+## Example 1
+
+**Slide:** Chapter 13, *Box Plots by Group*
+
+```{r example1}
+boxplot(weight ~ feed, data = chickwts, col = "lightgray",
+        ylab = "Weight after six weeks (g)", las = 2, xlab = "")
+```
+
+**What the code does.** The formula `weight ~ feed` tells R to draw one box for each type of feed. `las = 2` turns the names of the feeds, so that they do not overlap.
+
+**What the result shows.** The thick line in each box is the median. It is highest for casein and sunflower, above 300 g, and lowest for horsebean, about 150 g. The feed goes together with a large difference in weight.
+
+## Example 2
+
+**Slide:** Chapter 18, *t.test: Two Samples*
+
+```{r example2}
+auto   <- mtcars$mpg[mtcars$am == 0]
+manual <- mtcars$mpg[mtcars$am == 1]
+t.test(auto, manual)
+```
+
+**What the code does.** The first two lines select the fuel economy of the cars with automatic and with manual transmission. `t.test()` compares the two averages.
+
+**What the result shows.** Manual cars drive 24.4 miles per gallon on average, and automatic cars 17.1. If there were no real difference, a gap this large would be very rare (p = 0.001). The test does not say that the transmission is the reason, because manual cars in these data are also lighter.
+
+## Use of AI
+
+I used an AI tool to correct my English. I wrote the explanations myself.

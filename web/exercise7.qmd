@@ -1,0 +1,89 @@
+---
+title: "Exercise 7. Base Graphics"
+subtitle: "Chapter 13"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex7.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+`sales` holds the sales of four stores (NT$ thousand). `wait` holds the waiting times of 100 customers (minutes).
+
+```{.r .exercise-data}
+set.seed(my_seed)
+sales <- sample(90:110, 4)
+names(sales) <- c("Taipei", "Taichung", "Tainan", "Hsinchu")
+wait <- round(rexp(100, rate = 1 / 10), 1)
+```
+
+::: {#data-output .r-output data-show="sales; head(wait)"}
+:::
+
+## Question 1: A Bar Chart
+
+**(a)** Draw a vertical bar chart of the four stores with `barplot()`. Order the bars from the largest to the smallest, start the axis at 0, and use `ylab` for a label with the unit in brackets, for example `Sales (NT$ thousand)`.
+
+::: {.question data-question="1a"}
+:::
+
+**(b)** How many times as large as the smallest value is the largest value? Let R divide the two.
+
+::: {.question data-question="1b"}
+:::
+
+## Question 2: Waiting Times
+
+**(a)** Draw a histogram of `wait` with `hist()`. Use `xlab` for a label with the unit in brackets.
+
+::: {.question data-question="2a"}
+:::
+
+**(b)** The mean and the median of the waiting times, in this order.
+
+::: {.question data-question="2b"}
+```r
+c(______, ______)
+```
+:::
+
+**(c)** Which of the two is larger, and why?
+
+::: {.question data-question="2c"}
+- The mean, because a few long waiting times raise it
+- The median, because a few long waiting times raise it
+- They are equal, because the histogram is symmetric
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked to draw the four stores "so that the differences are easy to see". It returned the code in the box.
+
+**(a)** Run the code and correct the chart, so that it gives a fair impression. The axis starts at 0, all four stores are shown in any order, and `ylab` has a unit in brackets.
+
+::: {.question data-question="3a"}
+```r
+barplot(sales, ylim = c(85, 115), xpd = FALSE,
+        ylab = "Sales")
+```
+:::
+
+**(b)** What is misleading in the chart of the AI tool?
+
+::: {.question data-question="3b"}
+- The bars have the same color
+- The axis does not start at 0, so small differences look large
+- The chart shows only four stores
+- The bars are vertical
+:::
+
+[]{#upload-page data-href="{{< var upload.ex7 >}}"}
+
+{{< include _exercise-end.qmd >}}

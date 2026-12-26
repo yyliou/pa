@@ -1,0 +1,379 @@
+% 教科書講義的共用設定，由 lecture-cwtex 範本改成一章一份。
+% 每本書的 style/notes-zh.tex 和 notes-en.tex 先寫書名等資料，再載入這個檔。
+
+% 套件
+\usepackage[a4paper, margin=2.8cm, headheight=14pt]{geometry}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage[mathbf=sym]{unicode-math}
+\defaultfontfeatures{Scale=MatchLowercase}
+\defaultfontfeatures[\rmfamily]{Ligatures=TeX, Scale=1}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{upquote}
+\usepackage{etoolbox}
+\usepackage{graphicx}
+\usepackage{array, tabularx, longtable}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{angles, arrows.meta, calc, decorations.pathreplacing, intersections, matrix, patterns, positioning, quotes, shapes.geometric, trees}
+\usepackage{pgfplots}
+\usepgfplotslibrary{fillbetween, groupplots}
+\pgfplotsset{compat=1.18}
+\input{\stylefolder/cwtex.tex}
+\captionsetup[table]{position=auto}
+\xeCJKsetup{CJKmath=true}
+\usepackage{hyperref}
+\hypersetup{unicode, colorlinks=true, bookmarksnumbered=true}
+\usepackage{bookmark}
+\usepackage{amsthm}
+\usepackage[nameinlink, capitalise, noabbrev]{cleveref}
+
+% 顏色
+\definecolor{themecolor}{RGB}{31,73,125}
+\definecolor{resultcolor}{RGB}{171,36,26}
+\definecolor{examplecolor}{RGB}{38,110,84}
+\definecolor{proofcolor}{gray}{0.55}
+\colorlet{headingcolor}{themecolor}
+\colorlet{linkcolor}{themecolor}
+\DeclareRobustCommand{\textbf}[1]{%
+  \ifmmode\text{\bfseries\color{themecolor}#1}\else{\bfseries\color{themecolor}#1}\fi}
+
+% 行距與段落
+\newcommand{\notesstretch}{1.45}
+\newcommand{\notesindent}{2em}
+\appto\englishnames{%
+  \renewcommand{\notesstretch}{1.2}%
+  \renewcommand{\notesindent}{1.5em}}
+\AtBeginDocument{%
+  \setstretch{\notesstretch}\setlength{\parindent}{\notesindent}%
+  \tolerance=6000 \emergencystretch=5em\relax}
+\renewcommand{\labelitemi}{\color{themecolor}\textbullet}
+\setlist{itemsep=2pt, topsep=4pt, parsep=0pt}
+\titleformat{\paragraph}[runin]{\headingstyle\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{1.4ex plus .4ex minus .2ex}{0.8em}
+\allowdisplaybreaks[2]
+
+% 數學：粗體用斜粗體，數字也變粗
+\providecommand{\bm}{}
+\renewcommand{\bm}[1]{{\symbf{\symbfit{#1}}}}
+\let\boldsymbol\bm
+% 補上大括號，寫成 x_\mathbf{a} 或 \widehat\var 也不會出錯
+\newcommand{\bracedresult}[1]{\csletcs{plain#1}{#1}\csdef{#1}##1{{\csuse{plain#1}{##1}}}}
+\newcommand{\bracedargument}[1]{\csletcs{plain#1}{#1}\csdef{#1}##1{\csuse{plain#1}{##1}}}
+\AtBeginDocument{%
+  \forcsvlist{\bracedresult}{mathbf, mathbb, mathcal, mathscr, mathfrak, mathsf, mathrm}%
+  \forcsvlist{\bracedargument}{hat, widehat, tilde, widetilde, bar, dot, ddot, check, vec, overline, underline}%
+  \renewcommand{\bigstar}{\mathord{\text{\usefont{U}{msa}{m}{n}\symbol{"46}}}}}
+\renewcommand{\eqref}[1]{\textup{(\ref{#1})}}
+\let\qedhere\relax
+
+% 章：一章一份，\chapter 印出封面、題頭和目錄。章次由 \chapternumber 或 \appendixnumber 設定
+\newcounter{chapter}
+\newcommand{\chapterlabel}{}
+\newcommand{\chapternumber}[1]{%
+  \setcounter{chapter}{#1}%
+  \renewcommand{\chapterlabel}{\ifnum\value{chapter}>0 \chaptername\fi}}
+\newcommand{\appendixnumber}[1]{%
+  \renewcommand{\thechapter}{#1}%
+  \renewcommand{\chapterlabel}{\appendixname}%
+  \crefalias{chapter}{appendix}\crefalias{section}{subappendix}}
+\newcommand{\chinesenumber}[1]{%
+  \ifnum#1>19 \chinesedigit{\numexpr(#1-5)/10\relax}\fi
+  \ifnum#1>9 十\fi
+  \chinesedigit{\numexpr#1-10*(((#1)+5)/10-1)\relax}}
+\newcommand{\chinesedigit}[1]{\ifcase#1\or 一\or 二\or 三\or 四\or 五\or 六\or 七\or 八\or 九\fi}
+\newcommand{\chaptername}{第\chinesenumber{\value{chapter}}章}
+\renewcommand{\appendixname}{附錄 \thechapter}
+\newcommand{\booktitlegap}{　}
+\appto\englishnames{%
+  \renewcommand{\chaptername}{Chapter \thechapter}%
+  \renewcommand{\appendixname}{Appendix \thechapter}%
+  \renewcommand{\booktitlegap}{, }}
+\renewcommand{\thesection}{\thechapter.\arabic{section}}
+\numberwithin{equation}{chapter}
+\numberwithin{figure}{chapter}
+\numberwithin{table}{chapter}
+\setcounter{tocdepth}{1}
+\setlength{\cftbeforesecskip}{0.35em}
+\setlength{\cftsecnumwidth}{3em}
+\newcommand{\hsec}[2]{\setcounter{section}{\numexpr#1-1\relax}\section{#2}}
+\newcommand{\adv}{\texorpdfstring{$^{*}$}{*}}
+\newcommand{\unnumberedsection}[1]{\section*{#1}\addcontentsline{toc}{section}{#1}}
+
+\newcommand{\lecturetitle}{}
+\NewDocumentCommand{\chapter}{sO{#3}m}{%
+  \edef\chapterposition{\chapterlabel}%
+  \title{#3}%
+  \expanded{\noexpand\subtitle{\booktitle\ifx\chapterposition\empty\else\booktitlegap\chapterposition\fi}}%
+  \expandafter\author\expandafter{\notesauthor}\expandafter\date\expandafter{\notesdate}%
+  \gdef\lecturetitle{#2}%
+  \hypersetup{pdftitle={#3}, pdfauthor={\notesauthor}}%
+  \maketitle
+  \IfBooleanF{#1}{\tableofcontents\addtocounter{chapter}{-1}\refstepcounter{chapter}\bigskip}%
+  \firstparagraph}
+\newcommand{\basedon}[1]{\noindent{\small\booksourcepages{#1}}\par\medskip}
+\newcommand{\booksourcepages}[1]{\booksource，頁~#1。}
+\appto\englishnames{\renewcommand{\booksourcepages}[1]{\booksource, pp.~#1.}}
+
+% 題頭與頁眉
+\makeatletter
+\newcommand{\firstparagraph}{\@afterindentfalse\@afterheading}
+\renewcommand{\@maketitle}{%
+  \let\footnote\thanks
+  {\setlength{\parindent}{0pt}\setstretch{1.2}\color{themecolor}%
+   {\headcjk\@subtitle\hfill\@date\par}%
+   \vskip 0.4em\hrule height 1.5pt\vskip 1.5pt\hrule height 0.5pt\vskip 1.4em
+   {\huge\headcjk\bfseries\raggedright\hyphenpenalty=10000 \@title\par}%
+   \vskip 0.5em{\color{black}\kaicjk\renewcommand{\and}{\quad}\@author\par}}%
+  \vskip 1.5em}
+\fancypagestyle{lecture}{%
+  \fancyhf{}%
+  \fancyhead[L]{\small\headcjk\color{themecolor}\@subtitle}%
+  \fancyhead[R]{\small\headcjk\color{themecolor}\lecturetitle}%
+  \fancyfoot[C]{\bfseries\thepage}%
+  \renewcommand{\headrulewidth}{0.5pt}%
+  \renewcommand{\headrule}{{\color{themecolor}\hrule height \headrulewidth}}}
+\pagestyle{lecture}
+
+% 標題後面剩不到幾行時，連標題一起移到下一頁
+\newcommand{\needroom}[1]{\par
+  \if@nobreak\else
+    \vskip 0pt plus #1\penalty-100\vskip 0pt plus -#1%
+    \vskip #1\penalty9999\vskip -#1\vskip 0pt\relax
+  \fi}
+\AtBeginDocument{%
+  \pretocmd{\section}{\needroom{8\baselineskip}}{}{}%
+  \pretocmd{\subsection}{\needroom{6\baselineskip}}{}{}}
+
+% 色線：左側一條線。線內的圖表固定在寫的位置，註腳等線結束後再印
+\usepackage{float}
+\usepackage{framed}
+\newcommand{\barcolor}{themecolor}
+\newenvironment{sidebar}[1]
+  {\renewcommand{\barcolor}{#1}%
+   \edef\sidebarlevel{\the\numexpr\sidebarlevel+1}%
+   \let\footnote\postponednote
+   \def\@xfloat##1[##2]{\@float@HH{##1}[H]}%
+   \def\FrameCommand{{\color{\barcolor}\vrule width 2pt}\hspace{0.9em}}%
+   \MakeFramed{\advance\hsize-\width\FrameRestore}}
+  {\par\unskip\unpenalty\unskip\endMakeFramed\@nobreakfalse
+   \ifnum\sidebarlevel=1 \postponednotes\gdef\postponednotes{}\fi}
+\newcommand{\sidebarlevel}{0}
+\newcommand{\postponednotes}{}
+\newcommand{\postponednote}[1]{\footnotemark
+  \xappto\postponednotes{%
+    \gdef\noexpand\@thefnmark{\@thefnmark}%
+    \gdef\noexpand\Hy@footnote@currentHref{\Hy@footnote@currentHref}%
+    \noexpand\@footnotetext{\unexpanded{#1}}}}
+\makeatother
+\newcommand{\addsidebar}[2]{%
+  \BeforeBeginEnvironment{#2}{\begin{sidebar}{#1}}%
+  \AfterEndEnvironment{#2}{\end{sidebar}}}
+\AtBeginEnvironment{verbatim}{\small\setstretch{1.15}}
+
+% 比版心略寬的圖表仍然置中，左右各多出一點
+\newcommand{\looselycentered}{%
+  \plaincentering\leftskip=0pt plus 1fil minus 15pt\rightskip=\leftskip}
+\let\plaincentering\centering
+\newcommand{\centerloosely}[1]{\AtBeginEnvironment{#1}{\let\centering\looselycentered}}
+\forcsvlist{\centerloosely}{figure, table, center}
+
+% 名稱
+\newcommand{\theoremname}{定理}
+\newcommand{\lemmaname}{引理}
+\newcommand{\propositionname}{命題}
+\newcommand{\corollaryname}{系理}
+\newcommand{\resultname}{結果}
+\newcommand{\definitionname}{定義}
+\newcommand{\assumptionname}{假設}
+\newcommand{\algorithmname}{演算法}
+\newcommand{\examplename}{例}
+\newcommand{\remarkname}{附註}
+\newcommand{\solutionname}{解}
+\newcommand{\derivationname}{推導}
+\renewcommand{\proofname}{證明}
+\newcommand{\goalsname}{學習目標}
+\newcommand{\summaryname}{本章摘要}
+\newcommand{\keypointsname}{重點整理}
+\newcommand{\intuitionname}{直觀}
+\newcommand{\keyideaname}{核心概念}
+\newcommand{\cautionname}{常見錯誤}
+\newcommand{\evidencename}{實證證據}
+\newcommand{\applicationname}{應用}
+\newcommand{\strangviewname}{Strang 的觀點}
+\newcommand{\stataname}{Stata 操作}
+\newcommand{\rname}{R 操作}
+\newcommand{\practicename}{練習題}
+\newcommand{\answersname}{練習題答案}
+\newcommand{\leftbracket}{（}
+\newcommand{\rightbracket}{）}
+\appto\englishnames{%
+  \renewcommand{\theoremname}{Theorem}%
+  \renewcommand{\lemmaname}{Lemma}%
+  \renewcommand{\propositionname}{Proposition}%
+  \renewcommand{\corollaryname}{Corollary}%
+  \renewcommand{\resultname}{Result}%
+  \renewcommand{\definitionname}{Definition}%
+  \renewcommand{\assumptionname}{Assumption}%
+  \renewcommand{\algorithmname}{Algorithm}%
+  \renewcommand{\examplename}{Example}%
+  \renewcommand{\remarkname}{Remark}%
+  \renewcommand{\solutionname}{Solution}%
+  \renewcommand{\derivationname}{Derivation}%
+  \renewcommand{\proofname}{Proof}%
+  \renewcommand{\goalsname}{Learning Goals}%
+  \renewcommand{\summaryname}{Summary}%
+  \renewcommand{\keypointsname}{Key Points}%
+  \renewcommand{\intuitionname}{Intuition}%
+  \renewcommand{\keyideaname}{Key Idea}%
+  \renewcommand{\cautionname}{Common Mistake}%
+  \renewcommand{\evidencename}{Evidence}%
+  \renewcommand{\applicationname}{Application}%
+  \renewcommand{\strangviewname}{Strang's View}%
+  \renewcommand{\stataname}{In Stata}%
+  \renewcommand{\rname}{In R}%
+  \renewcommand{\practicename}{Practice Problems}%
+  \renewcommand{\answersname}{Answers to Practice Problems}%
+  \renewcommand{\leftbracket}{ (}%
+  \renewcommand{\rightbracket}{)}}
+
+% 定理類環境的標籤與內文字型
+\newcommand{\statementlabel}[3]{\thmname{#1}\thmnumber{ #2}\thmnote{\leftbracket#3\rightbracket}}
+\newcommand{\statementstyle}[2]{%
+  \newtheoremstyle{#1}{0pt}{0pt}{#2}{}{\headcjk\bfseries\color{\barcolor}}{}{0.8em}%
+    {\statementlabel{##1}{##2}{##3}}}
+\statementstyle{kai}{\itshape}
+\statementstyle{ming}{}
+\newcommand{\statementheading}{}
+\theoremstyle{kai}
+\newtheorem*{kaistatement}{\statementheading}
+\theoremstyle{ming}
+\newtheorem*{mingstatement}{\statementheading}
+
+% 編號跟著原書：\begin{theorem}[7.4][名稱]
+\newcommand{\booknumbered}[3]{%
+  \NewDocumentEnvironment{#2}{O{}o}
+    {\renewcommand{\statementheading}{#3\ifblank{##1}{}{ ##1}\IfValueT{##2}{\leftbracket##2\rightbracket}}%
+     \begin{#1statement}}
+    {\end{#1statement}}}
+\newcommand{\usebooknumbers}{%
+  \booknumbered{kai}{theorem}{\theoremname}%
+  \booknumbered{kai}{lemma}{\lemmaname}%
+  \booknumbered{kai}{proposition}{\propositionname}%
+  \booknumbered{kai}{corollary}{\corollaryname}%
+  \booknumbered{ming}{definition}{\definitionname}%
+  \booknumbered{ming}{assumption}{\assumptionname}%
+  \booknumbered{ming}{algorithm}{\algorithmname}%
+  \booknumbered{ming}{example}{\examplename}%
+  \NewDocumentEnvironment{remark}{o}
+    {\renewcommand{\statementheading}{\remarkname\IfValueT{##1}{\leftbracket##1\rightbracket}}%
+     \begin{mingstatement}}
+    {\end{mingstatement}}}
+
+% 自動編號：\usecounternumbers{chapter} 或 {section}，所有環境共用一個計數器
+\newcommand{\usecounternumbers}[1]{%
+  \theoremstyle{kai}%
+  \newtheorem{theorem}{\theoremname}[#1]%
+  \newtheorem{lemma}[theorem]{\lemmaname}%
+  \newtheorem{proposition}[theorem]{\propositionname}%
+  \newtheorem{corollary}[theorem]{\corollaryname}%
+  \newtheorem{result}[theorem]{\resultname}%
+  \theoremstyle{ming}%
+  \newtheorem{definition}[theorem]{\definitionname}%
+  \newtheorem{assumption}[theorem]{\assumptionname}%
+  \newtheorem{algorithm}[theorem]{\algorithmname}%
+  \newtheorem{example}[theorem]{\examplename}%
+  \newtheorem{remark}[theorem]{\remarkname}}
+
+% 沒有編號的證明類環境，選項可以換標籤
+\let\proof\relax
+\let\endproof\relax
+\newcommand{\relabelled}[2]{%
+  \NewDocumentEnvironment{#1}{O{#2}}
+    {\renewcommand{\statementheading}{##1}\begin{mingstatement}}
+    {\end{mingstatement}}}
+\relabelled{proof}{\proofname}
+\relabelled{solution}{\solutionname}
+\relabelled{derivation}{\derivationname}
+
+% 標籤自成一行的方塊，與標籤接著內文的方塊。選項是標題，編號跟著原書的講義寫成 [title=標題]
+\newcommand{\boxheading}{}
+\newcommand{\setboxheading}[1]{\renewcommand{\boxheading}{#1}}
+\pgfkeys{/notesbox/title/.store in=\boxheading, /notesbox/breakable/.code={}}
+\appto\usebooknumbers{\renewcommand{\setboxheading}[1]{\pgfqkeys{/notesbox}{#1}}}
+\newcommand{\printboxheading}{{\headcjk\bfseries\color{\barcolor}\boxheading}}
+\newcommand{\blockbox}[2]{%
+  \NewDocumentEnvironment{#1}{o}
+    {\renewcommand{\boxheading}{#2}\IfValueT{##1}{\setboxheading{##1}}%
+     \noindent\printboxheading\par\nobreak\vskip 0.2em\noindent\ignorespaces}
+    {\par}}
+\newcommand{\runinbox}[2]{%
+  \NewDocumentEnvironment{#1}{o}
+    {\renewcommand{\boxheading}{#2}\IfValueT{##1}{\setboxheading{##1}}%
+     \noindent\printboxheading\hspace{0.8em}\ignorespaces}
+    {\par}}
+\blockbox{goals}{\goalsname}
+\blockbox{summarybox}{\summaryname}
+\blockbox{summary}{\summaryname}
+\blockbox{keypoints}{\keypointsname}
+\runinbox{intuition}{\intuitionname}
+\runinbox{keyidea}{\keyideaname}
+\runinbox{strangview}{\strangviewname}
+\runinbox{caution}{\cautionname}
+\runinbox{evidence}{\evidencename}
+\runinbox{application}{\applicationname}
+\runinbox{statabox}{\stataname}
+\runinbox{rbox}{\rname}
+
+\newenvironment{practice}
+  {\subsection*{\practicename}\begin{enumerate}[label=\textbf{\arabic*.}]}
+  {\end{enumerate}}
+\newenvironment{answers}
+  {\paragraph{\answersname}\begin{enumerate}[label=\arabic*., nosep]\small}
+  {\end{enumerate}}
+
+\forcsvlist{\addsidebar{resultcolor}}{theorem, lemma, proposition, corollary, result, remark, caution}
+\forcsvlist{\addsidebar{themecolor}}{definition, assumption, algorithm, goals, summarybox, summary, keypoints, intuition, keyidea, strangview}
+\forcsvlist{\addsidebar{examplecolor}}{example, evidence, application, statabox, rbox}
+\forcsvlist{\addsidebar{proofcolor}}{proof, solution, derivation}
+
+% 交叉引用。別章的編號由 style/links-*.tex 提供，點了會開那一章的 PDF
+\makeatletter
+\newcommand{\chapterlink}[5]{% 標籤、編號、類別、錨點、檔案
+  \AtBeginDocument{\ifcsundef{r@#1}{%
+    \csgdef{r@#1}{{#2}{}{}{#4}{#5}}%
+    \csgdef{r@#1@cref}{{#3#2}{}{}{}{}}}{}}}
+\makeatother
+\newcommand{\chinesecref}[3]{% 計數器、前綴、後綴
+  \crefformat{#1}{#2##2##1##3#3}\Crefformat{#1}{#2##2##1##3#3}%
+  \crefrangeformat{#1}{#2##3##1##4 至 ##5##2##6#3}\Crefrangeformat{#1}{#2##3##1##4 至 ##5##2##6#3}%
+  \crefmultiformat{#1}{#2##2##1##3}{ 與 ##2##1##3#3}{、##2##1##3}{ 與 ##2##1##3#3}%
+  \Crefmultiformat{#1}{#2##2##1##3}{ 與 ##2##1##3#3}{、##2##1##3}{ 與 ##2##1##3#3}}
+\newcommand{\usechinesecrefs}{%
+  \chinesecref{chapter}{第~}{~章}%
+  \chinesecref{appendix}{附錄~}{}%
+  \chinesecref{section}{第~}{~節}%
+  \chinesecref{subsection}{第~}{~節}%
+  \chinesecref{subsubsection}{第~}{~節}%
+  \chinesecref{subappendix}{第~}{~節}%
+  \chinesecref{figure}{圖~}{}%
+  \chinesecref{table}{表~}{}%
+  \chinesecref{equation}{(}{)~式}%
+  \chinesecref{enumi}{第~}{~項}%
+  \chinesecref{theorem}{定理~}{}%
+  \chinesecref{proposition}{命題~}{}%
+  \chinesecref{corollary}{系理~}{}%
+  \chinesecref{lemma}{引理~}{}%
+  \chinesecref{result}{結果~}{}%
+  \chinesecref{definition}{定義~}{}%
+  \chinesecref{assumption}{假設~}{}%
+  \chinesecref{algorithm}{演算法~}{}%
+  \chinesecref{example}{例~}{}%
+  \chinesecref{remark}{附註~}{}}
+\newcommand{\useenglishcrefs}{%
+  \crefname{algorithm}{Algorithm}{Algorithms}%
+  \crefname{result}{Result}{Results}%
+  \crefname{assumption}{Assumption}{Assumptions}%
+  \crefname{subappendix}{Section}{Sections}}
+
+\input{\stylefolder/cover.tex}

@@ -1,0 +1,97 @@
+---
+title: "Exercise 10. Tests and Sample Size"
+subtitle: "Chapters 18–19"
+toc-depth: 2
+search: false
+format:
+  html:
+    body-classes: exercise
+include-in-header:
+  text: '<script src="js/keys/ex10.js"></script>'
+include-after-body: _exercise-scripts.html
+---
+
+{{< include _exercise-start.qmd >}}
+
+## The Data
+
+Ten stores reported their weekly sales (NT$ thousand) `before` and `after` a promotion. Each position belongs to one store. `base_rate` is the share of the visitors of a website who buy something now.
+
+```{.r .exercise-data}
+set.seed(my_seed)
+before <- sample(40:80, 10)
+after  <- before + round(rnorm(10, mean = 2, sd = 3))
+base_rate <- sample(seq(0.05, 0.15, by = 0.01), 1)
+```
+
+::: {#data-output .r-output data-show="before; after; base_rate"}
+:::
+
+## Question 1: Before and After
+
+**(a)** Which test compares the two weeks?
+
+::: {.question data-question="1a"}
+- A paired t-test, because the two numbers of each position belong to the same store
+- A t-test for two independent groups, because there are two vectors
+- A chi-squared test, because there are ten stores
+:::
+
+**(b)** The average change per store (after minus before).
+
+::: {.question data-question="1b"}
+:::
+
+**(c)** The p-value of the test (two-sided).
+
+::: {.question data-question="1c"}
+:::
+
+**(d)** What do your data show at the 5% level?
+
+::: {.question data-question="1d"}
+- The average change is significantly different from 0
+- The average change is not significantly different from 0
+- The promotion had no effect in any store
+:::
+
+## Question 2: How Many Visitors?
+
+Use `power.prop.test()` with a power of 80% to find the number of visitors **per group**. Round up to a whole visitor with `ceiling()`.
+
+**(a)** For a rise of 3 percentage points, for example from 0.10 to 0.13.
+
+::: {.question data-question="2a"}
+```r
+result <- power.prop.test(______)
+ceiling(result$n)
+```
+:::
+
+**(b)** For a rise of 1 percentage point.
+
+::: {.question data-question="2b"}
+:::
+
+**(c)** What do the two results show?
+
+::: {.question data-question="2c"}
+- A smaller effect needs larger groups
+- A smaller effect needs smaller groups
+- The size of the effect does not matter
+:::
+
+## Question 3: AI Lab
+
+An AI tool was asked for the **95% confidence interval of the average change** in Question 1. It returned the code in the box. The formula needs the standard error of the average and the t distribution with 9 degrees of freedom. Correct the code, or use a function that computes the interval. The result has two numbers, the lower and the upper limit.
+
+::: {.question data-question="3a"}
+```r
+change <- after - before
+mean(change) + c(-1.96, 1.96) * sd(change)
+```
+:::
+
+[]{#upload-page data-href="{{< var upload.ex10 >}}"}
+
+{{< include _exercise-end.qmd >}}
